@@ -2824,7 +2824,7 @@
       pathM: Math.round(len), maxKmh: Math.round(maxS * 3.6), fastestSec: +(len / maxS).toFixed(1),
       limitSec: Math.round(len / (maxS * 0.40) + 8), tookSec: 0, peakKmh: 0, hits: 0, ok: false, inTime: false };
     simT = 0; simHits = 0; simMax = 0; simStart = performance.now();
-    simCur.lowT = 0; simCur.revT = 0; simCur.blockT = 0;
+    simCur.lowT = 0; simCur.revT = 0; simCur.blockT = 0; simCur.hitPts = [];
     S.target = { x: b.x, z: b.z, kind: 'dropoff', len: len };
     S.phase = 'dropoff'; S.timeLeft = simCur.limitSec;
     cam.x = S.car.x; cam.z = S.car.z;
@@ -2855,7 +2855,10 @@
       var t = traffic.cars[i];
       world.dyn.push({ x: t.x, z: t.z, r: 1.5, owner: t, speed: t.speed });
     }
-    Car.stepCar(car, inp, dt, world, function () { simHits++; });
+    Car.stepCar(car, inp, dt, world, function () {
+      simHits++;
+      if (simCur && simCur.hitPts && simCur.hitPts.length < 40) simCur.hitPts.push([Math.round(car.x), Math.round(car.z)]);
+    });
     traffic.step(dt, car, true);
     for (var L = 0; L < city.lights.length; L++) city.lights[L].phase += dt * 0.5;
     car.pitch = 0; car.roll = Math.max(-0.14, Math.min(0.14, (car.yawRate || 0) * (car.speed || 0) * 0.006));
@@ -2918,13 +2921,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r36';
+  var BUILD = 'r37';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '07:45';
+  var BUILT = '07:53';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
