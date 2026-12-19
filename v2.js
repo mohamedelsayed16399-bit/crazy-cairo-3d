@@ -2604,5 +2604,13 @@
     render(1 / 60); updateHud();
   };
   if (Q.has('step')) setTimeout(function () { g.__CC.warp(parseInt(Q.get('step'), 10) || 120, { t: 1 }); }, 120);
+  /* اختبار: هدف ورا العربية عشان يتشاف السهم على الحرف */
+  if (Q.has('arrowtest')) setTimeout(function () {
+    if (!S.car) return;
+    var back = parseFloat(Q.get('arrowtest')) || 40;
+    S.target = { x: S.car.x - Math.sin(S.car.yaw) * back, z: S.car.z - Math.cos(S.car.yaw) * back, kind: 'dropoff', len: back };
+    S.phase = 'dropoff'; S.timeLeft = 99;
+    updateHud();
+  }, 260);
   if (Q.has('bare')) { Array.prototype.forEach.call(document.querySelectorAll('.screen'), function (n) { n.classList.add('hidden'); }); }
 })(typeof window !== 'undefined' ? window : globalThis);
