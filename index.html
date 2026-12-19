@@ -42,7 +42,7 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 #dmgbar{height:100%;width:100%;background:linear-gradient(90deg,#8ce99a,#ffd166);transition:width .2s,background .2s}
 #minimap{position:absolute;top:calc(108px + env(safe-area-inset-top));left:8px;width:116px;height:116px;
   border-radius:14px;border:2px solid rgba(255,209,102,.55);background:#0d1014;box-shadow:0 3px 10px rgba(0,0,0,.5)}
-#minilegend{position:absolute;top:calc(230px + env(safe-area-inset-top));left:8px;width:116px;display:flex;flex-wrap:wrap;gap:2px 7px;direction:rtl;font-size:12px;font-weight:800;color:#e8dcc4;background:rgba(14,11,8,.62);border-radius:9px;padding:3px 6px;text-shadow:0 1px 3px #000}
+#minilegend{position:absolute;top:calc(230px + env(safe-area-inset-top));left:8px;width:140px;display:flex;flex-wrap:wrap;gap:2px 8px;direction:rtl;font-size:11px;font-weight:800;color:#e8dcc4;background:rgba(14,11,8,.62);border-radius:9px;padding:3px 6px;text-shadow:0 1px 3px #000}
 #minilegend .lg{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 #minilegend i{font-style:normal;font-size:12px;line-height:1}
 #minilegend .me{color:#eef5ff}
@@ -124,7 +124,7 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 <body>
 <canvas id="gl"></canvas>
 <div id="menubg"></div>
-<div id="build">r88 · 7a313f</div>
+<div id="build">r88 · 3bf1a7</div>
 
 <div id="tripcard"></div>
 <div id="hud" class="hidden">
@@ -196,6 +196,9 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 
 <div class="toast" id="toast"><b></b><i></i></div>
 
+<script>window.__KIT=1;</script>
+<script src="kits.js"></script>
+<script src="kitcity.js"></script>
 <script src="v2.js"></script>
 
 </body>

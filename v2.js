@@ -301,7 +301,10 @@
     return t;
   };
 
-  g.CE = { M: M, MB: MB, meshOf: meshOf, Renderer: Renderer };
+  /* دمج مش استبدال: kits.js بيحط CE.KITS قبل ما المحرك يشتغل،
+     والاستبدال كان بيمسحه (وده اللي وقّع تحميل المدينة الجديدة). */
+  g.CE = g.CE || {};
+  g.CE.M = M; g.CE.MB = MB; g.CE.meshOf = meshOf; g.CE.Renderer = Renderer;
 })(typeof window !== 'undefined' ? window : globalThis);
 /* كريزي كايرو — توليد وسط البلد (من غير دوم: بيشتغل في المتصفح وفي نود) */
 (function (g) {
@@ -2296,6 +2299,10 @@
   var vrnd = g.vrnd || Math.random;
   var canvas = document.getElementById('gl');
   var R = new CE.Renderer(canvas);
+  /* المحرك بيعلن uSky/uGround ومابيظبطهمش، فالإضاءة المحيطة كانت صفر.
+     سماوية دافية + انعكاس أرضي ترابي. */
+  if (R.u && R.u.uSky) R.gl.uniform3f(R.u.uSky, 0.58, 0.64, 0.74);
+  if (R.u && R.u.uGround) R.gl.uniform3f(R.u.uGround, 0.40, 0.34, 0.27);
   var MB = CE.MB;
   var Q = new URLSearchParams(location.search);
   var SIM = Q.has('sim') ? parseInt(Q.get('sim') || '1', 10) : 0;
@@ -2316,6 +2323,42 @@
   g.grnd = GR;
 
   var city = City.generate(SEED);
+  /* وضع المدينة الجديدة (كيت Kenney). مقفول افتراضيًا لحد ما يتأكد. */
+  var kitCity = null, kitTex = null, kitCarMesh = null, kitCarTex = null, kitRoadTex = null, kitGrimeTex = null, kitTraffic = null;
+  if (g.__KIT && g.CEKitCity) {
+    try { kitCity = g.CEKitCity.build(R, null, city); }
+    catch (e) { g.__kitErr = e.message; kitCity = null; }
+    var kimg = new Image();
+    kimg.onload = function () {
+      /* لازم نثبّت قلب Y قبل الخامة: مسارات تانية في اللعبة بتقفله،
+         ولما بيتقفل النوافذ بتاخد لون أبيض من الأطلس (الزجاج الأبيض). */
+      R.gl.pixelStorei(R.gl.UNPACK_FLIP_Y_WEBGL, true);
+      kitTex = R.texture(kimg, false, true);
+    };
+    kimg.onerror = function () { kitCity = null; };
+    kimg.src = 'tex/kitbld.png';
+    try { kitCarMesh = g.CEKitCity.carMesh(R.gl, 'taxi'); } catch (e) {}
+    /* الزحمة من كيت العربيات بدل ميشات المدينة القديمة */
+    try {
+      kitTraffic = ['sedan', 'van', 'hatchback-sports', 'truck'].map(function (n) {
+        return g.CEKitCity.carMesh(R.gl, n);
+      });
+    } catch (e) { kitTraffic = null; }
+    var cimg = new Image();
+    cimg.onload = function () {
+      R.gl.pixelStorei(R.gl.UNPACK_FLIP_Y_WEBGL, true);
+      kitCarTex = R.texture(cimg, false, true);
+    };
+    cimg.src = 'tex/kitcar2.png';
+    /* الأسفلت: أطلس 2×2 فيه أربع نسخ من نفس البلاطة (قلب/دوران) فالخدوش
+       مش بتتراصّ في شبكة، وفوقه طبقة غبار وبقع على مقياس ٦٠ متر. */
+    var rimg = new Image();
+    rimg.onload = function () { R.gl.pixelStorei(R.gl.UNPACK_FLIP_Y_WEBGL, true); kitRoadTex = R.texture(rimg, true, true); };
+    rimg.src = 'tex/road2.jpg';
+    var gimg = new Image();
+    gimg.onload = function () { R.gl.pixelStorei(R.gl.UNPACK_FLIP_Y_WEBGL, true); kitGrimeTex = R.texture(gimg, false, true); };
+    gimg.src = 'tex/grime.png';
+  }
   var REF_MPS = ECON.REF_MPS;      /* مرجع حد الوقت — ثابت، مش من العربية */
   var REPAIR_PER_HP = ECON.REPAIR_PER_HP;  /* ج.م لكل نقطة ضرر */
   /* البودي ١٤٠ مش ١٠٠: الخبطة ٢٢، فـ١٠٠ كان معناها ٥ خبطات ونهاية اللعبة.
@@ -3141,6 +3184,18 @@
       [0, 0, 1, 0, 1, 1, 0, 1], [0.62, 0.60, 0.54]);
     return CE.meshOf(R.gl, mb);
   })();
+  var roadMB = (function () {
+    var mb = new MB();
+    mb.quad([-1, 0, 1], [1, 0, 1], [1, 0, -1], [-1, 0, -1], 0, 1, 0,
+      [0, 0, 48, 0, 48, 48, 0, 48], [0.62, 0.60, 0.54]);
+    return CE.meshOf(R.gl, mb);
+  })();
+  var grimeMB = (function () {
+    var mb = new MB();
+    mb.quad([-1, 0, 1], [1, 0, 1], [1, 0, -1], [-1, 0, -1], 0, 1, 0,
+      [0, 0, 12, 0, 12, 12, 0, 12], [1, 1, 1]);
+    return CE.meshOf(R.gl, mb);
+  })();
   var skyMB = (function () {
     var mb = new MB();
     mb.quad([-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], 0, 0, 1, [0, 0, 1, 0, 1, 1, 0, 1], [1, 1, 1]);
@@ -3300,7 +3355,7 @@
       if (Math.hypot(t.x - cam.x, t.z - cam.z) > 70) continue;
       sd(meshOfKind(t), M.model(t.x, 0, t.z, t.yaw, 0, 0, 1, 1, 1));
     }
-    if (S.car) sd(meshes.taxi, M.model(S.car.x, 0, S.car.z, S.car.yaw, 0, 0, 1, 1, 1));
+    if (S.car && !kitCarMesh) sd(meshes.taxi, M.model(S.car.x, 0, S.car.z, S.car.yaw, 0, 0, 1, 1, 1));
   }
   function drawSun() {
     var fw = [cam.lx - cam.x, cam.ly - cam.y, cam.lz - cam.z];
@@ -3337,10 +3392,10 @@
     stepPass(dt);
     var car = S.car || { x: 0, z: 0, yaw: 0, speed: 0, flip: 0, shake: 0, vLat: 0, roll: 0, pitch: 0 };
     var sp = car.speed || 0;
-    var back = 8.6 + sp * 0.10, high = 4.6 + sp * 0.05;
+    var back = 12.4 + sp * 0.12, high = 6.3 + sp * 0.06;
     /* لو الكاميرا جوّه عمارة: قرّبها من العربية */
     var nb = [];
-    for (var bt = back; bt > 2.2; bt -= 1.4) {
+    for (var bt = back; bt > 5.4; bt -= 0.8) {
       var px2 = car.x - Math.sin(car.yaw) * bt, pz2 = car.z - Math.cos(car.yaw) * bt;
       var hit = false, nearC = world.near(px2, pz2, 2.4, nb);
       for (var q2 = 0; q2 < nearC.length; q2++) {
@@ -3363,18 +3418,33 @@
     cam.y += ((high + (car.flip > 0 ? 1.6 : 0)) - cam.y) * k;
     var sh = car.shake || 0;
     cam.shakeX = (vrnd() - 0.5) * sh * 1.5; cam.shakeY = (vrnd() - 0.5) * sh * 1.2;
-    var lx = car.x + Math.sin(car.yaw) * 7, lz = car.z + Math.cos(car.yaw) * 7;
+    var lx = car.x + Math.sin(car.yaw) * 12, lz = car.z + Math.cos(car.yaw) * 12;
 
     cam.lx += (lx - cam.lx) * Math.min(1, dt * 8); cam.lz += (lz - cam.lz) * Math.min(1, dt * 8);
     if (Q.has('side')) { cam.lx = car.x; cam.lz = car.z; cam.ly = 0.85; }
-    cam.ly = 1.1;
+    cam.ly = 0.95;
     var proj = M.persp(cam.fov * Math.PI / 180, canvas.width / canvas.height, 0.5, 460);
     var view = M.lookAt(cam.x + cam.shakeX, cam.y + cam.shakeY, cam.z, cam.lx, cam.ly, cam.lz, 0, 1, 0);
-    R.setFog(0.88, 0.85, 0.78, Q.has('nofog') ? 0.00001 : 0.0026);
+    R.setFog(0.86, 0.84, 0.79, Q.has('nofog') ? 0.00001 : 0.0019);
     R.setCamera(proj, view, [cam.x + cam.shakeX, cam.y + cam.shakeY, cam.z]);
     R.begin();
     drawSky();
     R.draw(groundMB, M.model(cam.x, -0.06, cam.z, 0, 0, 0, 700, 1, 700), Q.has('gtest') ? { tint: [1, 0, 0] } : {});
+    if (kitCity && kitTex) {
+      /* مدينة كيت: أسفلت + خلايا مباني مقصوصة بالمسافة */
+      R.draw(roadMB, M.model(cam.x, 0, cam.z, 0, 0, 0, 700, 1, 700),
+        { tex: kitRoadTex || tex.road, tint: kitRoadTex ? [1.16, 1.12, 1.06] : [1.34, 1.27, 1.18] });
+      if (kitGrimeTex) R.draw(grimeMB, M.model(cam.x, 0.02, cam.z, 0, 0, 0, 700, 1, 700),
+        { tex: kitGrimeTex, blend: true, alpha: 0.22 });
+      var kd = 150;
+      for (var kc = 0; kc < kitCity.cells.length; kc++) {
+        var ce = kitCity.cells[kc];
+        var ddx = ce.cx - cam.x, ddz = ce.cz - cam.z;
+        if (ddx * ddx + ddz * ddz > (kd + ce.r) * (kd + ce.r)) continue;
+        if (ce.mesh) R.draw(ce.mesh, I, { tex: kitTex });
+        if (ce.mesh2) R.draw(ce.mesh2, I, { unlit: true });
+      }
+    } else {
     R.draw(cityMesh.road, I, { tex: tex.road });
     R.draw(cityMesh.walk, I, { tex: tex.walk });
     drawFlat();
@@ -3382,6 +3452,7 @@
     R.draw(cityMesh.shop, I, { tex: tex.shop });
     R.draw(cityMesh.sign, I, { tex: tex.sign });
     R.draw(cityMesh.big, I, { tex: tex.big });
+    }
     for (var ns = 0; ns < neonSigns.length; ns++) {
       var ng = neonSigns[ns];
       if (Math.hypot(ng.x - cam.x, ng.z - cam.z) > 260) continue;
@@ -3408,14 +3479,23 @@
       var t = traffic.cars[i];
       var mesh = meshOfKind(t);
       if (Math.hypot(t.x - cam.x, t.z - cam.z) < 14) continue;
-      R.draw(mesh, M.model(t.x, 0, t.z, t.yaw, 0, 0, 1, 1, 1), {});
+      if (kitTraffic && kitCarTex) {
+        var km = kitTraffic[i % kitTraffic.length];
+        var kt = [0.98, 0.96, 0.94];
+        if (i % 3 === 1) kt = [0.86, 0.90, 0.96];
+        if (i % 3 === 2) kt = [0.94, 0.92, 0.86];
+        R.draw(km, M.model(t.x, 0, t.z, t.yaw + Math.PI, 0, 0, 1.55, 1.55, 1.55), { tex: kitCarTex, tint: kt });
+      } else R.draw(mesh, M.model(t.x, 0, t.z, t.yaw, 0, 0, 1, 1, 1), {});
       R.draw(shadowMB, M.model(t.x, 0.03, t.z, t.yaw, 0, 0, 1, 1, 1), { tex: tex.shadow, blend: true, alpha: 0.9 });
     }
     /* التاكسي */
     var roll = (car.roll || 0), pitch = (car.pitch || 0);
     if (car.flip > 0) { roll += (1 - car.flip) * Math.PI * (car.flipDir || 1); }
     var carY = car.bounce ? Math.sin(car.bounce * 22) * 0.12 : 0;
-    if (!Q.has('cockpit')) R.draw(meshes.taxi, M.model(car.x, carY, car.z, car.yaw, pitch, roll, 1, 1, 1), {});
+    if (!Q.has('cockpit')) {
+      if (kitCarMesh && kitCarTex) R.draw(kitCarMesh, M.model(car.x, carY, car.z, car.yaw + Math.PI, pitch, roll, 1.6, 1.6, 1.6), { tex: kitCarTex, tint: [0.84, 0.84, 0.84] });
+      else R.draw(meshes.taxi, M.model(car.x, carY, car.z, car.yaw, pitch, roll, 1, 1, 1), {});
+    }
     R.draw(shadowMB, M.model(car.x, 0.04, car.z, car.yaw, 0, 0, 1, 1, 1), { tex: tex.shadow, blend: true, alpha: 0.95 });
 
     /* علامة الهدف */
@@ -3981,7 +4061,7 @@
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '7a313f';
+  var BUILT = '3bf1a7';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
@@ -4007,13 +4087,16 @@
     var dt = Math.min(0.05, rawDt);
     last = now;
     adaptFrame(rawDt);
+    /* أول فريم: performance.now() محسوب من بداية التحميل، فالرقم ده هو
+       زمن أول فريم حقيقي على الجهاز اللي بيلعب، مش قياس من عندنا. */
+    if (!window.__ffMs) window.__ffMs = Math.round(performance.now());
     fpsAcc += rawDt; fpsN++;
     ftWin.push(rawDt * 1000); if (ftWin.length > 240) ftWin.shift();
     if (fpsAcc >= 0.5) {
       fpsNow = Math.round(fpsN / fpsAcc);
       fpsAcc = 0; fpsN = 0;
       ftStats();
-      if (el.build) el.build.textContent = BUILD + ' · ' + BUILT + ' · ' + fpsMed + ' fps · p10 ' + fpsP10 + ' · tex ' + (TEX_FAILS.length ? 'FAIL ' + TEX_FAILS.join(',') : TEX_SWAPS + '/ok') + (Q.has('dbg') ? ' · ' + fpsNow + ' fps · d' + ((S.pass && S.car) ? Math.round(Math.hypot(S.pass.x - S.car.x, S.pass.z - S.car.z)) : -1) + ' b' + ((S.target && S.mode === 'play' && !(S.target.kind === 'pickup' && S.pass && Math.hypot(S.pass.x - S.car.x, S.pass.z - S.car.z) <= 13)) ? 1 : 0) : '');
+      if (el.build) el.build.textContent = BUILD + ' · ' + BUILT + ' · ' + fpsMed + ' fps · p10 ' + fpsP10 + ' · ff ' + (window.__ffMs || 0) + 'ms' + ' · tex ' + (TEX_FAILS.length ? 'FAIL ' + TEX_FAILS.join(',') : TEX_SWAPS + '/ok') + (Q.has('dbg') ? ' · ' + fpsNow + ' fps · d' + ((S.pass && S.car) ? Math.round(Math.hypot(S.pass.x - S.car.x, S.pass.z - S.car.z)) : -1) + ' b' + ((S.target && S.mode === 'play' && !(S.target.kind === 'pickup' && S.pass && Math.hypot(S.pass.x - S.car.x, S.pass.z - S.car.z) <= 13)) ? 1 : 0) : '');
     }
     if (SIM) {
       if (simActive) { simStep(1 / 60); simStep(1 / 60); }
