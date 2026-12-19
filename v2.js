@@ -1478,7 +1478,8 @@
 
     var sp = car.speed || 0;
     var last = this.path[this.path.length - 1];
-    if (dist(last, car) < 6) this.arrived = true;
+    /* الوصول بيتقاس عند الهدف نفسه، مش ٦ متر قبله: البوت كان بيقف ويستنى لحد ما الوقت يخلص */
+    if (dist(last, car) < 4) this.arrived = true;
 
     /* نقطة النظر */
     var look = Math.max(7, Math.min(16, 6 + sp * 0.5));
@@ -2888,9 +2889,9 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r29';
+  var BUILD = 'r30';
   window.BUILD = BUILD;
-  var BUILT = '06:47';
+  var BUILT = '06:50';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
