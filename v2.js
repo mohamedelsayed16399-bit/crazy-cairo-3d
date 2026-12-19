@@ -2903,9 +2903,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r33';
+  var BUILD = 'r34';
   window.BUILD = BUILD;
-  var BUILT = '07:33';
+  /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
+  window.__qaStamp = function () {
+    return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
+  };
+  var BUILT = '07:36';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
