@@ -521,7 +521,7 @@
 
   function roadTex() {
     var S = 256, c = cv(S, S), x = c.getContext('2d');
-    x.fillStyle = '#3b3a38'; x.fillRect(0, 0, S, S);
+    x.fillStyle = '#4c4a46'; x.fillRect(0, 0, S, S);
     noise(x, S, S, 26);
     for (var i = 0; i < 30; i++) {
       x.fillStyle = 'rgba(18,18,18,' + (0.10 + Math.random() * 0.22) + ')';
@@ -550,8 +550,9 @@
   }
   function shadowTex() {
     var S = 64, c = cv(S, S), x = c.getContext('2d');
-    var gr = x.createRadialGradient(32, 32, 2, 32, 32, 30);
-    gr.addColorStop(0, 'rgba(0,0,0,0.5)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.24)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    var gr = x.createRadialGradient(32, 32, 1, 32, 32, 30);
+    gr.addColorStop(0, 'rgba(0,0,0,0.95)'); gr.addColorStop(0.45, 'rgba(0,0,0,0.80)');
+    gr.addColorStop(0.72, 'rgba(0,0,0,0.34)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
     x.fillStyle = gr; x.fillRect(0, 0, S, S);
     return c;
   }
@@ -619,14 +620,14 @@
   function sunTex() {
     var S = 128, c = cv(S, S), x = c.getContext('2d');
     var g = x.createRadialGradient(64, 64, 4, 64, 64, 62);
-    g.addColorStop(0, 'rgba(255,255,252,1)');
-    g.addColorStop(0.22, 'rgba(255,253,240,1)');
-    g.addColorStop(0.30, 'rgba(255,242,206,0.72)');
-    g.addColorStop(0.42, 'rgba(255,228,170,0.22)');
-    g.addColorStop(0.62, 'rgba(255,214,150,0.06)');
-    g.addColorStop(1, 'rgba(255,206,140,0)');
+    g.addColorStop(0, 'rgba(255,246,218,1)');
+    g.addColorStop(0.22, 'rgba(255,238,199,1)');
+    g.addColorStop(0.31, 'rgba(255,224,166,0.80)');
+    g.addColorStop(0.44, 'rgba(255,208,140,0.30)');
+    g.addColorStop(0.64, 'rgba(255,194,116,0.10)');
+    g.addColorStop(1, 'rgba(255,186,104,0)');
     x.fillStyle = g; x.beginPath(); x.arc(64, 64, 62, 0, 7); x.fill();
-    x.fillStyle = 'rgba(255,255,255,1)'; x.beginPath(); x.arc(64, 64, 22, 0, 7); x.fill();
+    x.fillStyle = 'rgba(255,243,206,1)'; x.beginPath(); x.arc(64, 64, 22, 0, 7); x.fill();
     return c;
   }
   function bigSignTex() {
@@ -2001,11 +2002,18 @@
     return arr;
   })();
   function stepPeople(dt) {
+    /* ممنوع أي حد يدخل التقاطع: أول ما يوصل حد التقاطع يلف ويرجع على الرصيف */
+    var stop = city.roadW * 0.5 + 1.6;
     for (var i = 0; i < people.length; i++) {
       var p = people[i];
       p.t += p.sp * p.dir * dt;
-      if (p.t > city.size) p.t -= city.size;
-      if (p.t < 0) p.t += city.size;
+      var k = Math.round(p.t / city.pitch), nt = k * city.pitch;
+      if (k >= 0 && k <= city.nb && Math.abs(p.t - nt) < stop) {
+        p.t = nt + (p.t < nt ? -stop : stop);
+        p.dir = (p.t < nt ? -1 : 1);
+      }
+      if (p.t > city.size) { p.t = city.size; p.dir = -1; }
+      if (p.t < 0) { p.t = 0; p.dir = 1; }
       p.ph += dt * 7;
     }
   }
@@ -2143,14 +2151,14 @@
       var mesh = meshOfKind(t);
       if (Math.hypot(t.x - cam.x, t.z - cam.z) < 14) continue;
       R.draw(mesh, M.model(t.x, 0, t.z, t.yaw, 0, 0, 1, 1, 1), {});
-      R.draw(shadowMB, M.model(t.x, 0.03, t.z, t.yaw, 0, 0, 1, 1, 1), { tex: tex.shadow, blend: true, alpha: 0.55 });
+      R.draw(shadowMB, M.model(t.x, 0.03, t.z, t.yaw, 0, 0, 1, 1, 1), { tex: tex.shadow, blend: true, alpha: 0.9 });
     }
     /* التاكسي */
     var roll = (car.roll || 0), pitch = (car.pitch || 0);
     if (car.flip > 0) { roll += (1 - car.flip) * Math.PI * (car.flipDir || 1); }
     var carY = car.bounce ? Math.sin(car.bounce * 22) * 0.12 : 0;
     if (!Q.has('cockpit')) R.draw(meshes.taxi, M.model(car.x, carY, car.z, car.yaw, pitch, roll, 1, 1, 1), {});
-    R.draw(shadowMB, M.model(car.x, 0.04, car.z, car.yaw, 0, 0, 1, 1, 1), { tex: tex.shadow, blend: true, alpha: 0.6 });
+    R.draw(shadowMB, M.model(car.x, 0.04, car.z, car.yaw, 0, 0, 1, 1, 1), { tex: tex.shadow, blend: true, alpha: 0.95 });
 
     /* علامة الهدف */
     if (S.target && S.mode === 'play') {
@@ -2190,10 +2198,13 @@
     }
     /* بلوكات المدينة جوّه نفس التحويل، عشان تلف مع الشوارع */
     var bw = (P - city.roadW) * sc, mgn = bw + 24;
+    /* الشارع اللي العربية ماشية فيه: بيتقري الأسطع */
+    var stx = Math.round(cwx / P), stz = Math.round(cwz / P);
+    var onV = Math.abs(cwx - stx * P) < city.roadW * 0.7, onH = Math.abs(cwz - stz * P) < city.roadW * 0.7;
     for (var j = 0; j < city.nb; j++) for (var i = 0; i < city.nb; i++) {
       var q = pt(i * P + off + city.roadW * 0.5, j * P + off + city.roadW * 0.5);
       if (q[0] < -mgn || q[0] > w + mgn || q[1] < -mgn || q[1] > h + mgn) continue;
-      var tone = 20 + ((i * 7 + j * 13) % 6) * 9;
+      var tone = 14 + ((i * 7 + j * 13) % 6) * 5;
       mini.fillStyle = 'rgb(' + (tone + 10) + ',' + tone + ',' + Math.max(8, tone - 8) + ')';
       mini.fillRect(q[0], q[1], bw, bw);
       mini.strokeStyle = 'rgba(0,0,0,0.55)'; mini.lineWidth = 1;
@@ -2203,10 +2214,15 @@
     for (var s = 0; s <= city.nb; s++) {
       var main = (s % 2 === 0);
       var lw = Math.max(2, city.roadW * sc * (main ? 1.75 : 0.55));
-      mini.strokeStyle = main ? '#8b95a3' : '#39414b';
-      mini.lineWidth = lw; mini.lineCap = 'butt';
+      mini.lineCap = 'butt';
       var pl = pt(s * P + off, 0);
+      /* ٣ مستويات: حواري غامقة، شوارع رئيسية أفتح، وشارعك انت الأسطع */
+      var mv = (onV && s === stx), mh = (onH && s === stz);
+      mini.strokeStyle = mv ? '#cfdaea' : (main ? '#79859a' : '#49515c');
+      mini.lineWidth = mv ? lw * 1.3 : lw;
       mini.beginPath(); mini.moveTo(pl[0], -w); mini.lineTo(pl[0], h + w); mini.stroke();
+      mini.strokeStyle = mh ? '#cfdaea' : (main ? '#79859a' : '#49515c');
+      mini.lineWidth = mh ? lw * 1.3 : lw;
       mini.beginPath(); mini.moveTo(-w, pl[1]); mini.lineTo(w + w, pl[1]); mini.stroke();
     }
     mini.restore();
@@ -2225,6 +2241,17 @@
       mini.beginPath(); mini.arc(p[0], p[1], 7, 0, 7); mini.fill();
       mini.strokeStyle = '#000'; mini.lineWidth = 2.5; mini.beginPath(); mini.arc(p[0], p[1], 9.5, 0, 7); mini.stroke();
       mini.strokeStyle = '#fff'; mini.lineWidth = 1.6; mini.beginPath(); mini.arc(p[0], p[1], 9.5, 0, 7); mini.stroke();
+      /* مسافة الهدف على الخريطة — «بعيد شوية على اليمين» مش ملاحة */
+      if (S.car) {
+        var dmet = Math.round(Math.hypot(S.target.x - S.car.x, S.target.z - S.car.z));
+        var txt = dmet + ' م';
+        mini.font = 'bold 19px system-ui, -apple-system, sans-serif';
+        mini.textAlign = 'center'; mini.textBaseline = 'middle';
+        var tx2 = Math.max(36, Math.min(w - 36, p[0]));
+        var ty2 = p[1] > 36 ? p[1] - 22 : Math.min(h - 18, p[1] + 22);
+        mini.lineWidth = 5; mini.strokeStyle = 'rgba(0,0,0,0.9)'; mini.strokeText(txt, tx2, ty2);
+        mini.fillStyle = '#fff3cf'; mini.fillText(txt, tx2, ty2);
+      }
     }
     if (S.car) {
       mini.save(); mini.translate(pvx, pvy); mini.rotate(0);
