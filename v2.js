@@ -2000,8 +2000,21 @@
     n.addEventListener('touchstart', on, { passive: false }); n.addEventListener('touchend', off, { passive: false });
     n.addEventListener('mousedown', on); n.addEventListener('mouseup', off);
   })();
+  /* قناة إدخال مكتوبة: السكربت بيحط أرقام، واللعبة بتقراها كل فريم زي أي إدخال.
+     throttle 0..1، steer -1..1، brake 0..1. مش باب خلفي: مفيش قفز مراحل،
+     ولا حاجة بتحصل غير اللي المفتاح بيعملها. active=false معناها المفتاح شغال عادي. */
+  var SCRIPT_IN = { active: false, throttle: 0, steer: 0, brake: 0 };
+  g.__input = SCRIPT_IN;
+  function clamp01(v) { v = +v || 0; return v < 0 ? 0 : (v > 1 ? 1 : v); }
   function readInput() {
     var k = keys;
+    if (SCRIPT_IN.active) {
+      input.steer = Math.max(-1, Math.min(1, +SCRIPT_IN.steer || 0));
+      input.throttle = clamp01(SCRIPT_IN.throttle);
+      input.brake = clamp01(SCRIPT_IN.brake);
+      input.hand = !!SCRIPT_IN.hand;
+      return input;
+    }
     if (k['arrowleft'] || k['a']) input.steer = -1;
     else if (k['arrowright'] || k['d']) input.steer = 1;
     if (k['arrowup'] || k['w']) input.throttle = 1;
@@ -2925,13 +2938,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r38';
+  var BUILD = 'r39';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '08:19';
+  var BUILT = '08:29';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
