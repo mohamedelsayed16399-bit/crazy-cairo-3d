@@ -429,6 +429,11 @@
 (function (g) {
   'use strict';
   var CE = g.CE;
+  /* تيار عشوائية للرسم بس، منفصل عن تيار اللعب: الرسم بيتنفذ كل فريم،
+     فلو سحب من نفس التيار بيبقى قرار اللعبة معتمد على عدد الفريمات */
+  var _vs = 20261219 >>> 0;
+  function vrnd() { _vs = (_vs * 1664525 + 1013904223) >>> 0; return _vs / 4294967296; }
+  g.vrnd = vrnd;
 
   function cv(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
   function noise(ctx, w, h, amt) {
@@ -1570,6 +1575,7 @@
 (function (g) {
   'use strict';
   var CE = g.CE, City = g.City, Car = g.Car, AP = g.Autopilot, Art = g.CEArt;
+  var vrnd = g.vrnd || Math.random;
   var canvas = document.getElementById('gl');
   var R = new CE.Renderer(canvas);
   var MB = CE.MB;
@@ -2315,7 +2321,7 @@
     cam.x += (tx - cam.x) * k; cam.z += (tz - cam.z) * k;
     cam.y += ((high + (car.flip > 0 ? 1.6 : 0)) - cam.y) * k;
     var sh = car.shake || 0;
-    cam.shakeX = (Math.random() - 0.5) * sh * 1.5; cam.shakeY = (Math.random() - 0.5) * sh * 1.2;
+    cam.shakeX = (vrnd() - 0.5) * sh * 1.5; cam.shakeY = (vrnd() - 0.5) * sh * 1.2;
     var lx = car.x + Math.sin(car.yaw) * 7, lz = car.z + Math.cos(car.yaw) * 7;
 
     cam.lx += (lx - cam.lx) * Math.min(1, dt * 8); cam.lz += (lz - cam.lz) * Math.min(1, dt * 8);
@@ -2806,7 +2812,9 @@
     var okN = simRes.filter(function (r) { return r.ok && r.inTime; }).length;
     var lateN = simRes.filter(function (r) { return r.ok && !r.inTime; }).length;
     var rate = simRes.length ? Math.round(okN / simRes.length * 100) : 0;
-    var out = { seed: SEED, trips: simRes.length, success: okN, late: lateN, rate: rate, rows: simRes };
+    var paidN = simRes.filter(function (r) { return r.ok && r.inTime; });
+    var money = paidN.reduce(function (a, r) { return a + (r.pay || 0); }, 0);
+    var out = { seed: SEED, trips: simRes.length, success: okN, late: lateN, rate: rate, money: money, rows: simRes };
     window.__SIM = out;
     var d = document.createElement('pre');
     d.id = 'simout';
@@ -2838,6 +2846,9 @@
       simCur.hits = simHits;
       simCur.avgKmh = Math.round(simCur.pathM / simT * 3.6);
       simCur.inTime = simT <= simCur.limitSec;
+      /* نفس معادلة الأجرة بتاعة اللعبة، عشان المحاكاة تطلع الفلوس الحقيقية */
+      simCur.bonus = Math.round(Math.max(0, simCur.limitSec - simT) * 2.2);
+      simCur.pay = Math.round(25 + simCur.pathM * 0.32 + simCur.bonus);
       simRes.push(simCur);
       simNext();
       return;
@@ -2871,9 +2882,9 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r26';
+  var BUILD = 'r27';
   window.BUILD = BUILD;
-  var BUILT = '05:55';
+  var BUILT = '06:13';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
