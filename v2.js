@@ -2648,6 +2648,19 @@
   var HINTS = g.HINTS || { newRun: function () { return {}; }, hand: function () { return false; } };
   var input = { throttle: 0, brake: 0, steer: 0, hand: false };
   var keys = {};
+  /* دمج الإدخال: بيبدأ من حالة اللمس (اللي بتتصفّر عند رفع الصباع) وبعدين
+     المفاتيح بتحط قيمها. البدء من الصفر كل فريم هو اللي بيمنع أي زرار يلزق.
+     دالة نقية عشان تختبر من غير DOM. */
+  function mergeInput(t, k, out) {
+    out.steer = t.steer; out.throttle = t.throttle; out.brake = t.brake; out.hand = t.hand;
+    if (k['arrowleft'] || k['a']) out.steer = 1;
+    else if (k['arrowright'] || k['d']) out.steer = -1;
+    if (k['arrowup'] || k['w']) out.throttle = 1;
+    if (k['arrowdown'] || k['s']) out.brake = 1;
+    if (k[' ']) out.hand = true;
+    return out;
+  }
+  g.__mergeInput = mergeInput;
   document.addEventListener('keydown', function (e) {
     keys[e.key.toLowerCase()] = true;
     if (e.key === 'Escape') togglePause();
@@ -2655,10 +2668,14 @@
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].indexOf(e.key.toLowerCase()) >= 0) e.preventDefault();
   });
   document.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
+  /* إدخال اللمس منفصل عن إدخال المفاتيح. قبل كده كانوا بيكتبوا في نفس الكائن،
+     والمفاتيح مابتصفّرش، فكان أي زرار بيلزق: دوسة فرامل واحدة كانت بتخلي
+     العربية ترجع لورا مهما دوست بنزين — «كل الزراير بترجعني ورا». */
+  var touchIn = { throttle: 0, brake: 0, steer: 0, hand: false };
   function touchBind(id, prop, val) {
     var n = document.getElementById(id);
-    function on(e) { e.preventDefault(); input[prop] = val; n.classList.add('on'); }
-    function off(e) { e.preventDefault(); input[prop] = 0; n.classList.remove('on'); }
+    function on(e) { e.preventDefault(); touchIn[prop] = val; n.classList.add('on'); }
+    function off(e) { e.preventDefault(); touchIn[prop] = 0; n.classList.remove('on'); }
     n.addEventListener('touchstart', on, { passive: false });
     n.addEventListener('touchend', off, { passive: false });
     n.addEventListener('touchcancel', off, { passive: false });
@@ -2671,8 +2688,8 @@
   touchBind('k-gas', 'throttle', 1); touchBind('k-brake', 'brake', 1);
   (function () {
     var n = document.getElementById('k-hb');
-    function on(e) { e.preventDefault(); input.hand = true; n.classList.add('on'); }
-    function off(e) { e.preventDefault(); input.hand = false; n.classList.remove('on'); }
+    function on(e) { e.preventDefault(); touchIn.hand = true; n.classList.add('on'); }
+    function off(e) { e.preventDefault(); touchIn.hand = false; n.classList.remove('on'); }
     n.addEventListener('touchstart', on, { passive: false }); n.addEventListener('touchend', off, { passive: false });
     n.addEventListener('mousedown', on); n.addEventListener('mouseup', off);
   })();
@@ -2693,12 +2710,7 @@
       input.hand = !!SI.hand;
       return input;
     }
-    if (k['arrowleft'] || k['a']) input.steer = 1;
-    else if (k['arrowright'] || k['d']) input.steer = -1;
-    if (k['arrowup'] || k['w']) input.throttle = 1;
-    if (k['arrowdown'] || k['s']) input.brake = 1;
-    input.hand = !!k[' '];
-    return input;
+    return mergeInput(touchIn, k, input);
   }
 
   /* ---------- مشاوير ---------- */
@@ -3466,7 +3478,6 @@
   }
   document.getElementById('btn-start').onclick = startGame;
   document.getElementById('btn-again').onclick = startGame;
-  document.getElementById('btn-restart').onclick = function () { el.pause.classList.add('hidden'); startGame(); };
   document.getElementById('btn-resume').onclick = togglePause;
   document.getElementById('btn-pause').onclick = togglePause;
   /* الخروج من اللعبة (مكالمة، واتساب، تبديل تاب، شاشة مقفولة) لازم يوقفها.
@@ -3712,13 +3723,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r77';
+  var BUILD = 'r78';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '1dacd8';
+  var BUILT = '1dc6b6';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;

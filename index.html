@@ -124,7 +124,7 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 <body>
 <canvas id="gl"></canvas>
 <div id="menubg"></div>
-<div id="build">r77 · 1dacd8</div>
+<div id="build">r78 · 1dc6b6</div>
 
 <div id="tripcard"></div>
 <div id="hud" class="hidden">
@@ -185,9 +185,11 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
       <div class="money" id="money-pause">0 ج</div>
     </div>
     <div id="upgrades"></div>
-    <div style="display:flex;gap:8px;margin-top:4px">
-      <button class="btn small" id="btn-resume" style="flex:1">كمّل</button>
-      <button class="btn ghost" id="btn-restart">من الأول</button>
+    <!-- باب واحد للخروج: «من الأول» كان جنب «كمّل» بـ٨px، ودوسة غلط في
+         الجراج بترجّع العربية لأول الخريطة وتمسح المشوار. الريستارت مكانه
+         شاشة النهاية، مش هنا. -->
+    <div style="display:flex;margin-top:4px">
+      <button class="btn small" id="btn-resume" style="flex:1;width:100%">كمّل</button>
     </div>
   </div>
 </div>
