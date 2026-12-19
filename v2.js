@@ -1208,7 +1208,7 @@
             var offx = (fl % 2 === 0 ? -1 : 1) * (fc.len * 0.18);
             var px3 = fc.x + fc.nx * 0.30 + tx * offx, pz3 = fc.z + fc.nz * 0.30 + tz * offx;
             flat.box(px3, fy, pz3, Math.abs(tx) * bwo + Math.abs(fc.nx) * 0.6, 0.14, Math.abs(tz) * bwo + Math.abs(fc.nz) * 0.6, [0.78, 0.76, 0.70], {});
-            flat.box(px3, fy + 0.14, pz3, Math.abs(tx) * bwo + Math.abs(fc.nx) * 0.62, 0.95, Math.abs(tz) * bwo + Math.abs(fc.nz) * 0.62, [0.16, 0.16, 0.18], { skip: 'xy' });
+            flat.box(px3, fy + 0.14, pz3, Math.abs(tx) * bwo + Math.abs(fc.nx) * 0.62, 0.95, Math.abs(tz) * bwo + Math.abs(fc.nz) * 0.62, [0.16, 0.16, 0.18], { skip: fc.nx !== 0 ? 'zy' : 'xy' });
           }
         }
         /* بلكونات: بلوكات صغيرة كل دور، ليها أرضية ودرابزين غامق */
@@ -1221,8 +1221,44 @@
               var off = (sg - (segN - 1) / 2) * (fc.len * 0.58 / Math.max(1, segN - 1));
               var bpx = fc.x + fc.nx * 0.38 + tx * off, bpz = fc.z + fc.nz * 0.38 + tz * off;
               flat.box(bpx, by, bpz, fc.nx !== 0 ? 0.76 : segW, 0.16, fc.nx !== 0 ? segW : 0.76, [0.80, 0.77, 0.70], { bottom: true });
+              /* الدرابزين: الوش اللي بيبص على الشارع هو اللي بيتشال منه الـskip.
+                 قبل كده كان skip:'xy' ثابت، فالدرابزين على الواجهات اللي بتواجه
+                 بـx مكانش بيترسم خالص — الشرفة كانت بتطلع بلاطة لوحدها. */
               flat.box(fc.x + fc.nx * 0.74 + tx * off, by + 0.16, fc.z + fc.nz * 0.74 + tz * off,
-                fc.nx !== 0 ? 0.1 : segW, 0.62, fc.nx !== 0 ? segW : 0.1, [0.44, 0.42, 0.39], { skip: 'xy' });
+                fc.nx !== 0 ? 0.1 : segW, 0.62, fc.nx !== 0 ? segW : 0.1, [0.44, 0.42, 0.39], { skip: fc.nx !== 0 ? 'zy' : 'xy' });
+              /* ظل الشرفة على الحيطة: ٣ خطوات بتغمق تحت البلاطة — ده اللي
+                 بيخلي الحيطة تبان مجسّمة بدل ما الشرفة تبان ستيكر */
+              (function () {
+                var wx0 = fc.x + fc.nx * 0.02, wz0 = fc.z + fc.nz * 0.02;
+                function wq(y0, y1, w, col) {
+                  var hw = w / 2;
+                  flat.quad([wx0 - tx * hw + tx * off, y0, wz0 - tz * hw + tz * off],
+                            [wx0 + tx * hw + tx * off, y0, wz0 + tz * hw + tz * off],
+                            [wx0 + tx * hw + tx * off, y1, wz0 + tz * hw + tz * off],
+                            [wx0 - tx * hw + tx * off, y1, wz0 - tz * hw + tz * off],
+                            fc.nx, 0, fc.nz, [0, 0, 1, 0, 1, 1, 0, 1], col);
+                }
+                wq(by - 0.30, by - 0.02, segW * 1.06, [tint[0] * 0.66, tint[1] * 0.66, tint[2] * 0.66]);
+                wq(by - 0.58, by - 0.30, segW * 1.02, [tint[0] * 0.80, tint[1] * 0.80, tint[2] * 0.80]);
+                wq(by - 0.84, by - 0.58, segW * 0.96, [tint[0] * 0.92, tint[1] * 0.92, tint[2] * 0.92]);
+                /* مكيف على الحيطة جنب الشرفة: علبة بارزة بمقاس مختلف كل مرة */
+                if (vrnd() < 0.55) {
+                  var acw = 0.62 + vrnd() * 0.3, ach = 0.42 + vrnd() * 0.16, acp = 0.30 + vrnd() * 0.14;
+                  var acx = fc.x + fc.nx * (0.06 + acp / 2) + tx * off, acz = fc.z + fc.nz * (0.06 + acp / 2) + tz * off;
+                  var acy = by + 0.9 + vrnd() * 0.7;
+                  flat.box(acx, acy, acz, fc.nx !== 0 ? acp : acw, ach, fc.nx !== 0 ? acw : acp,
+                    [0.84, 0.85, 0.86], { bottom: true, top: [0.70, 0.71, 0.72] });
+                  /* قطرة الوسخ تحته */
+                  var dy0 = acy - 0.55;
+                  var hw2 = acw * 0.4;
+                  flat.quad([wx0 - tx * hw2 + tx * off, dy0, wz0 - tz * hw2 + tz * off],
+                            [wx0 + tx * hw2 + tx * off, dy0, wz0 + tz * hw2 + tz * off],
+                            [wx0 + tx * hw2 + tx * off, acy - 0.02, wz0 + tz * hw2 + tz * off],
+                            [wx0 - tx * hw2 + tx * off, acy - 0.02, wz0 - tz * hw2 + tz * off],
+                            fc.nx, 0, fc.nz, [0, 0, 1, 0, 1, 1, 0, 1],
+                            [tint[0] * 0.70, tint[1] * 0.68, tint[2] * 0.62]);
+                }
+              })();
             }
           }
         }
@@ -3457,8 +3493,8 @@
     updateHud();
   }
   function togglePause() {
-    if (S.mode === 'play') { S.mode = 'pause'; renderUpgrades(); el.pause.classList.remove('hidden'); musicStop(); }
-    else if (S.mode === 'pause') { S.mode = 'play'; el.pause.classList.add('hidden'); musicStart(); }
+    if (S.mode === 'play') { openGarage(); }
+    else if (S.mode === 'pause') { S.mode = 'play'; el.pause.classList.add('hidden'); el.hud.classList.remove('hidden'); musicStart(); }
   }
   /* صفر مش رقم، ده حالة: اللاعب لسه ما ساقش */
   function bestLine(v) {
@@ -3485,8 +3521,19 @@
      الرجوع التلقائي بيسيب العربية ماشية في نص الطريق وهو لسه بيقرا الإشعار. */
   function musicStop() { if (AU.music) { try { AU.music.stop(); } catch (e) { noteErr(e); } } }
   function musicStart() { if (AU.music && AU.on) { try { AU.music.start(); } catch (e) { noteErr(e); } } }
+  /* الجراج بيغطي اللعبة، فالهود بيتشال وهو مفتوح — قبل كده عدّاد المشاوير
+     والمينيماب كانوا فوق البانل، فالبانل كان بيبان طالع من تحت اللعبة. */
+  function openGarage() {
+    S.mode = 'pause';
+    renderUpgrades();
+    el.hud.classList.add('hidden');
+    el.pause.classList.remove('hidden');
+    var pn = el.pause.querySelector('.panel');
+    if (pn) pn.scrollTop = 0;          /* القايمة تبدأ من فوق مش من نص صف */
+    musicStop();
+  }
   function pauseByHide() {
-    if (S.mode === 'play') { S.mode = 'pause'; renderUpgrades(); el.pause.classList.remove('hidden'); musicStop(); }
+    if (S.mode === 'play') openGarage();
   }
   document.addEventListener('visibilitychange', function () { if (document.hidden) pauseByHide(); });
   window.addEventListener('blur', pauseByHide);
@@ -3723,13 +3770,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r78';
+  var BUILD = 'r79';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '1dc6b6';
+  var BUILT = 'f06490';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
