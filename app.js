@@ -2363,11 +2363,13 @@
       /* الراكب نفسه هو العلامة في مرحلة اللمّ: عمود رفيع وشفاف بدل عمود ٩ متر يغطيه */
       var pick = S.target.kind === 'pickup';
       /* العمود بيبدأ فوق راس الراكب مش على الأرض: مش بيغطيه وبيبان من بعيد */
-      var bw = pick ? 1.2 : 2.1, bh = pick ? 12.0 : 9.0;
+      var bh = pick ? 12.0 : 9.0;
       var by = pick ? 1.9 : 0.05;
       /* في مرحلة اللمّ العمود بيقف على الراكب نفسه، مش على نقطة الأسفلت */
       var bx = (pick && S.pass) ? S.pass.x : S.target.x;
       var bz = (pick && S.pass) ? S.pass.z : S.target.z;
+      /* عرض النواة بيتكبر مع المسافة: العرض بيفضل مقروء، مش الألفا */
+      var bw = pick ? Math.max(0.12, 0.0053 * Math.hypot(car.x - bx, car.z - bz)) : 2.1;
       /* قريب من الراكب: الدايرة الذهبية كفاية. العمود بيظهر من بعيد بس،
          وإلا بيملأ الشاشة غبار ذهبي */
       var pdist = (pick && S.pass) ? Math.hypot(S.pass.x - car.x, S.pass.z - car.z) : 99;
@@ -2379,7 +2381,7 @@
       if (pdist > 13 && !Q.has('nobeam')) {
         /* العمود من غير تكستشر: تكستشر الشعاع بيطلع ألفا شبه صفر، فبيختفي
            مع البليند. بدله ٣ طبقات بلون ذهبي شفاف = عمود ناعم مضمون */
-        var lay = Q.has('beamprobe') ? [[1.0, 1.0]] : [[0.10, 0.95], [0.45, 0.40], [1.0, 0.16]];
+        var lay = Q.has('beamprobe') ? [[1.0, 1.0]] : [[1.0, 0.95], [4.5, 0.40], [10.0, 0.16]];
         for (var li = 0; li < lay.length; li++) {
           var bm2 = new Float32Array(bm);
           bm2[0] *= lay[li][0]; bm2[2] *= lay[li][0];
@@ -2852,9 +2854,9 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r22';
+  var BUILD = 'r23';
   window.BUILD = BUILD;
-  var BUILT = '05:42';
+  var BUILT = '05:48';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
