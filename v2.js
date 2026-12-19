@@ -352,7 +352,8 @@
         var h = 11 + R() * 22 + (R() < 0.12 ? 14 : 0);
         var bld = {
           x0: px0, z0: pz0, x1: px1, z1: pz1, h: h,
-          col: pick(PAL), variant: Math.floor(R() * 6), shop: R() < 0.82,
+          /* الإيقاع بيتحدد من المكان مش من العشوائية: الجيران بيختلفوا */
+          col: pick(PAL), variant: ((Math.round(px0) + Math.round(pz0) * 2) % 6 + 6) % 6, shop: R() < 0.82,
           id: city.buildings.length
         };
         city.buildings.push(bld);
@@ -574,8 +575,16 @@
       }
     }
 
-    /* الشباك: بروز حواليه، غاطس جوه */
-    var wx = 124, wy = 72, ww = 264, wh = 224;
+    /* الشباك: بروز حواليه، غاطس جوه.
+       ٤ إيقاعات مختلفة (variant % 4) — نفس البلاستر والستارة، لكن الشباك
+       بمقاس وقضبان وشيش مختلفين، عشان العمار اللي جنب بعضها ما تتشابهش. */
+    var RHY = [
+      { wx: 124, wy: 72, ww: 264, wh: 224, bars: 'cross' },
+      { wx: 150, wy: 96, ww: 212, wh: 176, bars: 'lattice' },
+      { wx: 56, wy: 112, ww: 400, wh: 148, bars: 'band' },
+      { wx: 92, wy: 56, ww: 328, wh: 256, bars: 'shutter' }
+    ][variant % 4];
+    var wx = RHY.wx, wy = RHY.wy, ww = RHY.ww, wh = RHY.wh;
     x.fillStyle = 'rgba(255,255,255,0.10)'; x.fillRect(wx - 20, wy - 20, ww + 40, wh + 40);   /* بروز */
     x.fillStyle = 'rgba(40,32,24,0.42)'; x.fillRect(wx - 14, wy - 14, ww + 28, wh + 28);      /* غاطس */
     x.fillStyle = 'rgba(0,0,0,0.55)'; x.fillRect(wx - 6, wy - 6, ww + 12, wh + 12);
@@ -585,10 +594,36 @@
     /* انعكاس السما في النص */
     x.fillStyle = 'rgba(200,225,240,0.16)';
     x.beginPath(); x.moveTo(wx, wy + wh * 0.2); x.lineTo(wx + ww * 0.62, wy); x.lineTo(wx + ww * 0.38, wy + wh * 0.5); x.closePath(); x.fill();
-    /* ضلفة وقضيب */
-    x.strokeStyle = 'rgba(235,240,245,0.42)'; x.lineWidth = 6;
-    x.beginPath(); x.moveTo(wx + ww / 2, wy); x.lineTo(wx + ww / 2, wy + wh); x.stroke();
-    x.beginPath(); x.moveTo(wx, wy + wh * 0.44); x.lineTo(wx + ww, wy + wh * 0.44); x.stroke();
+    /* ضلف وقضبان: الشكل هو اللي بيفرّق الإيقاعات */
+    if (RHY.bars === 'cross') {
+      x.strokeStyle = 'rgba(235,240,245,0.42)'; x.lineWidth = 6;
+      x.beginPath(); x.moveTo(wx + ww / 2, wy); x.lineTo(wx + ww / 2, wy + wh); x.stroke();
+      x.beginPath(); x.moveTo(wx, wy + wh * 0.44); x.lineTo(wx + ww, wy + wh * 0.44); x.stroke();
+    } else if (RHY.bars === 'lattice') {
+      /* مشربية: شبكة قضبان رفيعة */
+      x.strokeStyle = 'rgba(228,236,242,0.34)'; x.lineWidth = 3;
+      for (var lb = 1; lb < 5; lb++) {
+        x.beginPath(); x.moveTo(wx + ww * lb / 5, wy); x.lineTo(wx + ww * lb / 5, wy + wh); x.stroke();
+      }
+      for (var lb2 = 1; lb2 < 6; lb2++) {
+        x.beginPath(); x.moveTo(wx, wy + wh * lb2 / 6); x.lineTo(wx + ww, wy + wh * lb2 / 6); x.stroke();
+      }
+    } else if (RHY.bars === 'band') {
+      /* شباك عريض: قضيبين أفقيين بس، الزجاج بيملا */
+      x.strokeStyle = 'rgba(235,240,245,0.38)'; x.lineWidth = 5;
+      x.beginPath(); x.moveTo(wx, wy + wh * 0.34); x.lineTo(wx + ww, wy + wh * 0.34); x.stroke();
+      x.beginPath(); x.moveTo(wx, wy + wh * 0.68); x.lineTo(wx + ww, wy + wh * 0.68); x.stroke();
+    } else {
+      /* ضلفتين خشب مقفولين على الجنبين */
+      x.fillStyle = 'rgba(84,66,46,0.92)';
+      x.fillRect(wx, wy, ww * 0.30, wh); x.fillRect(wx + ww * 0.70, wy, ww * 0.30, wh);
+      x.strokeStyle = 'rgba(40,30,20,0.55)'; x.lineWidth = 3;
+      for (var sl = 0; sl < 9; sl++) {
+        var sy2 = wy + 10 + sl * (wh - 20) / 9;
+        x.beginPath(); x.moveTo(wx + 4, sy2); x.lineTo(wx + ww * 0.30 - 4, sy2); x.stroke();
+        x.beginPath(); x.moveTo(wx + ww * 0.70 + 4, sy2); x.lineTo(wx + ww - 4, sy2); x.stroke();
+      }
+    }
     x.strokeStyle = 'rgba(20,24,28,0.55)'; x.lineWidth = 2;
     x.strokeRect(wx, wy, ww, wh);
 
@@ -774,11 +809,11 @@
   function skyTex() {
     var S = 512, c = cv(S, S), x = c.getContext('2d');
     var g2 = x.createLinearGradient(0, 0, 0, S);
-    g2.addColorStop(0.00, '#2f6aae');
-    g2.addColorStop(0.09, '#3a74b8');
-    g2.addColorStop(0.19, '#4b83c2');
-    g2.addColorStop(0.29, '#6497cc');
-    g2.addColorStop(0.375, '#88b0d6');
+    g2.addColorStop(0.00, '#143f80');
+    g2.addColorStop(0.09, '#1c4c90');
+    g2.addColorStop(0.19, '#285fa4');
+    g2.addColorStop(0.29, '#3d76b4');
+    g2.addColorStop(0.375, '#6a9cc8');
     g2.addColorStop(0.435, '#aec8dd');
     g2.addColorStop(0.470, '#ccd2d8');
     g2.addColorStop(0.487, '#ddd8cb');
@@ -811,7 +846,7 @@
     /* البنك: تغيّر واسع على السما كلها */
     for (var b2 = 0; b2 < 5; b2++) {
       puff(S * (0.02 + vrnd() * 0.96), S * (0.16 + vrnd() * 0.24),
-        200 + vrnd() * 120, 60 + vrnd() * 50, 0.10 + vrnd() * 0.06);
+        200 + vrnd() * 120, 60 + vrnd() * 50, 0.05 + vrnd() * 0.04);
     }
     /* السحابات: شكل */
     for (var i = 0; i < 9; i++) {
@@ -1020,7 +1055,15 @@
       var tint = TINTS[Math.floor(vrnd() * TINTS.length)].slice();
       fac[b.variant].box(bcx, 0.18, bcz, bw, b.h, bd, tint, { tu: 3.4, tv: 3.4, top: [0.62, 0.6, 0.56] });
       /* كرانيش السطح */
-      flat.box(bcx, b.h + 0.18, bcz, bw + 0.5, 0.7, bd + 0.5, [0.72, 0.69, 0.62], { skip: 'xy' });
+      /* تفاصيل السطح بتختلف مع الواجهة: كرنيش / سور سطحي / حرف فاتح */
+      if (b.variant % 3 === 0) {
+        flat.box(bcx, b.h + 0.18, bcz, bw + 0.5, 0.7, bd + 0.5, [0.72, 0.69, 0.62], { skip: 'xy' });
+      } else if (b.variant % 3 === 1) {
+        flat.box(bcx, b.h + 0.18, bcz, bw + 0.3, 1.15, bd + 0.3, [0.60, 0.56, 0.50], { skip: 'xy' });
+        flat.box(bcx, b.h + 1.33, bcz, bw + 0.42, 0.12, bd + 0.42, [0.78, 0.75, 0.68], { skip: 'xy' });
+      } else {
+        flat.box(bcx, b.h + 0.18, bcz, bw + 0.62, 0.30, bd + 0.62, [0.87, 0.84, 0.77], { skip: 'xy' });
+      }
       /* دور أرضي محلات + لافتة على الواجهات المطلة على الشارع */
       var faces = [
         { nx: 0, nz: -1, len: bw, x: bcx, z: b.z0 },
@@ -3586,13 +3629,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r73';
+  var BUILD = 'r74';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = 'e15451';
+  var BUILT = 'a15f77';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
