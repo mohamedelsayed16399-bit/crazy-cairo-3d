@@ -2646,12 +2646,11 @@
   /* ---------- HUD ---------- */
   function updateHud() {
     var car = S.car;
-    el.money.innerHTML = num(Math.round(S.money)) + ' <small>ج.م</small>';
+    el.money.innerHTML = num(Math.round(S.money)) + ' <small>ج</small>';
     el.kmh.textContent = num(Math.round((car.speed || 0) * 3.6));
     el.trips.textContent = num(S.trips);
-    var pct = Math.max(0, car.hp) / 100 * 100;
-    el.dmg.style.width = pct + '%';
-    el.dmg.style.background = pct > 60 ? 'linear-gradient(90deg,#8ce99a,#ffd166)' : (pct > 30 ? 'linear-gradient(90deg,#ffd166,#ff9f43)' : 'linear-gradient(90deg,#ff6b6b,#ff2d2d)');
+    /* بار الصحة اتشال: كان تحت الرقم من غير تسمية، فبيقول «فلوس» وهو «بودي».
+       الضرر بيظهر في مكانه الطبيعي: سطر «تصليح -X» في كارت المشوار. */
     if (S.phase === 'dropoff') {
       el.timer.innerHTML = '<i>باقي</i> ' + num(Math.max(0, Math.ceil(S.timeLeft))) + ' <i>ث</i>';
       el.timer.classList.add('on');
@@ -2730,7 +2729,7 @@
         '<button class="btn small" data-up="' + u.k + '" ' + (S.money < cost || lv >= 6 ? 'disabled style="opacity:.45"' : '') + '>' + (lv >= 6 ? 'ماكس' : num(cost) + ' ج.م') + '</button></div>';
     }
     el.upg.innerHTML = html;
-    el.mp.textContent = num(Math.round(S.money)) + ' ج.م';
+    el.mp.textContent = num(Math.round(S.money)) + ' ج';
     Array.prototype.forEach.call(el.upg.querySelectorAll('button'), function (b) {
       b.onclick = function () {
         var k = b.getAttribute('data-up'), lv = S.up[k], cost = upgCost(lv);
@@ -3014,13 +3013,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r52';
+  var BUILD = 'r54';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '14:18';
+  var BUILT = '14:23';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
