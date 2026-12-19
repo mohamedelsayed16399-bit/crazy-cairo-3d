@@ -1921,7 +1921,11 @@
 
   /* ---------- رسم ---------- */
   var cam = { x: 0, y: 8, z: -10, lx: 0, ly: 1, lz: 0, fov: 62, shakeX: 0, shakeY: 0 };
-  var dpr = Math.min(window.devicePixelRatio || 1, 1.8);
+  /* سقف دقة الرسم: تليفون 360x800 بـDPR=2 كان بيرسم 720x1600 بكسل لكل إطار.
+     1.35 بيدّي نفس الشكل تقريبًا بنص كلفة البكسلات. ?dpr= بيتخطى السقف للاختبار */
+  var dprCap = 1.35;
+  var dpr = Q.has('dpr') ? Math.max(0.8, Math.min(2, parseFloat(Q.get('dpr')) || dprCap))
+                         : Math.min(window.devicePixelRatio || 1, dprCap);
   function resize() {
     var w = Math.round(window.innerWidth * dpr), h = Math.round(window.innerHeight * dpr);
     canvas.width = w; canvas.height = h;
@@ -2625,7 +2629,7 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r15';
+  var BUILD = 'r16';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
