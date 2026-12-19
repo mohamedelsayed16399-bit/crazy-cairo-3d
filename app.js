@@ -2150,8 +2150,8 @@
     S.money += pay; S.trips++; S.runTrips++;
     if (S.money > S.best) { S.best = S.money; try { localStorage.setItem('cc_best', String(S.best)); } catch (e) { } }
     var took = Math.round(S.timeLimit - S.timeLeft);
-    tripCard('+' + pay + ' ج.م', 'مشوار ناجح · ' + took + ' ثانية',
-      'مكافأة وقت +' + bonus + ' · ' + Math.round(S.target.len) + ' متر', false);
+    tripCard(num('+' + pay) + ' ج.م', 'مشوار ناجح · ' + num(took) + ' ثانية',
+      'مكافأة وقت ' + num('+' + bonus) + ' · ' + num(Math.round(S.target.len)) + ' متر', false);
     newTrip();
     cash();
   }
@@ -2583,7 +2583,7 @@
       /* مسافة الهدف على الخريطة — «بعيد شوية على اليمين» مش ملاحة */
       if (S.car) {
         var dmet = Math.round(Math.hypot(S.target.x - S.car.x, S.target.z - S.car.z));
-        var txt = dmet + ' م';
+        var txt = num(dmet) + ' م';
         /* خط مسمّى بالكامل: system-ui في canvas ساعات بتبطّل الـ shorthand كله،
            وcanvas بيسيب الخط القديم من غير ما يقول — الخط بيتغير من غير ما تعرف */
         mini.font = 'bold 19px "Noto Sans Arabic",Tahoma,Arial,sans-serif';
@@ -2609,23 +2609,29 @@
     }
   }
 
+
+  /* رقم في جملة عربية: الإشارة (‎+‎) والنسبة (٪) علامات محايدة، والـRTL بيحطها
+     على الجهة اللي تمليها الجملة حواليها — فمكانها بيتحدد بالصدفة.
+     بنعزل الرقم في اتجاه LTR بمحرف LRM قبله وبعده، فالشكل يبقى من الكود مش من الحظ. */
+  var LRM = '\u200E';
+  function num(v) { return LRM + v + LRM; }
   /* ---------- HUD ---------- */
   function updateHud() {
     var car = S.car;
-    el.money.innerHTML = Math.round(S.money) + ' <small>ج.م</small>';
-    el.kmh.textContent = Math.round((car.speed || 0) * 3.6);
-    el.trips.textContent = S.trips;
+    el.money.innerHTML = num(Math.round(S.money)) + ' <small>ج.م</small>';
+    el.kmh.textContent = num(Math.round((car.speed || 0) * 3.6));
+    el.trips.textContent = num(S.trips);
     var pct = Math.max(0, car.hp) / 100 * 100;
     el.dmg.style.width = pct + '%';
     el.dmg.style.background = pct > 60 ? 'linear-gradient(90deg,#8ce99a,#ffd166)' : (pct > 30 ? 'linear-gradient(90deg,#ffd166,#ff9f43)' : 'linear-gradient(90deg,#ff6b6b,#ff2d2d)');
     if (S.phase === 'dropoff') {
-      el.timer.innerHTML = '<i>باقي</i> ' + Math.max(0, Math.ceil(S.timeLeft)) + ' <i>ث</i>';
+      el.timer.innerHTML = '<i>باقي</i> ' + num(Math.max(0, Math.ceil(S.timeLeft))) + ' <i>ث</i>';
       el.timer.classList.add('on');
       el.timer.classList.toggle('warn', S.timeLeft < 8);
       if (S.target) {
         var left = Math.max(0, Math.round(Math.hypot(S.target.x - car.x, S.target.z - car.z)));
         /* النص بيقول نفس شرط الكود بالظبط: أقل من ٧ متر وأقل من ٦.٥ م/ث */
-        el.obj.textContent = left < 7 ? 'قف هنا' : 'وصّل الراكب · ' + left + ' م';
+        el.obj.textContent = left < 7 ? 'قف هنا' : 'وصّل الراكب · ' + num(left) + ' م';
       }
     } else { el.timer.classList.remove('on'); el.timer.classList.remove('warn'); }
     /* مسافة الراكب بتتحدّث كل فريم: الراكب بيمشي ناحية العربية، والرقم
@@ -2634,7 +2640,7 @@
       var px2 = S.pass ? S.pass.x : S.target.x, pz2 = S.pass ? S.pass.z : S.target.z;
       var dp2 = Math.max(0, Math.round(Math.hypot(px2 - car.x, pz2 - car.z)));
       /* نفس شرط الالتقاط: أقل من ٧ متر وأقل من ٦.٥ م/ث — النص يقول اللي الكود بيعمله */
-      el.obj.textContent = dp2 < 7 ? 'قف عند الراكب' : 'روح للراكب · ' + dp2 + ' م';
+      el.obj.textContent = dp2 < 7 ? 'قف عند الراكب' : 'روح للراكب · ' + num(dp2) + ' م';
     }
     /* سهم الهدف */
     if (S.target) {
@@ -2691,12 +2697,12 @@
     var html = '';
     for (var i = 0; i < UPG.length; i++) {
       var u = UPG[i], lv = S.up[u.k], cost = upgCost(lv);
-      html += '<div class="row"><div><div class="nm">' + u.n + ' <span class="lv">Lv ' + (lv + 1) + '</span></div>' +
+      html += '<div class="row"><div><div class="nm">' + u.n + ' <span class="lv">Lv ' + num(lv + 1) + '</span></div>' +
         '<div class="ds">' + u.d + '</div></div>' +
-        '<button class="btn small" data-up="' + u.k + '" ' + (S.money < cost || lv >= 6 ? 'disabled style="opacity:.45"' : '') + '>' + (lv >= 6 ? 'ماكس' : cost + ' ج.م') + '</button></div>';
+        '<button class="btn small" data-up="' + u.k + '" ' + (S.money < cost || lv >= 6 ? 'disabled style="opacity:.45"' : '') + '>' + (lv >= 6 ? 'ماكس' : num(cost) + ' ج.م') + '</button></div>';
     }
     el.upg.innerHTML = html;
-    el.mp.textContent = Math.round(S.money) + ' ج.م';
+    el.mp.textContent = num(Math.round(S.money)) + ' ج.م';
     Array.prototype.forEach.call(el.upg.querySelectorAll('button'), function (b) {
       b.onclick = function () {
         var k = b.getAttribute('data-up'), lv = S.up[k], cost = upgCost(lv);
@@ -2731,7 +2737,7 @@
   }
   /* صفر مش رقم، ده حالة: اللاعب لسه ما ساقش */
   function bestLine(v) {
-    return v > 0 ? 'أفضل رصيد: <b>' + Math.round(v) + '</b> ج.م' : 'لسه ما سواقتش';
+    return v > 0 ? 'أفضل رصيد: <b>' + num(Math.round(v)) + '</b> ج.م' : 'لسه ما سواقتش';
   }
   function gameOver() {
     S.mode = 'over';
@@ -2739,9 +2745,9 @@
     el.over.classList.remove('hidden');
     el.bestO.innerHTML = bestLine(S.best);
     el.overStats.innerHTML =
-      '<div class="stat"><b>' + S.runTrips + '</b><span>مشاوير</span></div>' +
-      '<div class="stat"><b>' + Math.round(S.money) + '</b><span>ج.م</span></div>' +
-      '<div class="stat"><b>' + Math.round(S.dist / 1000) + '</b><span>كم</span></div>';
+      '<div class="stat"><b>' + num(S.runTrips) + '</b><span>مشاوير</span></div>' +
+      '<div class="stat"><b>' + num(Math.round(S.money)) + '</b><span>ج.م</span></div>' +
+      '<div class="stat"><b>' + num(Math.round(S.dist / 1000)) + '</b><span>كم</span></div>';
     if (S.money > S.best) { S.best = S.money; try { localStorage.setItem('cc_best', String(S.best)); } catch (e) { } }
   }
   document.getElementById('btn-start').onclick = startGame;
@@ -2793,7 +2799,7 @@
     var before = car.speed || 0;
     Car.stepCar(car, inp, dt, world, function (imp, dmg) {
       if (imp > 4) { crash(Math.min(0.45, imp * 0.03)); }
-      if (imp > 12) toast('خبطة جامدة!', 'ناقص ' + Math.round(dmg) + ' صحة', 900);
+      if (imp > 12) toast('خبطة جامدة!', 'ناقص ' + num(Math.round(dmg)) + ' صحة', 900);
     });
     /* حدود المدينة: ممنوع تخرج بره السور */
     var lim = city.size + 4, lo = -4;
@@ -2824,7 +2830,7 @@
         car.speed *= 0.55; car.hitCool = 0.55;
         crash(Math.min(0.5, Math.abs(rel) * 0.03));
         car.shake = 0.7;
-        if (S.mode === 'play') toast('خبطة عربية!', 'ناقص ' + Math.round(dmg2) + ' صحة', 800);
+        if (S.mode === 'play') toast('خبطة عربية!', 'ناقص ' + num(Math.round(dmg2)) + ' صحة', 800);
       } else {
         car.speed *= 0.94;
       }
@@ -2979,13 +2985,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r45';
+  var BUILD = 'r46';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '13:28';
+  var BUILT = '13:30';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
@@ -3067,7 +3073,7 @@
   if (!SIM) { S.mode = 'menu'; if (Q.has('auto')) setTimeout(function () {
       startGame();
       if (Q.has('drive')) { try { S.driver = new AP.Driver(city, world); } catch (e) { noteErr(e); } }
-      if (Q.has('toasttest')) setTimeout(function () { toast('خبطة جامدة!', 'ناقص 10 صحة', 9000); }, 500);
+      if (Q.has('toasttest')) setTimeout(function () { toast('خبطة جامدة!', 'ناقص ' + num(10) + ' صحة', 9000); }, 500);
       if (Q.has('cardtest')) setTimeout(function () {
         try {
           S.target = { x: S.car.x + 240, z: S.car.z, kind: 'dropoff', len: 240 };
@@ -3079,7 +3085,7 @@
         } catch (e) { noteErr(e); }
       }, 300);
     }, 60);
-    if (Q.has('card')) setTimeout(function () { tripCard('+45 ج.م', 'مشوار ناجح · 38 ثانية', 'مكافأة وقت +12 · 240 متر', false); }, 900);
+    if (Q.has('card')) setTimeout(function () { tripCard(num('+45') + ' ج.م', 'مشوار ناجح · ' + num(38) + ' ثانية', 'مكافأة وقت ' + num('+12') + ' · ' + num(240) + ' متر', false); }, 900);
     requestAnimationFrame(frame); }
   if (SIM) requestAnimationFrame(frame);
   g.__CC = { S: S, city: city, world: world, traffic: traffic, start: startGame, cam: cam, meshes: meshes, cityMesh: cityMesh,
