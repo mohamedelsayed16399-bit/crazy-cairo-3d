@@ -1385,7 +1385,23 @@
       var nz = (n1 ? n1.z : n2.z) + (n2 ? n2.z : n1.z);
       var l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
       var k = 1;
-      if (d1 && d2) { var dot = d1.x * d2.x + d1.z * d2.z; k = Math.min(1.35, 1 / Math.max(0.5, (1 + dot) / 2 + 0.3)); }
+      if (d1 && d2) {
+        var dot = d1.x * d2.x + d1.z * d2.z;
+        k = Math.min(1.35, 1 / Math.max(0.5, (1 + dot) / 2 + 0.3));
+        /* في المنحنى: نقرّب الخط من نص الشارع، بس لو جوّه المنحنى فيه عربية واقفة نفضل بره */
+        if (k > 1.0) {
+          k = 1.0;
+          var cutX = pts[i].x + nx * LANE * 0.75, cutZ = pts[i].z + nz * LANE * 0.75;
+          var cs = city.colliders || [], clear = true;
+          for (var ci = 0; ci < cs.length; ci++) {
+            var cc = cs[ci];
+            var qx = Math.max(cc.x0, Math.min(cutX, cc.x1)), qz = Math.max(cc.z0, Math.min(cutZ, cc.z1));
+            var ex = cutX - qx, ez = cutZ - qz;
+            if (ex * ex + ez * ez < 5.8) { clear = false; break; }
+          }
+          if (clear) k = 0.75;
+        }
+      }
       off.push({ x: pts[i].x + nx * LANE * k, z: pts[i].z + nz * LANE * k });
     }
     var out = [off[0]];
@@ -2855,7 +2871,7 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r25';
+  var BUILD = 'r26';
   window.BUILD = BUILD;
   var BUILT = '05:55';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
