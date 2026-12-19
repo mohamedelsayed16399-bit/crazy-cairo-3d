@@ -2855,9 +2855,9 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r24';
+  var BUILD = 'r25';
   window.BUILD = BUILD;
-  var BUILT = '05:51';
+  var BUILT = '05:55';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
