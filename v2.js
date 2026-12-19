@@ -949,6 +949,7 @@
 /* كريزي كايرو — فيزياء العربية والتصادم (بيشتغل في المتصفح وفي نود) */
 (function (g) {
   'use strict';
+  function GR() { return (g.grnd || Math.random)(); }
 
   function World(city) {
     this.city = city;
@@ -1167,7 +1168,7 @@
           car.hp = Math.max(0, car.hp - dmg);
           car.shake = Math.min(1.4, imp * 0.09);
           car.lastImpact = imp;
-          if (imp > 16 && car.flip <= 0) { car.flip = 1; car.flipDir = (Math.random() < 0.5 ? 1 : -1); car.hp = Math.max(0, car.hp - 16); }
+          if (imp > 16 && car.flip <= 0) { car.flip = 1; car.flipDir = (GR() < 0.5 ? 1 : -1); car.hp = Math.max(0, car.hp - 16); }
           if (onImpact) onImpact(imp, dmg);
         }
       }
@@ -1258,7 +1259,7 @@
   function Traffic(city, count, R) {
     this.cars = [];
     this.city = city;
-    this.R = R || Math.random;
+    this.R = R || GR;
     for (var i = 0; i < count; i++) {
       var t = this.spawn();
       this.cars.push(t);
@@ -1589,11 +1590,25 @@
   var Q = new URLSearchParams(location.search);
   var SIM = Q.has('sim') ? parseInt(Q.get('sim') || '1', 10) : 0;
   var SEED = Q.has('seed') ? parseInt(Q.get('seed'), 10) : 20261219;
+  /* تيار اللعب: متبذّر بالبذرة، عشان نفس البذرة تدّي نفس المشاوير بالظبط */
+  var _gs = (SEED >>> 0) || 1;
+  var SEEDED = Q.has('seed');
+  /* mulberry32: خلط كويس، مش LCG — الـLCG بيعمل خطوط في توزيع ثنائي الأبعاد */
+  function grnd() {
+    _gs = (_gs + 0x6D2B79F5) | 0;
+    var t = Math.imul(_gs ^ (_gs >>> 15), 1 | _gs);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  /* عشوائية اللعب: متبذّرة لما ?seed موجودة (عشان القياس يبقى قابل للتكرار)،
+     وغير متبذّرة في اللعب العادي عشان كل مرة تبقى مختلفة */
+  var GR = SEEDED ? grnd : function () { return Math.random(); };
+  g.grnd = GR;
 
   var city = City.generate(SEED);
   var world = new Car.World(city);
   world.dyn = [];
-  var traffic = new Car.Traffic(city, 60, Math.random);
+  var traffic = new Car.Traffic(city, 60, GR);
   /* خلّي فيه عربيات قريبة من اللاعب: ننقل أبعد عربية لمكان ورا الكاميرا */
   var DIRS2 = [[0, 1], [1, 0], [0, -1], [-1, 0]], seedT = 0;
   function seedTrafficNear(car, dt) {
@@ -1605,11 +1620,11 @@
       if (d > farD) { farD = d; far = t; }
     }
     if (near < 75 || !far) return;
-    var dirSign = Math.random() < 0.55 ? 1 : -1, bd = dirSign > 0 ? 130 : 100;
+    var dirSign = GR() < 0.55 ? 1 : -1, bd = dirSign > 0 ? 130 : 100;
     var bx = car.x + Math.sin(car.yaw) * bd * dirSign, bz = car.z + Math.cos(car.yaw) * bd * dirSign;
     var gi = Math.max(0, Math.min(city.nb, Math.round(bx / city.pitch)));
     var gj = Math.max(0, Math.min(city.nb, Math.round(bz / city.pitch)));
-    var d2 = Math.floor(Math.random() * 4), ni = gi + DIRS2[d2][0], nj = gj + DIRS2[d2][1];
+    var d2 = Math.floor(GR() * 4), ni = gi + DIRS2[d2][0], nj = gj + DIRS2[d2][1];
     if (ni < 0 || ni > city.nb || nj < 0 || nj > city.nb) return;
     far.fi = gi; far.fj = gj; far.ti = ni; far.tj = nj; far.dir = d2; far.t = 0.4;
     far.yaw = Math.atan2(ni - gi, nj - gj); far.pull = 0; far.speed = 5; far.lane = 3.0;
@@ -1824,14 +1839,14 @@
     for (var b = 0; b < city.blocks.length; b++) {
       var bk = city.blocks[b];
       if (bk.plaza) continue;
-      var n = 6 + Math.floor(Math.random() * 7);
+      var n = 6 + Math.floor(GR() * 7);
       for (var k = 0; k < n; k++) {
-        var side = Math.floor(Math.random() * 4), px, pz;
-        if (side === 0) { px = bk.x0 + Math.random() * (bk.x1 - bk.x0); pz = bk.z0 + 3.5 + Math.random() * 1.1; }
-        else if (side === 1) { px = bk.x0 + Math.random() * (bk.x1 - bk.x0); pz = bk.z1 - 3.5 - Math.random() * 1.1; }
-        else if (side === 2) { px = bk.x0 + 3.5 + Math.random() * 1.1; pz = bk.z0 + Math.random() * (bk.z1 - bk.z0); }
-        else { px = bk.x1 - 3.5 - Math.random() * 1.1; pz = bk.z0 + Math.random() * (bk.z1 - bk.z0); }
-        crossQuad(px, pz, 1.7, 2.0, 4 + Math.floor(Math.random() * 4), 0, 0.18);
+        var side = Math.floor(GR() * 4), px, pz;
+        if (side === 0) { px = bk.x0 + GR() * (bk.x1 - bk.x0); pz = bk.z0 + 3.5 + GR() * 1.1; }
+        else if (side === 1) { px = bk.x0 + GR() * (bk.x1 - bk.x0); pz = bk.z1 - 3.5 - GR() * 1.1; }
+        else if (side === 2) { px = bk.x0 + 3.5 + GR() * 1.1; pz = bk.z0 + GR() * (bk.z1 - bk.z0); }
+        else { px = bk.x1 - 3.5 - GR() * 1.1; pz = bk.z0 + GR() * (bk.z1 - bk.z0); }
+        crossQuad(px, pz, 1.7, 2.0, 4 + Math.floor(GR() * 4), 0, 0.18);
       }
     }
     /* عربيات واقفة */
@@ -1911,7 +1926,7 @@
     /* ضوضاء الكاوتش */
     var buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     var d = buf.getChannelData(0);
-    for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    for (var i = 0; i < d.length; i++) d[i] = GR() * 2 - 1;
     AU.noiseBuf = buf;
     var ns = ctx.createBufferSource(); ns.buffer = buf; ns.loop = true;
     AU.skidF = ctx.createBiquadFilter(); AU.skidF.type = 'bandpass'; AU.skidF.frequency.value = 2400; AU.skidF.Q.value = 1.2;
@@ -1999,7 +2014,7 @@
   function farStop(from, minLen, maxLen) {
     var best = null, bestScore = 0;
     for (var i = 0; i < 40; i++) {
-      var s = city.stops[Math.floor(Math.random() * city.stops.length)];
+      var s = city.stops[Math.floor(GR() * city.stops.length)];
       var p = City.path(city, from, s);
       if (p.len >= minLen && p.len <= (maxLen || 700)) return { stop: s, len: p.len };
       if (p.len > bestScore) { bestScore = p.len; best = { stop: s, len: p.len }; }
@@ -2016,8 +2031,8 @@
       var xc = stop.street * city.pitch, sd2 = (stop.x - xc) >= 0 ? 1 : -1;
       kx = xc + sd2 * (city.roadW / 2 + 1.9);
     }
-    return { hx: kx, hz: kz, x: kx, z: kz, v: Math.floor(Math.random() * 4),
-      ph: Math.random() * 6.3, st: 'wait', t: 0 };
+    return { hx: kx, hz: kz, x: kx, z: kz, v: Math.floor(GR() * 4),
+      ph: GR() * 6.3, st: 'wait', t: 0 };
   }
   function stepPass(dt) {
     var p = S.pass;
@@ -2139,9 +2154,9 @@
     });
     for (var i = 0; i < bs.length && out.length < 20; i++) {
       var b = bs[i];
-      var w = Math.min(12, (b.x1 - b.x0) * 0.72), h = 2.6 + Math.random() * 1.6;
-      var y = 5.5 + Math.random() * 4.0;
-      var face = Math.floor(Math.random() * 4);
+      var w = Math.min(12, (b.x1 - b.x0) * 0.72), h = 2.6 + GR() * 1.6;
+      var y = 5.5 + GR() * 4.0;
+      var face = Math.floor(GR() * 4);
       var mx = (b.x0 + b.x1) / 2, mz = (b.z0 + b.z1) / 2;
       if (face === 0) out.push({ x: mx, y: y, z: b.z0 - 0.12, yaw: Math.PI, w: w, h: h, c: cols[out.length % 4] });
       else if (face === 1) out.push({ x: mx, y: y, z: b.z1 + 0.12, yaw: 0, w: w, h: h, c: cols[out.length % 4] });
@@ -2176,13 +2191,13 @@
   var people = (function () {
     var arr = [], rw = city.roadW, P2 = city.pitch;
     for (var i = 0; i < 420; i++) {
-      var horiz = Math.random() < 0.5;
-      var k = Math.floor(Math.random() * (city.nb + 1));
-      var side = Math.random() < 0.5 ? 1 : -1;
+      var horiz = GR() < 0.5;
+      var k = Math.floor(GR() * (city.nb + 1));
+      var side = GR() < 0.5 ? 1 : -1;
       arr.push({
-        h: horiz, k: k, off: side * (rw / 2 + 1.7 + Math.random() * 1.3),
-        t: Math.random() * city.size, sp: 1.0 + Math.random() * 1.0,
-        dir: Math.random() < 0.5 ? 1 : -1, v: Math.floor(Math.random() * 4), ph: Math.random() * 6.3
+        h: horiz, k: k, off: side * (rw / 2 + 1.7 + GR() * 1.3),
+        t: GR() * city.size, sp: 1.0 + GR() * 1.0,
+        dir: GR() < 0.5 ? 1 : -1, v: Math.floor(GR() * 4), ph: GR() * 6.3
       });
     }
     return arr;
@@ -2794,8 +2809,8 @@
     simTrip++;
     var a = null, b = null, len = 0, tries = 0;
     do {
-      a = city.stops[Math.floor(Math.random() * city.stops.length)];
-      b = city.stops[Math.floor(Math.random() * city.stops.length)];
+      a = city.stops[Math.floor(GR() * city.stops.length)];
+      b = city.stops[Math.floor(GR() * city.stops.length)];
       var p = City.path(city, a, b);
       len = p.len; tries++;
     } while ((len < 190 || len > 620) && tries < 300);
@@ -2889,9 +2904,9 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r30';
+  var BUILD = 'r28';
   window.BUILD = BUILD;
-  var BUILT = '06:50';
+  var BUILT = '06:22';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
