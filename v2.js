@@ -1062,7 +1062,58 @@
         flat.box(bcx, b.h + 0.18, bcz, bw + 0.3, 1.15, bd + 0.3, [0.60, 0.56, 0.50], { skip: 'xy' });
         flat.box(bcx, b.h + 1.33, bcz, bw + 0.42, 0.12, bd + 0.42, [0.78, 0.75, 0.68], { skip: 'xy' });
       } else {
-        flat.box(bcx, b.h + 0.18, bcz, bw + 0.62, 0.30, bd + 0.62, [0.87, 0.84, 0.77], { skip: 'xy' });
+        flat.box(bcx, b.h + 0.62, bcz, bw + 0.62, 0.30, bd + 0.62, [0.87, 0.84, 0.77], { skip: 'xy' });
+      }
+
+      /* ---------- سور السطح: السيلويت هو اللي بيتقري من بعيد ---------- */
+      var roofY = b.h + 0.18;
+      var ph = 0.75 + (b.variant % 3) * 0.25;
+      var pcol = [0.74, 0.71, 0.64];
+      if (b.variant % 4 !== 3) {
+        flat.box(bcx, roofY, b.z0 + 0.16, bw, ph, 0.32, pcol, { skip: 'xy' });
+        flat.box(bcx, roofY, b.z1 - 0.16, bw, ph, 0.32, pcol, { skip: 'xy' });
+        flat.box(b.x0 + 0.16, roofY, bcz, 0.32, ph, bd, pcol, { skip: 'zy' });
+        flat.box(b.x1 - 0.16, roofY, bcz, 0.32, ph, bd, pcol, { skip: 'zy' });
+      }
+      /* بيت السلّم: علبة أعلى من السور */
+      if (vrnd() < 0.55) {
+        var shx = b.x0 + 1.6 + vrnd() * Math.max(0.1, bw - 3.6);
+        var shz = b.z0 + 1.6 + vrnd() * Math.max(0.1, bd - 3.6);
+        flat.box(shx, roofY, shz, 2.0, 1.7 + vrnd() * 0.9, 2.3, [0.70, 0.67, 0.60], { skip: 'y' });
+      }
+      /* خزانات مية: علبة على أربع رجلين — الشكل اللي كل سطح في القاهرة فيه */
+      var tanks = b.variant % 3 === 0 ? 2 : 1;
+      for (var tk = 0; tk < tanks; tk++) {
+        if (vrnd() < 0.25) continue;
+        var tkx2 = b.x0 + 1.4 + vrnd() * Math.max(0.1, bw - 2.8);
+        var tkz2 = b.z0 + 1.4 + vrnd() * Math.max(0.1, bd - 2.8);
+        var tkY = roofY + 0.55;
+        flat.box(tkx2, roofY, tkz2, 0.16, 0.55, 0.16, [0.34, 0.33, 0.31], { skip: 'y' });
+        flat.box(tkx2 + 0.5, roofY, tkz2, 0.16, 0.55, 0.16, [0.34, 0.33, 0.31], { skip: 'y' });
+        flat.box(tkx2 + 0.25, tkY, tkz2 + 0.25, 1.35, 1.15, 1.35, [0.86, 0.84, 0.78], { top: [0.62, 0.60, 0.55] });
+      }
+      /* دش + ماست هوائي */
+      if (vrnd() < 0.7) {
+        var dx2 = b.x1 - 1.5 - vrnd() * 1.6, dz2 = b.z1 - 1.5 - vrnd() * 1.6;
+        flat.box(dx2, roofY, dz2, 0.12, 1.1, 0.12, [0.30, 0.30, 0.32], { skip: 'y' });
+        flat.box(dx2, roofY + 1.05, dz2, 1.15, 0.10, 1.15, [0.90, 0.90, 0.88], { skip: 'y', bottom: true });
+      }
+      if (vrnd() < 0.5) {
+        var ax2 = b.x0 + 1.2 + vrnd() * 2.0, az2 = b.z1 - 1.2 - vrnd() * 2.0;
+        var ah = 1.8 + vrnd() * 2.6;
+        flat.box(ax2, roofY, az2, 0.09, ah, 0.09, [0.26, 0.26, 0.28], { skip: 'y' });
+        flat.box(ax2, roofY + ah * 0.6, az2, 0.9, 0.07, 0.07, [0.26, 0.26, 0.28], { skip: 'y' });
+      }
+
+      /* ---------- كتلة على كتلة: علبة أصغر فوق السطح ---------- */
+      if (b.variant % 3 === 2 && bw > 9 && bd > 9) {
+        var upW = bw * (0.45 + vrnd() * 0.2), upD = bd * (0.45 + vrnd() * 0.2);
+        var upH = 2.6 + vrnd() * 4.4;
+        var upX = b.x0 + upW / 2 + vrnd() * Math.max(0.1, bw - upW);
+        var upZ = b.z0 + upD / 2 + vrnd() * Math.max(0.1, bd - upD);
+        fac[b.variant].box(upX, roofY, upZ, upW, upH, upD, tint, { tu: 3.4, tv: 3.4, top: [0.62, 0.6, 0.56] });
+        flat.box(upX, roofY + upH, upZ, upW + 0.35, 0.28, upD + 0.35, [0.80, 0.77, 0.70], { skip: 'xy' });
+        if (vrnd() < 0.6) flat.box(upX + upW * 0.2, roofY + upH + 0.28, upZ, 1.0, 1.0, 1.0, [0.84, 0.82, 0.76]);
       }
       /* دور أرضي محلات + لافتة على الواجهات المطلة على الشارع */
       var faces = [
@@ -1095,6 +1146,31 @@
           var B3 = [fc.x + fc.nx * 0.08 + tx * aw / 2, 3.95, fc.z + fc.nz * 0.08 + tz * aw / 2];
           var cw = [0.62 + vrnd() * 0.3, 0.2 + vrnd() * 0.2, 0.16];
           shop.quad(A3, B3, B2, A2, 0, 1, 0, [0, 0, 1, 0, 1, 1, 0, 1], cw);
+          /* شبابيك مولّعة في الدور الأرضي والتاني + باب — من كاميرا التاكسي
+             العين على المستوى ده، مش على السطح */
+          (function () {
+            function litQuad(offAlong, w, y0, y1, col) {
+              var cxx = fc.x + tx * offAlong + fc.nx * 0.12, czz = fc.z + tz * offAlong + fc.nz * 0.12;
+              var hw3 = w / 2;
+              flat.quad([cxx - tx * hw3, y0, czz - tz * hw3], [cxx + tx * hw3, y0, czz + tz * hw3],
+                [cxx + tx * hw3, y1, czz + tz * hw3], [cxx - tx * hw3, y1, czz - tz * hw3],
+                fc.nx, 0, fc.nz, [0, 0, 1, 0, 1, 1, 0, 1], col);
+            }
+            var nWin = fc.len > 12 ? 3 : 2;
+            for (var wI = 0; wI < nWin; wI++) {
+              var off3 = (wI - (nWin - 1) / 2) * (fc.len * 0.62 / Math.max(1, nWin - 1));
+              /* دور تاني: شباك مولّع أو مقفول */
+              if (vrnd() < 0.62) litQuad(off3, 1.7, 4.55, 6.15, [1.85, 1.42, 0.72]);
+              else litQuad(off3, 1.7, 4.55, 6.15, [0.30, 0.33, 0.36]);
+              /* محل في الأرضي: فاترينة مولّعة */
+              if (vrnd() < 0.75) litQuad(off3, 1.9, 1.15, 3.05, [1.55, 1.30, 0.78]);
+            }
+            /* باب غامق بحلق فاتح */
+            var doff = (fc.len > 12 ? 0.24 : 0.18) * fc.len;
+            litQuad(doff, 1.25, 0.10, 2.35, [0.10, 0.09, 0.08]);
+            litQuad(doff, 1.45, 2.35, 2.52, [1.30, 1.10, 0.70]);
+          })();
+
           /* لافتة */
           var sw = Math.min(fc.len * 0.86, 11), sh = 1.9, sy = 4.0;
           var si = Math.floor(vrnd() * 16);
@@ -3635,7 +3711,7 @@
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = 'a837ba';
+  var BUILT = 'b5cda7';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
