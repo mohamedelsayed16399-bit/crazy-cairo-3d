@@ -64,7 +64,7 @@ if (ECON) {
 {
   const mL = /touchBind\('k-left',\s*'steer',\s*(-?\d+)\)/.exec(src);
   const mR = /touchBind\('k-right',\s*'steer',\s*(-?\d+)\)/.exec(src);
-  const mK = /if \(k\['arrowleft'\] \|\| k\['a'\]\) input\.steer = (-?\d+)/.exec(src);
+  const mK = /if \(k\['arrowleft'\] \|\| k\['a'\]\) (?:input|out)\.steer = (-?\d+)/.exec(src);
   check('زر الشمال يدي steer موجب', mL && mL[1] === '1', mL && mL[1]);
   check('زر اليمين يدي steer سالب', mR && mR[1] === '-1', mR && mR[1]);
   check('سهم الكيبورد الشمال زي الزر', mK && mK[1] === '1', mK && mK[1]);
@@ -223,6 +223,44 @@ if (City) {
   }
   check('مفيش مبنى بيتقاطع مع الشارع (بالمساحة مش بالمركز)', inRoad === 0, `${inRoad} مبنى، أقصى تداخل ${worst.toFixed(2)} م`);
   check('عداد الإطارات في لوحة التلات دقّات', /ftWin/.test(src) && /fpsP10/.test(src) && /p10 /.test(src));
+}
+
+
+/* --- الإدخال: الزرار مابيلزقش ---
+   readInput كان بيحط قيمة المفتاح ومايصفّرهاش، فدوسة فرامل واحدة كانت
+   بتفضل شغالة والعربية ترجع لورا مهما دوست بنزين. الفحص بيدوّر على السلوك
+   (الفريم اللي بعده بقيمة صفر) مش على وجود سطر معيّن. */
+{
+  /* بناخد نص الدالة من الباندل المشحون نفسه وننفّذه — مش نسخة في الفحص */
+  const mSrc = /function mergeInput\(t, k, out\) \{[\s\S]*?\n  \}/.exec(src);
+  let merge = null;
+  if (mSrc) { try { merge = vm.runInNewContext('(' + mSrc[0] + ')', ctx); } catch (e) { merge = null; } }
+  check('دالة دمج الإدخال موجودة في الباندل', typeof merge === 'function');
+  if (typeof merge === 'function') {
+    const T0 = () => ({ steer: 0, throttle: 0, brake: 0, hand: false });
+    const out = T0();
+    merge(T0(), { arrowdown: true }, out);
+    check('زرار الفرامل بيفرمل فعلاً', out.brake === 1, `brake=${out.brake}`);
+    merge(T0(), {}, out);
+    check('رفع الزرار بيفكّ الفرامل (اللزق اتصلح)', out.brake === 0, `brake=${out.brake}`);
+    merge(T0(), { arrowup: true }, out);
+    merge(T0(), {}, out);
+    check('رفع البنزين بيرجّع صفر', out.throttle === 0, `throttle=${out.throttle}`);
+    merge(T0(), { arrowleft: true }, out);
+    merge(T0(), {}, out);
+    check('رفع الدركسيون بيرجّع صفر', out.steer === 0, `steer=${out.steer}`);
+    merge({ steer: 1, throttle: 1, brake: 0, hand: false }, {}, out);
+    check('لمس مرفوع مابيتصفّرش وهو شغال', out.steer === 1 && out.throttle === 1, `steer=${out.steer} thr=${out.throttle}`);
+    merge({ steer: 0, throttle: 0, brake: 0, hand: false }, {}, out);
+    check('رفع الصباع بيرجّع صفر', out.steer === 0 && out.throttle === 0);
+    /* control سلبي: المنطق القديم (بيحط بس) لازم يلزق — لو مابقاش يلزق
+       يبقى الفحص مش بيقيس الحاجة اللي اتصلحت */
+    const oldOut = T0();
+    const oldLogic = (k, o) => { if (k['arrowdown']) o.brake = 1; if (k['arrowup']) o.throttle = 1; return o; };
+    oldLogic({ arrowdown: true }, oldOut); oldLogic({}, oldOut);
+    check('control: المنطق القديم بيلزق (الفحص بيكشفه)', oldOut.brake === 1, `brake=${oldOut.brake}`);
+  }
+  check('الجراج مافيهوش ريستارت جنب كمّل', !/id="btn-restart"/.test(read('index.html')) && !/btn-restart/.test(src));
 }
 
 /* --- الحمايات اللي اتكسرت قبل كده ومكنتش تبان --- */
