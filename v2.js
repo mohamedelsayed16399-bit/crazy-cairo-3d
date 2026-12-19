@@ -1913,7 +1913,7 @@
 
   var el = {
     hud: document.getElementById('hud'), money: document.getElementById('money'), timer: document.getElementById('timer'),
-    kmh: document.getElementById('kmh'), dmg: document.getElementById('dmgbar'), trips: document.getElementById('trips'),
+    kmh: document.getElementById('kmh'), dmg: document.getElementById('dmgbar'), hpfill: document.getElementById('hpfill'), trips: document.getElementById('trips'),
     obj: document.getElementById('objective'), arrow: document.getElementById('arrow'), mini: document.getElementById('minimap'),
     toast: document.getElementById('toast'), start: document.getElementById('scr-start'), over: document.getElementById('scr-over'),
     pause: document.getElementById('scr-pause'), upg: document.getElementById('upgrades'), mp: document.getElementById('money-pause'),
@@ -2649,8 +2649,10 @@
     el.money.innerHTML = num(Math.round(S.money)) + ' <small>ج</small>';
     el.kmh.textContent = num(Math.round((car.speed || 0) * 3.6));
     el.trips.textContent = num(S.trips);
-    /* بار الصحة اتشال: كان تحت الرقم من غير تسمية، فبيقول «فلوس» وهو «بودي».
-       الضرر بيظهر في مكانه الطبيعي: سطر «تصليح -X» في كارت المشوار. */
+    /* صحة العربية في مكانها: جنب العدّاد تحت، بتسمية «بودي»، وبتحمر تحت ٣٠٪.
+       البار القديم كان تحت الفلوس من غير تسمية فكان بيقرأ كإنه بتاعها. */
+    var pct = Math.max(0, car.hp) / 100 * 100;
+    if (el.hpfill) { el.hpfill.style.width = pct + '%'; el.hpfill.className = pct < 30 ? 'low' : ''; }
     if (S.phase === 'dropoff') {
       el.timer.innerHTML = '<i>باقي</i> ' + num(Math.max(0, Math.ceil(S.timeLeft))) + ' <i>ث</i>';
       el.timer.classList.add('on');
@@ -3013,13 +3015,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r54';
+  var BUILD = 'r55';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '14:23';
+  var BUILT = '14:26';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;

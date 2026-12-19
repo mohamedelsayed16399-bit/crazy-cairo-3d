@@ -42,6 +42,12 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 #dmgbar{height:100%;width:100%;background:linear-gradient(90deg,#8ce99a,#ffd166);transition:width .2s,background .2s}
 #minimap{position:absolute;top:calc(108px + env(safe-area-inset-top));left:8px;width:116px;height:116px;
   border-radius:14px;border:2px solid rgba(255,209,102,.55);background:#0d1014;box-shadow:0 3px 10px rgba(0,0,0,.5)}
+#hpwrap{position:absolute;bottom:calc(158px + env(safe-area-inset-bottom));right:8px;width:84px;
+  display:flex;align-items:center;gap:6px;direction:rtl}
+#hpwrap span{font-size:12px;font-weight:800;color:#f6e9d2;text-shadow:0 2px 6px #000}
+#hpbar{flex:1;height:9px;border-radius:6px;background:rgba(255,255,255,.20);overflow:hidden}
+#hpfill{display:block;height:100%;width:100%;background:linear-gradient(90deg,#8ce99a,#ffd166);transition:width .18s,background .18s}
+#hpfill.low{background:linear-gradient(90deg,#ff6b6b,#ff2d2d)}
 #speedo{position:absolute;bottom:calc(96px + env(safe-area-inset-bottom));right:8px;
   text-align:center;font-weight:900;background:rgba(14,11,8,.55);border-radius:12px;padding:4px 9px}
 #speedo b{font-size:22px;color:#fff;text-shadow:0 2px 8px #000}
@@ -130,6 +136,7 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
     <div class="icon" id="btn-sound"><svg class="snd-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2h3.2L12 5.4v13.2L7.2 14.8H4z" fill="#f6e9d2"/><path d="M15.2 8.4a5 5 0 0 1 0 7.2" fill="none" stroke="#f6e9d2" stroke-width="1.9" stroke-linecap="round"/><path d="M17.8 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="#f6e9d2" stroke-width="1.9" stroke-linecap="round"/></svg><svg class="snd-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2h3.2L12 5.4v13.2L7.2 14.8H4z" fill="#f6e9d2"/><path d="M15.4 9.4l4.6 5.2M20 9.4l-4.6 5.2" fill="none" stroke="#f6e9d2" stroke-width="1.9" stroke-linecap="round"/></svg></div>
   </div>
   <canvas id="minimap" width="208" height="208"></canvas>
+  <div id="hpwrap"><span>بودي</span><div id="hpbar"><i id="hpfill"></i></div></div>
   <div id="speedo"><b id="kmh">0</b><span>كم/س</span></div>
   <svg id="arrow" viewBox="0 0 100 100"><path d="M16 66 L50 24 L84 66" fill="none" stroke="#151119" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 66 L50 24 L84 66" fill="none" stroke="#eef5ff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg>
   <div class="controls">
