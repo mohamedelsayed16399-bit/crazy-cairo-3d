@@ -2344,6 +2344,26 @@
   }
 
   /* ---------- خامات ---------- */
+  /* تبديل قائمة تكستشرات: كل واحدة بتتعمل الأول، ولو نجحت بس بنمسح القديمة.
+     اللي بيفشل بيفضل على القديمة بتاعته — مفيش مسح قبل الإنشاء، وده اللي
+     كان بيخلي الواجهة تبقى سودة على تليفون مافيهوش ذاكرة كفاية. */
+  function swapList(olds, makers, del) {
+    var list = olds.slice(), fails = [];
+    for (var i = 0; i < makers.length; i++) {
+      var fresh = null;
+      try { fresh = makers[i](); } catch (e) { fails.push(i); continue; }
+      if (!fresh) { fails.push(i); continue; }
+      if (list[i]) { try { del(list[i]); } catch (e) {} }
+      list[i] = fresh;
+    }
+    return { list: list, fails: fails };
+  }
+  g.__swapList = swapList;
+  function safeTex(name, make) {
+    try { var t0 = make(); if (t0) return t0; TEX_FAILS.push(name + ':null'); } catch (e) { TEX_FAILS.push(name); noteErr(e); }
+    return null;
+  }
+  var TEX_FAILS = [], TEX_SWAPS = 0;
   var tex = {
     fac: [0, 1, 2, 3, 4, 5].map(function (i) { return R.texture(Art.facadeTex(i), true); }),
     shop: R.texture(Art.shopTex(), true),
@@ -2351,7 +2371,7 @@
     road: R.texture(Art.roadTex(), true),
     walk: R.texture(Art.walkTex(), true),
     spr: R.texture(Art.spriteAtlas(), false),
-    shadow: R.texture(Art.shadowTex(), false),
+    shadow: safeTex('shadow', function () { return R.texture(Art.shadowTex(), false); }),
     big: R.texture(Art.bigSignTex(), false),
     sky: R.texture(Art.skyTex(), false, true),
     sun: R.texture(Art.sunTex(), false, true),
@@ -2616,6 +2636,21 @@
   };
   var mini = el.mini.getContext('2d');
 
+  /* أي تكستشر بيفشل بيرجع null بدل ما يرمي ويكسر اللي بعده، وبيتسجل بالاسم */
+  /* عدد مرات فشل رفع تكستشر: بيتقرا من لوحة التلات دقّات. صفر هو الطبيعي. */
+  function swapOne(name, make) {
+    var fresh = null;
+    try { fresh = make(); } catch (e) { TEX_FAILS.push(name); noteErr(e); return false; }
+    if (!fresh) { TEX_FAILS.push(name + ':null'); return false; }
+    var old = name === 'road' ? tex.road : name === 'walk' ? tex.walk : tex.fac[+name.slice(3)];
+    try { if (old) R.gl.deleteTexture(old); } catch (e) {}
+    if (name === 'road') tex.road = fresh;
+    else if (name === 'walk') tex.walk = fresh;
+    else tex.fac[+name.slice(3)] = fresh;
+    TEX_SWAPS++;
+    return true;
+  }
+  g.__texStats = function () { return { swaps: TEX_SWAPS, fails: TEX_FAILS.slice() }; };
   /* تكستشرات CC0 حقيقية (AmbientCG، منسوخة في الريبو): بتحمّل بعد أول فريم
      وبتتبدّل في مكانها. ?lite=1 بيسيب التكسشر المرسوم بالإيد. */
   (function () {
@@ -2625,13 +2660,23 @@
     function finish() {
       if (fired || ++done < left) return;
       fired = true;
-      try {
-        var old = [tex.road, tex.walk].concat(tex.fac);
-        tex.road = R.texture(Art.roadTex(), true);
-        tex.walk = R.texture(Art.walkTex(), true);
-        for (var i = 0; i < 6; i++) tex.fac[i] = R.texture(Art.facadeTex(i), true);
-        for (var d = 0; d < old.length; d++) { try { R.gl.deleteTexture(old[d]); } catch (e) {} }
-      } catch (e) { noteErr(e); }
+      /* تبديل واحد واحد: بنعمل الجديدة الأول، ولو نجحت بس بنمسح القديمة.
+         قبل كده كان بيعمل ٨ تكستشرات جديدة كلها وبعدين يمسح القديمة كلها،
+         ولو واحدة فشلت (ذاكرة على تليفون ضعيف) كان بيمسح القديمة اللي شغالة
+         والباقي بيترسم أسود — ودي كانت واجهة سودة على A16. */
+      var olds = [tex.road, tex.walk].concat(tex.fac);
+      var makers = [
+        function () { return R.texture(Art.roadTex(), true); },
+        function () { return R.texture(Art.walkTex(), true); }
+      ];
+      for (var i = 0; i < 6; i++) (function (n) {
+        makers.push(function () { return R.texture(Art.facadeTex(n), true); });
+      })(i);
+      var res = swapList(olds, makers, function (tt) { R.gl.deleteTexture(tt); });
+      tex.road = res.list[0]; tex.walk = res.list[1];
+      for (var f2 = 0; f2 < 6; f2++) tex.fac[f2] = res.list[2 + f2];
+      for (var q2 = 0; q2 < res.fails.length; q2++) TEX_FAILS.push(['road', 'walk', 'fac0', 'fac1', 'fac2', 'fac3', 'fac4', 'fac5'][res.fails[q2]]);
+      TEX_SWAPS += res.list.length - res.fails.length;
     }
     keys.forEach(function (k) {
       var im = new Image();
@@ -3855,13 +3900,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r82';
+  var BUILD = 'r83';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = 'fe4955';
+  var BUILT = '766553';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
@@ -3893,7 +3938,7 @@
       fpsNow = Math.round(fpsN / fpsAcc);
       fpsAcc = 0; fpsN = 0;
       ftStats();
-      if (el.build) el.build.textContent = BUILD + ' · ' + BUILT + ' · ' + fpsMed + ' fps · p10 ' + fpsP10 + (Q.has('dbg') ? ' · ' + fpsNow + ' fps · d' + ((S.pass && S.car) ? Math.round(Math.hypot(S.pass.x - S.car.x, S.pass.z - S.car.z)) : -1) + ' b' + ((S.target && S.mode === 'play' && !(S.target.kind === 'pickup' && S.pass && Math.hypot(S.pass.x - S.car.x, S.pass.z - S.car.z) <= 13)) ? 1 : 0) : '');
+      if (el.build) el.build.textContent = BUILD + ' · ' + BUILT + ' · ' + fpsMed + ' fps · p10 ' + fpsP10 + ' · tex ' + (TEX_FAILS.length ? 'FAIL ' + TEX_FAILS.join(',') : TEX_SWAPS + '/ok') + (Q.has('dbg') ? ' · ' + fpsNow + ' fps · d' + ((S.pass && S.car) ? Math.round(Math.hypot(S.pass.x - S.car.x, S.pass.z - S.car.z)) : -1) + ' b' + ((S.target && S.mode === 'play' && !(S.target.kind === 'pickup' && S.pass && Math.hypot(S.pass.x - S.car.x, S.pass.z - S.car.z) <= 13)) ? 1 : 0) : '');
     }
     if (SIM) {
       if (simActive) { simStep(1 / 60); simStep(1 / 60); }
