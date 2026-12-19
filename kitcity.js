@@ -38,7 +38,7 @@
       for (var f = 0; f < floors; f++) {
         var y = 4.2 + f * 3.2;
         if (y + 1.2 > h - 0.5) break;
-        if (rnd() > 0.55) continue;
+        if (rnd() > 0.55 * PQ) continue;
         var bw = Math.min(len * 0.4, 3.2);
         var t = a0 + bw / 2 + rnd() * Math.max(0.1, len - bw);
         var bx = ax !== 0 ? face - ax * 0.45 : t;
@@ -150,7 +150,18 @@
     return best || { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1 };
   }
 
+  /* كثافة التفاصيل: التفاصيل لوحدها كانت ٦٧٥ ألف مثلث مقابل ٣٢٨ ألف للمباني.
+     ?propq=0.55 بيسيب ٥٥٪ من البيوت مزوّقة والباقي نضيف. */
+  function propQ() {
+    var q = 1;
+    try {
+      var m = /[?&]propq=([0-9.]+)/.exec((g.location && g.location.search) || '');
+      if (m) q = Math.max(0.05, Math.min(1, parseFloat(m[1])));
+    } catch (e) { }
+    return q;
+  }
   function build(R, tex, city) {
+    var PQ = propQ();
     blkOf.cache = city.blocks;
     var gl = R.gl;
     var CELL = 64;
@@ -229,8 +240,8 @@
         } else if (roll < 0.36) {
           /* غطاء صرف */
           var r2 = 0.55 + rnd() * 0.2;
-          m2b.quad([px3 - r2, 0.05, pz3 + r2], [px3 + r2, 0.05, pz3 + r2],
-            [px3 + r2, 0.05, pz3 - r2], [px3 - r2, 0.05, pz3 - r2],
+          m2b.quad([px3 - r2, 0.12, pz3 + r2], [px3 + r2, 0.12, pz3 + r2],
+            [px3 + r2, 0.12, pz3 - r2], [px3 - r2, 0.12, pz3 - r2],
             0, 1, 0, [0, 0, 1, 0, 1, 1, 0, 1], [0.24, 0.24, 0.23]);
         } else if (roll < 0.46) {
           /* حفرة */
@@ -241,12 +252,93 @@
         }
       }
     }
+    /* ---------- علامات الأسفلت ----------
+       دهان باهت في نص الشارع، معابر عند التقاطعات، ومطبات. الشارع كان
+       مساحة رمادية فاضية: الشكل هو اللي بيقوله إنه طريق. */
+    var PAINT = [0.62, 0.60, 0.54], PAINT2 = [0.68, 0.66, 0.60];
+    var P = city.pitch, RW = city.roadW, HALF = RW / 2;
+    function paint(x, z, w, d, col, y) {
+      var cE = cellAt(Math.max(0, Math.min(city.size - 1, x)), Math.max(0, Math.min(city.size - 1, z)));
+      cE.mb2.quad([x - w / 2, y, z + d / 2], [x + w / 2, y, z + d / 2],
+        [x + w / 2, y, z - d / 2], [x - w / 2, y, z - d / 2],
+        0, 1, 0, [0, 0, 1, 0, 1, 1, 0, 1], col);
+    }
+    for (var kk = 0; kk <= city.nb; kk++) {
+      var rc = kk * P;
+      if (rc < 2 || rc > city.size - 2) continue;
+      /* خط متقطّع في نص الشارع الأفقي والرأسي */
+      for (var s4 = 6; s4 < city.size - 6; s4 += 9) {
+        paint(rc, s4, 0.16, 3.0, PAINT, 0.045);
+        paint(s4, rc, 3.0, 0.16, PAINT, 0.045);
+      }
+      /* معبر مشاة عند كل تقاطع */
+      for (var jj = 0; jj <= city.nb; jj++) {
+        var ic = jj * P;
+        if (ic < 6 || ic > city.size - 6) continue;
+        for (var b2 = 0; b2 < 7; b2++) {
+          var off = -HALF + 1.6 + b2 * 1.55;
+          paint(rc + off, ic + HALF * 0.62, 0.62, 3.4, PAINT2, 0.12);
+          paint(rc + HALF * 0.62, ic + off, 3.4, 0.62, PAINT2, 0.12);
+        }
+      }
+      /* مطبات على فترات */
+      for (var s5 = 24; s5 < city.size - 24; s5 += 62) {
+        if (rnd() < 0.45) continue;
+        var cE2 = cellAt(Math.max(0, Math.min(city.size - 1, rc)), Math.max(0, Math.min(city.size - 1, s5)));
+        cE2.mb2.box(rc, 0.06, s5, RW - 2.4, 0.12, 2.4, [0.34, 0.32, 0.29]);
+        cE2.mb2.box(rc, 0.13, s5, RW - 2.4, 0.03, 0.30, [0.66, 0.62, 0.52]);
+      }
+    }
+
+    /* ---------- نخل 3D ---------- */
+    function palm(mb2, px4, pz4, rr) {
+      var h4 = 4.6 + rr * 3.4, seg = 6, lean = (rr - 0.5) * 1.4;
+      for (var g3 = 0; g3 < seg; g3++) {
+        var y4 = g3 * (h4 / seg) + (h4 / seg) / 2;
+        var lx4 = lean * (g3 / seg) * (g3 / seg);
+        mb2.box(px4 + lx4, y4, pz4, 0.36 - g3 * 0.028, h4 / seg, 0.36 - g3 * 0.028,
+          [0.40 + g3 * 0.012, 0.34 + g3 * 0.010, 0.26 + g3 * 0.008]);
+      }
+      var cx4 = px4 + lean, cy4 = h4, cz4 = pz4;
+      for (var a4 = 0; a4 < 8; a4++) {
+        var ang4 = a4 * (Math.PI / 4) + rr * 0.7;
+        var L4 = 2.1 + rr * 1.0, drop4 = 0.85 + rr * 0.5, wd4 = 0.46;
+        var dx4 = Math.cos(ang4), dz4 = Math.sin(ang4);
+        var ox4 = -dz4 * wd4, oz4 = dx4 * wd4;
+        var g4 = [0.20 + rr * 0.06, 0.38 + rr * 0.10, 0.18 + rr * 0.05];
+        var tx4 = cx4 + dx4 * L4, tz4 = cz4 + dz4 * L4, ty4 = cy4 - drop4;
+        mb2.quad([cx4 - ox4, cy4 + 0.1, cz4 - oz4], [cx4 + ox4, cy4 + 0.1, cz4 + oz4],
+          [tx4 + ox4 * 0.35, ty4, tz4 + oz4 * 0.35], [tx4 - ox4 * 0.35, ty4, tz4 - oz4 * 0.35],
+          0, 1, 0, [0, 0, 1, 0, 1, 1, 0, 1], g4);
+        mb2.quad([tx4 - ox4 * 0.35, ty4, tz4 - oz4 * 0.35], [tx4 + ox4 * 0.35, ty4, tz4 + oz4 * 0.35],
+          [cx4 + ox4, cy4 + 0.1, cz4 + oz4], [cx4 - ox4, cy4 + 0.1, cz4 - oz4],
+          0, -1, 0, [0, 0, 1, 0, 1, 1, 0, 1], g4);
+      }
+    }
+    for (var bi4 = 0; bi4 < city.blocks.length; bi4++) {
+      var bk4 = city.blocks[bi4];
+      for (var sx4 = bk4.x0 + 3; sx4 < bk4.x1 - 3; sx4 += 15) {
+        if (rnd() < 1 - 0.45 * PQ) continue;
+        var cz5 = bk4.z0 + 1.3;
+        palm(cellAt(Math.max(0, Math.min(city.size - 1, sx4)), Math.max(0, Math.min(city.size - 1, cz5))).mb2, sx4, cz5, rnd());
+      }
+      for (var sz4 = bk4.z0 + 3; sz4 < bk4.z1 - 3; sz4 += 15) {
+        if (rnd() < 1 - 0.45 * PQ) continue;
+        var cx5 = bk4.x0 + 1.3;
+        palm(cellAt(Math.max(0, Math.min(city.size - 1, cx5)), Math.max(0, Math.min(city.size - 1, sz4))).mb2, cx5, sz4, rnd());
+      }
+    }
+
     /* ميش لكل خلية */
     var out = [];
     for (var k = 0; k < cells.length; k++) {
       var c = cells[k];
       if (!c.mb.v && !c.mb2.v) continue;
-      out.push({ mesh: g.CE.meshOf(gl, c.mb), mesh2: c.mb2.v ? g.CE.meshOf(gl, c.mb2) : null, cx: c.cx, cz: c.cz, r: CELL * 0.75 });
+      /* ظل الخلية بيتطبخ مرة واحدة عند التحميل: نفس هندسة المباني مسطّحة على
+         الأرض بمصفوفة الشمس الثابتة (x-0.488y, z-0.337y). الشمس والمدينة مش
+         بيتحركوا، فمفيش سبب نعيد رسم كل المباني كل فريم عشان ظلها. */
+      out.push({ mesh: g.CE.meshOf(gl, c.mb), mesh2: c.mb2.v ? g.CE.meshOf(gl, c.mb2) : null,
+        meshS: shadowMesh(gl, c.mb), cx: c.cx, cz: c.cz, r: CELL * 0.75 });
     }
     return { cells: out, tex: tex };
   }
@@ -256,6 +348,27 @@
     var kit = g.CE.KITS[name], mb = new g.CE.MB();
     pushKit(mb, kit, 0, 0, 0, 1, 1, 1, [1, 1, 1]);
     return g.CE.meshOf(gl, mb);
+  }
+  function mergeMB(dst, src) {
+    if (!src || !src.v) return;
+    var base = dst.v, i;
+    for (i = 0; i < src.p.length; i++) dst.p.push(src.p[i]);
+    for (i = 0; i < src.n.length; i++) dst.n.push(src.n[i]);
+    for (i = 0; i < src.uv.length; i++) dst.uv.push(src.uv[i]);
+    for (i = 0; i < src.c.length; i++) dst.c.push(src.c[i]);
+    for (i = 0; i < src.i.length; i++) dst.i.push(src.i[i] + base);
+    dst.v += src.v;
+  }
+  function shadowMesh(gl, mb) {
+    if (!mb || !mb.v) return null;
+    var s = new g.CE.MB(), i;
+    var ax = 0.42 / 0.86, az = 0.29 / 0.86;
+    for (i = 0; i < mb.v; i++) {
+      var x = mb.p[i * 3], y = mb.p[i * 3 + 1], z = mb.p[i * 3 + 2];
+      s.vtx(x - ax * y, 0.02, z - az * y, 0, 1, 0, 0, 0, [1, 1, 1]);
+    }
+    for (i = 0; i < mb.i.length; i++) s.i.push(mb.i[i]);
+    return s.v ? g.CE.meshOf(gl, s) : null;
   }
 
   g.CEKitCity = { build: build, carMesh: carMesh };

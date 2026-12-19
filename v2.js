@@ -1122,28 +1122,28 @@
       for (i = 0; i < city.nb; i++) {
         var x0 = i * P + RW / 2 + 2, x1 = (i + 1) * P - RW / 2 - 2;
         for (var t = x0; t < x1; t += 6) {
-          flat.planeY(t + 1.5, j * P, 3, 0.22, 0.02, [0.92, 0.9, 0.84], 1);
+          flat.planeY(t + 1.5, j * P, 3, 0.22, 0.10, [0.92, 0.9, 0.84], 1);
         }
-        flat.planeY((x0 + x1) / 2, j * P - RW / 2 + 0.5, x1 - x0, 0.16, 0.02, [0.9, 0.88, 0.8], 1);
-        flat.planeY((x0 + x1) / 2, j * P + RW / 2 - 0.5, x1 - x0, 0.16, 0.02, [0.9, 0.88, 0.8], 1);
+        flat.planeY((x0 + x1) / 2, j * P - RW / 2 + 0.5, x1 - x0, 0.16, 0.10, [0.9, 0.88, 0.8], 1);
+        flat.planeY((x0 + x1) / 2, j * P + RW / 2 - 0.5, x1 - x0, 0.16, 0.10, [0.9, 0.88, 0.8], 1);
       }
     }
     for (i = 0; i <= city.nb; i++) {
       for (j = 0; j < city.nb; j++) {
         var z0 = j * P + RW / 2 + 2, z1 = (j + 1) * P - RW / 2 - 2;
-        for (var t2 = z0; t2 < z1; t2 += 6) flat.planeY(i * P, t2 + 1.5, 0.22, 3, 0.02, [0.92, 0.9, 0.84], 1);
-        flat.planeY(i * P - RW / 2 + 0.5, (z0 + z1) / 2, 0.16, z1 - z0, 0.02, [0.9, 0.88, 0.8], 1);
-        flat.planeY(i * P + RW / 2 - 0.5, (z0 + z1) / 2, 0.16, z1 - z0, 0.02, [0.9, 0.88, 0.8], 1);
+        for (var t2 = z0; t2 < z1; t2 += 6) flat.planeY(i * P, t2 + 1.5, 0.22, 3, 0.10, [0.92, 0.9, 0.84], 1);
+        flat.planeY(i * P - RW / 2 + 0.5, (z0 + z1) / 2, 0.16, z1 - z0, 0.10, [0.9, 0.88, 0.8], 1);
+        flat.planeY(i * P + RW / 2 - 0.5, (z0 + z1) / 2, 0.16, z1 - z0, 0.10, [0.9, 0.88, 0.8], 1);
       }
     }
     /* خطوط عبور عند التقاطعات */
     for (j = 0; j <= city.nb; j++) for (i = 0; i <= city.nb; i++) {
       var cx = i * P, cz = j * P;
       for (var s = -RW / 2 + 1.2; s < RW / 2 - 0.8; s += 1.7) {
-        flat.planeY(cx + s, cz - RW / 2 - 1.2, 0.8, 2.2, 0.03, [0.95, 0.94, 0.9], 1);
-        flat.planeY(cx + s, cz + RW / 2 + 1.2, 0.8, 2.2, 0.03, [0.95, 0.94, 0.9], 1);
-        flat.planeY(cx - RW / 2 - 1.2, cz + s, 2.2, 0.8, 0.03, [0.95, 0.94, 0.9], 1);
-        flat.planeY(cx + RW / 2 + 1.2, cz + s, 2.2, 0.8, 0.03, [0.95, 0.94, 0.9], 1);
+        flat.planeY(cx + s, cz - RW / 2 - 1.2, 0.8, 2.2, 0.11, [0.95, 0.94, 0.9], 1);
+        flat.planeY(cx + s, cz + RW / 2 + 1.2, 0.8, 2.2, 0.11, [0.95, 0.94, 0.9], 1);
+        flat.planeY(cx - RW / 2 - 1.2, cz + s, 2.2, 0.8, 0.11, [0.95, 0.94, 0.9], 1);
+        flat.planeY(cx + RW / 2 + 1.2, cz + s, 2.2, 0.8, 0.11, [0.95, 0.94, 0.9], 1);
       }
     }
     /* مطبات */
@@ -1720,40 +1720,44 @@
       }
     }
     }
-    /* تصادم مع عربيات المرور: التاكسي بيزقها ويمشي (أركيد) */
+    /* تصادم مع عربيات المرور — بنفس جسم الدايرتين بتاع المباني.
+       دايرة واحدة في نص التاكسي كانت بتسيب المقدمة تدخل في العربية التانية،
+       فالعربيتين بيعدّوا في بعض من الأطراف. */
     if (world.dyn) {
       for (var q = 0; q < world.dyn.length; q++) {
         var o = world.dyn[q];
         if (o.self) continue;
-        var ddx = car.x - o.x, ddz = car.z - o.z;
-        var rr = 1.5 + o.r;
-        var dd2 = ddx * ddx + ddz * ddz;
-        if (dd2 > rr * rr || dd2 < 1e-6) continue;
-        var dd = Math.sqrt(dd2), nx2 = ddx / dd, nz2 = ddz / dd;
-        /* التاكسي بيزق عربية المرور: بنحرّكها هي بدل ما نثبّت التاكسي،
-           وإلا الاتنين يتسدّوا في وش بعض للأبد */
-        var pen = rr * 0.9 - dd;
+        var bestPen = 0, bnx = 0, bnz = 0;
+        for (var bj = 0; bj < BODY.length; bj++) {
+          var off2 = BODY[bj][0], rad2 = BODY[bj][1];
+          var px2 = car.x + f.x * off2, pz2 = car.z + f.z * off2;
+          var dx3 = px2 - o.x, dz3 = pz2 - o.z;
+          var rr2 = rad2 + o.r;
+          var d2b = dx3 * dx3 + dz3 * dz3;
+          if (d2b > rr2 * rr2 || d2b < 1e-6) continue;
+          var db = Math.sqrt(d2b);
+          var pen2 = rr2 - db;
+          if (pen2 > bestPen) { bestPen = pen2; bnx = dx3 / db; bnz = dz3 / db; }
+        }
+        if (bestPen <= 0) continue;
         var cv = Math.hypot(car.vx, car.vz) || 1;
         var ux = car.vx / cv, uz = car.vz / cv;
-        if (o.owner && pen > 0 && C.shove) {
-          var shove = Math.min(pen, 0.12);
+        /* بنزق عربية المرور هي الأول، وبعدين نطلّع التاكسي بره التقاطع */
+        if (o.owner && C.shove) {
+          var shove = Math.min(bestPen, 0.12);
           o.owner.px = (o.owner.px || 0) + ux * shove;
           o.owner.pz = (o.owner.pz || 0) + uz * shove;
           var mag = Math.hypot(o.owner.px, o.owner.pz);
           if (mag > 7) { o.owner.px *= 7 / mag; o.owner.pz *= 7 / mag; }
           o.x += ux * shove; o.z += uz * shove;
-          car.x = o.x + nx2 * rr * 0.9; car.z = o.z + nz2 * rr * 0.9;
-        } else {
-          car.x = o.x + nx2 * rr * 0.9; car.z = o.z + nz2 * rr * 0.9;
         }
-        car.lastN.x = nx2; car.lastN.z = nz2; car.lastDyn = 1;
-        var vn2 = car.vx * nx2 + car.vz * nz2;
-        /* عربية مرور واقفة قدامك بتثبّتك: السرعة تفضل ٥٠ والعداد يقراها
-           والعربية مش بتتحرك. بنعدّها «زنقة» عشان منطق الخروج يشتغل. */
+        car.x += bnx * bestPen; car.z += bnz * bestPen;
+        car.lastN.x = bnx; car.lastN.z = bnz; car.lastDyn = 1;
+        var vn2 = car.vx * bnx + car.vz * bnz;
         if (vn2 < -3) car.touch = 1;
         if (vn2 < 0) {
           var imp2 = -vn2;
-          car.vx -= C.trLoss * vn2 * nx2; car.vz -= C.trLoss * vn2 * nz2;
+          car.vx -= C.trLoss * vn2 * bnx; car.vz -= C.trLoss * vn2 * bnz;
           car.vx *= C.trDamp; car.vz *= C.trDamp;
           if (imp2 > 2.5) {
             var dmg2 = Math.max(0, imp2 - 6) * 1.1 * (1 - car.up.armor * 0.12);
@@ -1765,11 +1769,10 @@
           }
         }
       }
+    }
     /* لمسة الحيطة بتاكل من السرعة. من غيرها كانت العربية بتزحف على الحيطة
        بنفس سرعة الطريق (الدواسة بتعوّض كل إطار) واللاعب شايف ٤٠ على العدّاد. */
     if (car.touch) { car.vx *= 0.72; car.vz *= 0.72; }
-
-    }
     /* لو العربية مزنوقة (دعس ومفيش تقدّم) نرجع لورا شوية ونلف بعيد عن الحاجز */
     /* المقياس هو التقدّم في المكان مش السرعة، وبيتقاس على نافذة ٠.٣٥ ثانية
        عشان الاهتزاز الصغير بتاع التصادم ما يتلخبطش مع المشي */
@@ -2396,6 +2399,31 @@
   var vrnd = g.vrnd || Math.random;
   var canvas = document.getElementById('gl');
   var R = new CE.Renderer(canvas);
+  /* لو كارت الرسم فقد السياق — بيحصل على الموبايل لما اللعبة تروح في الخلفية
+     أو الـGPU يسخن — الشاشة كانت بتتجمد سودا من غير أي كلمة والزرار شغال.
+     بنمسك الحدث ونوري رسالة، وبنعيد التحميل بدل ما اللاعب يقعد يبص على حاجة ميتة. */
+  (function () {
+    if (!canvas || !canvas.addEventListener) return;
+    function ctxLost() {
+      if (document.getElementById('ctxerr')) return;
+      var d = document.createElement('div');
+      d.id = 'ctxerr';
+      d.setAttribute('style', 'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;' +
+        'align-items:center;justify-content:center;gap:8px;background:#12100e;color:#f6d67a;' +
+        'font-family:Tajawal,system-ui,sans-serif;text-align:center;padding:24px');
+      d.innerHTML = '<div style="font-size:22px;font-weight:700">الشاشة وقفت لحظة</div>' +
+        '<div style="font-size:14px;opacity:.85">بنجهّز الرسم تاني…</div>';
+      document.body.appendChild(d);
+    }
+    canvas.addEventListener('webglcontextlost', function (e) {
+      e.preventDefault();
+      ctxLost();
+      setTimeout(function () { try { location.reload(); } catch (err) {} }, 1500);
+    }, false);
+    canvas.addEventListener('webglcontextrestored', function () {
+      try { location.reload(); } catch (err) {}
+    }, false);
+  })();
   /* المحرك بيعلن uSky/uGround ومابيظبطهمش، فالإضاءة المحيطة كانت صفر.
      سماوية دافية + انعكاس أرضي ترابي. */
   if (R.u && R.u.uSky) R.gl.uniform3f(R.u.uSky, 0.58, 0.64, 0.74);
@@ -3317,6 +3345,24 @@
     }
     return out;
   })();
+  /* ---------- الناس كمجاميع 3D مش لوحات ورق ---------- */
+  var person3D = (function () {
+    var shirts = [[0.86,0.31,0.25],[0.26,0.45,0.74],[0.90,0.84,0.70],[0.31,0.58,0.41]];
+    var trousers = [0.19,0.21,0.27], skin = [0.62,0.45,0.33], hairC = [0.10,0.09,0.09];
+    var out = [];
+    for (var v = 0; v < shirts.length; v++) {
+      var mb = new MB(), sh = shirts[v];
+      mb.box(-0.105, 0.00, 0, 0.155, 0.78, 0.175, trousers);
+      mb.box( 0.105, 0.00, 0, 0.155, 0.78, 0.175, trousers);
+      mb.box(0, 0.78, 0, 0.44, 0.58, 0.255, sh);
+      mb.box(-0.275, 0.80, 0, 0.115, 0.52, 0.135, sh);
+      mb.box( 0.275, 0.80, 0, 0.115, 0.52, 0.135, sh);
+      mb.box(0, 1.355, 0.005, 0.225, 0.235, 0.215, skin);
+      mb.box(0, 1.560, 0, 0.245, 0.070, 0.235, hairC);
+      out.push(CE.meshOf(R.gl, mb));
+    }
+    return out;
+  })();
   var people = (function () {
     var arr = [], rw = city.roadW, P2 = city.pitch;
     for (var i = 0; i < 420; i++) {
@@ -3348,29 +3394,30 @@
     }
   }
   function drawPeople() {
-    var fx = cam.lx - cam.x, fz = cam.lz - cam.z;
-    var fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
-    var rx = -fz, rz = fx;
-    var w = 1.08, hh = 1.72;
+    var mats = [[], [], [], []], shadowMats = [], sn = 0;
     for (var i = 0; i < people.length; i++) {
       var p = people[i];
       var x = p.h ? p.t : p.k * city.pitch + p.off;
       var z = p.h ? p.k * city.pitch + p.off : p.t;
       var dx = x - cam.x, dz = z - cam.z;
       if (dx * dx + dz * dz > 125 * 125) continue;
-      /* ما يترسمش حد قريب أوي من الكاميرا (بيطلع عملاق على ٣٦٠px) */
-      var cx3 = x - cam.x, cz3 = z - cam.z;
-      if (cx3 * cx3 + cz3 * cz3 < 13 * 13) continue;
+      if (dx * dx + dz * dz < 13 * 13) continue;
       var cdx = x - S.car.x, cdz = z - S.car.z;
       if (cdx * cdx + cdz * cdz < 7 * 7) continue;
       var bob = Math.abs(Math.sin(p.ph)) * 0.05;
-      var m = new Float32Array([
-        rx * w, 0, rz * w, 0,
-        0, hh, 0, 0,
-        fx, 0, fz, 0,
-        x, hh + bob, z, 1]);
-      R.draw(personMB[p.v], m, { tex: tex.spr, cut: 0.45 });
+      var yaw = p.h ? (p.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (p.dir > 0 ? 0 : Math.PI);
+      var mm = M.model(x, bob, z, yaw, 0, 0, 1, 1, 1);
+      for (var k = 0; k < 16; k++) mats[p.v].push(mm[k]);
+      if (dx * dx + dz * dz < 45 * 45) {
+        var sm = M.model(x, 0.045, z, 0, 0, 0, 1.15, 1, 1.15);
+        for (var s2 = 0; s2 < 16; s2++) shadowMats.push(sm[s2]);
+        sn++;
+      }
     }
+    for (var v = 0; v < 4; v++) {
+      if (mats[v].length) R.drawInstanced(person3D[v], new Float32Array(mats[v]), mats[v].length / 16, {});
+    }
+    if (sn) R.drawInstanced(shadowMB, new Float32Array(shadowMats), sn, { tex: tex.shadow, blend: true, alpha: 0.55 });
   }
   /* دايرة على الأرض تحت الراكب — مش مربع، عشان تقرا كعلامة مش كبقعة */
   var passPadMB = (function () {
@@ -3396,16 +3443,10 @@
     var rr = 0.82 * pulse;
     R.draw(passPadMB, new Float32Array([rr, 0, 0, 0, 0, 1, 0, 0, 0, 0, rr, 0, p.x, 0.26, p.z, 1]),
       { tint: [1.0, 0.80, 0.24], emissive: 0.05, alpha: 0.62 });
-    var fx = cam.lx - cam.x, fz = cam.lz - cam.z;
-    var fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
-    var rx = -fz, rz = fx, w = 1.12, hh = 1.8;
-    var bob = Math.abs(Math.sin(p.ph)) * 0.05;
-    var m = new Float32Array([
-      rx * w, 0, rz * w, 0,
-      0, hh, 0, 0,
-      fx, 0, fz, 0,
-      p.x, hh + bob, p.z, 1]);
-    R.draw(personMB[p.v], m, { tex: tex.spr, cut: 0.45 });
+    var pYaw = Math.atan2(cam.x - p.x, cam.z - p.z);
+    var bob2 = Math.abs(Math.sin(p.ph)) * 0.05;
+    R.draw(person3D[p.v % 4], M.model(p.x, bob2, p.z, pYaw, 0, 0, 1.05, 1.05, 1.05), {});
+    R.draw(shadowMB, M.model(p.x, 0.045, p.z, 0, 0, 0, 1.2, 1, 1.2), { tex: tex.shadow, blend: true, alpha: 0.6 });
   }
   var sunMB = (function () {
     var mb = new MB();
@@ -3643,7 +3684,7 @@
          وده كتير على تليفون. اللي برّه ٩٥ متر مش باين في الضباب أصلًا. */
       var kd = Q.has('kd') ? (parseFloat(Q.get('kd')) || 95) : 95;
       var kd2 = Q.has('kd2') ? (parseFloat(Q.get('kd2')) || 52) : 52;
-      for (var kc = 0; kc < kitCity.cells.length; kc++) {
+      for (var kc = 0; kc < (Q.has('nocells') ? 0 : kitCity.cells.length); kc++) {
         var ce = kitCity.cells[kc];
         var ddx = ce.cx - cam.x, ddz = ce.cz - cam.z;
         var kq = ddx * ddx + ddz * ddz;
@@ -3677,7 +3718,7 @@
        كان بيبان كقصاصة ورق على الرصيف، فمش بنرسمه في وضع الكيت. */
     if (!kitCity) R.draw(staticMesh, I, { tex: tex.spr, cut: 0.45 });
     if (!Q.has('noshadow')) { var pS = PROF.on ? performance.now() : 0; try { drawSunShadows(); } catch (e) { noteErr(e); } if (PROF.on) { PROF.acc.shadow += performance.now() - pS; PROF.shadowDraws += (R.stats ? R.stats.draws : 0); } }
-    drawPeople();
+    if (!Q.has('nopeople')) drawPeople();
     drawPass();
 
     /* معاينة عربيات المرور (?showveh=1) */
@@ -4347,7 +4388,7 @@
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '728f69';
+  var BUILT = '013445';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
