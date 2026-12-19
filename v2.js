@@ -2830,7 +2830,7 @@
     function sd(mesh, model) { R.draw(mesh, M.mul(FLAT, model), sh); }
     var I = M.model(0, 0, 0, 0, 0, 0, 1, 1, 1);
     /* الأرض نفسها مش بترمي ظل على نفسها: الطريق والرصيف مش داخلين */
-    for (var f = 0; f < 4; f++) sd(cityMesh.fac[f], I);
+    for (var f = 0; f < cityMesh.fac.length; f++) sd(cityMesh.fac[f], I);
     sd(cityMesh.shop, I); sd(cityMesh.sign, I); sd(cityMesh.big, I);
     sd(staticMesh, I);
     for (var i = 0; i < traffic.cars.length; i++) {
@@ -2916,7 +2916,7 @@
     R.draw(cityMesh.road, I, { tex: tex.road });
     R.draw(cityMesh.walk, I, { tex: tex.walk });
     R.draw(cityMesh.flat, I, {});
-    for (var f = 0; f < 4; f++) R.draw(cityMesh.fac[f], I, { tex: tex.fac[f] });
+    for (var f = 0; f < cityMesh.fac.length; f++) R.draw(cityMesh.fac[f], I, { tex: tex.fac[f] });
     R.draw(cityMesh.shop, I, { tex: tex.shop });
     R.draw(cityMesh.sign, I, { tex: tex.sign });
     R.draw(cityMesh.big, I, { tex: tex.big });
@@ -3502,13 +3502,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r70';
+  var BUILD = 'r71';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = 'ef4ff4';
+  var BUILT = 'fdcc54';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
@@ -3558,7 +3558,7 @@
       R.draw(cityMesh.road, I, { tex: tex.road });
       R.draw(cityMesh.walk, I, { tex: tex.walk });
       R.draw(cityMesh.flat, I, {});
-      for (var f = 0; f < 4; f++) R.draw(cityMesh.fac[f], I, { tex: tex.fac[f] });
+      for (var f = 0; f < cityMesh.fac.length; f++) R.draw(cityMesh.fac[f], I, { tex: tex.fac[f] });
       R.draw(cityMesh.shop, I, { tex: tex.shop });
       R.draw(cityMesh.sign, I, { tex: tex.sign });
     R.draw(cityMesh.big, I, { tex: tex.big });
