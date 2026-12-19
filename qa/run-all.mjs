@@ -263,6 +263,50 @@ if (City) {
   check('الجراج مافيهوش ريستارت جنب كمّل', !/id="btn-restart"/.test(read('index.html')) && !/btn-restart/.test(src));
 }
 
+
+/* --- الواجهة: الدرابزين بيتشال منه الوش الغلط لو الـskip ثابت ---
+   كان skip:'xy' على كل الواجهات، فالدرابزين على الواجهات اللي بتواجه بـx
+   ماكانش بيترسم، والشرفة كانت بلاطة لوحدها. الفحص بيعدّ المثلثات الداكنة
+   في الاتجاهين — لازم الاتنين يكون فيهم. */
+if (City && ctx.CE && ctx.CEArt) {
+  const CE = ctx.CE, CEArt = ctx.CEArt;
+  function wallShapes() {
+    const caught = [];
+    const real = CE.meshOf;
+    CE.meshOf = function (gl, mb) { caught.push(mb); return { count: mb.i.length }; };
+    let err = null;
+    try { CEArt.buildCity(null, null, City.generate(3)); } catch (e) { err = e; }
+    CE.meshOf = real;
+    if (err) return { err: String(err.message).slice(0, 80) };
+    let flat = null;
+    for (const mb of caught) if (!flat || mb.i.length > flat.i.length) flat = mb;
+    const P = flat.p, I = flat.i, N = flat.n, C = flat.c;
+    const near = (c, r, g, b) => Math.abs(c[0] - r) < 0.05 && Math.abs(c[1] - g) < 0.05 && Math.abs(c[2] - b) < 0.05;
+    let railX = 0, railZ = 0, ac = 0;
+    for (let t = 0; t + 2 < I.length; t += 3) {
+      const a = I[t] * 3;
+      if (P[a + 1] < 4) continue;                       /* فوق الدور الأرضي */
+      const c = [C[a], C[a + 1], C[a + 2]], n = [N[a], N[a + 1], N[a + 2]];
+      if (near(c, 0.44, 0.42, 0.39)) { if (Math.abs(n[0]) > 0.5) railX++; else if (Math.abs(n[2]) > 0.5) railZ++; }
+      if (near(c, 0.84, 0.85, 0.86)) ac++;
+    }
+    return { railX, railZ, ac, tris: I.length / 3 };
+  }
+  const w = wallShapes();
+  check('ميش الواجهات اتبنى للفحص', !w.err, w.err || `${w.tris} مثلث`);
+  if (!w.err) {
+    check('درابزين على الواجهات المواجهة بـx', w.railX > 200, `${w.railX} مثلث`);
+    check('درابزين على الواجهات المواجهة بـz', w.railZ > 200, `${w.railZ} مثلث`);
+    check('مكيفات على الواجهات', w.ac > 100, `${w.ac} مثلث`);
+  }
+  const realBox = CE.MB.prototype.box;
+  CE.MB.prototype.box = function (x, y, z, w2, h2, d2, col, o) { o = o || {}; o.skip = 'xy'; return realBox.call(this, x, y, z, w2, h2, d2, col, o); };
+  const w2 = wallShapes();
+  CE.MB.prototype.box = realBox;
+  check('control: الدرابزين بيختفي لما الـskip يبقى ثابت', !w2.err && w2.railX < w.railX * 0.1,
+    w2.err || `x=${w2.railX} من ${w.railX} (${Math.round(100 - 100 * w2.railX / Math.max(1, w.railX))}% اختفى)`);
+}
+
 /* --- الحمايات اللي اتكسرت قبل كده ومكنتش تبان --- */
 {
   check('وقفة عند الخروج من التطبيق موجودة', /visibilitychange/.test(src) && /pagehide/.test(src));
