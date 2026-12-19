@@ -25,6 +25,9 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #96560a}
 .btn.ghost{background:rgba(255,255,255,.1);color:#f6e9d2;box-shadow:0 4px 0 rgba(0,0,0,.35);font-size:16px;padding:11px 22px}
 .btn.small{font-size:15px;padding:10px 18px;border-radius:12px}
+.btn.small.locked{opacity:.62}
+@keyframes shakebtn{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.btn.shake{animation:shakebtn .22s 2}
 #hud{position:fixed;inset:0;z-index:20;pointer-events:none;font-variant-numeric:tabular-nums}
 .top{position:absolute;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
 .card{background:rgba(14,11,8,.62);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:6px 10px;backdrop-filter:blur(6px)}
@@ -55,9 +58,9 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 #hpbar{flex:1;height:9px;border-radius:6px;background:rgba(255,255,255,.20);overflow:hidden}
 #hpfill{display:block;height:100%;width:100%;background:linear-gradient(90deg,#8ce99a,#ffd166);transition:width .18s,background .18s}
 #hpfill.low{background:linear-gradient(90deg,#ff6b6b,#ff2d2d)}
-#speedo{text-align:center;font-weight:900;background:rgba(14,11,8,.55);border-radius:12px;padding:4px 9px}
-#speedo b{font-size:22px;color:#fff;text-shadow:0 2px 8px #000}
-#speedo span{font-size:12px;color:#ffd166;display:block;letter-spacing:2px}
+#speedo{text-align:center;font-weight:900;background:rgba(14,11,8,.55);border-radius:12px;padding:4px 10px;min-width:62px;box-sizing:border-box}
+#speedo b{font-size:22px;color:#fff;text-shadow:0 2px 8px #000;display:block;line-height:1.05}
+#speedo span{font-size:11px;color:#ffd166;display:block;letter-spacing:1px;white-space:nowrap}
 #objective{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
   font-size:13px;font-weight:700;color:#ffe9b8;background:rgba(14,11,8,.6);padding:6px 12px;border-radius:999px;
   white-space:nowrap;max-width:78vw;overflow:hidden;text-overflow:ellipsis}
@@ -77,6 +80,10 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
   display:flex;gap:6px;z-index:26;pointer-events:auto;margin-top:0;direction:ltr}
 .icon{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;
   background:rgba(14,11,8,.6);border:1px solid rgba(255,255,255,.14);font-size:15px;color:#f6e9d2}
+#menubg{position:fixed;inset:0;z-index:3;background:#0b1020 url(menu.jpg) center/cover no-repeat;
+  opacity:1;transition:opacity .55s ease;pointer-events:none}
+#menubg.hidden{opacity:0}
+.world-ready #menubg{opacity:0}
 .toast{position:fixed;right:10px;top:calc(96px + env(safe-area-inset-top));left:auto;max-width:204px;transform:scale(.94);z-index:35;
   background:rgba(8,6,4,.97);border:2px solid #ffd166;border-radius:14px;padding:9px 16px;
   box-shadow:0 8px 26px rgba(0,0,0,.75), inset 0 0 0 1px rgba(0,0,0,.6);
@@ -124,7 +131,7 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 <body>
 <canvas id="gl"></canvas>
 <div id="menubg"></div>
-<div id="build">r88 · 3bf1a7</div>
+<div id="build">r91 · 63c8e2</div>
 
 <div id="tripcard"></div>
 <div id="hud" class="hidden">
@@ -163,6 +170,7 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
   </div>
 </div>
 
+<div id="menubg"></div>
 <div id="scr-start" class="screen veil">
   <div class="badge">3D · من غير تحميل · يشتغل أوفلاين</div>
   <h1 class="title">كريزي كايرو</h1>
@@ -197,9 +205,31 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 <div class="toast" id="toast"><b></b><i></i></div>
 
 <script>window.__KIT=1;</script>
-<script src="kits.js"></script>
-<script src="kitcity.js"></script>
+<!-- اللعبة الأول، والموديلات بعد أول إطار. قبل كده كان kits.js (١٫٣ ميجا)
+     بيتحمّل قبل v2.js، فشاشة البداية ما كانتش تظهر غير لما الموديلات تنزل كلها. -->
 <script src="v2.js"></script>
+<script>
+(function () {
+  var done = false;
+  function load(src, cb) {
+    var s = document.createElement('script');
+    s.src = src; s.async = false; s.onload = cb; s.onerror = cb;
+    document.head.appendChild(s);
+  }
+  function go() {
+    if (done) return; done = true;
+    load('kits.js', function () {
+      load('kitcity.js', function () {
+        try { if (window.__CC && window.__CC.initKit) window.__CC.initKit(); } catch (e) {}
+        document.documentElement.className += ' world-ready';
+        window.__worldAt = Math.round(performance.now());
+      });
+    });
+  }
+  if (window.requestAnimationFrame) requestAnimationFrame(function () { setTimeout(go, 0); });
+  else setTimeout(go, 0);
+})();
+</script>
 
 </body>
 </html>
