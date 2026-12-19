@@ -1891,7 +1891,7 @@
     obj: document.getElementById('objective'), arrow: document.getElementById('arrow'), mini: document.getElementById('minimap'),
     toast: document.getElementById('toast'), start: document.getElementById('scr-start'), over: document.getElementById('scr-over'),
     pause: document.getElementById('scr-pause'), upg: document.getElementById('upgrades'), mp: document.getElementById('money-pause'),
-    bestS: document.getElementById('best-start'), bestO: document.getElementById('best-over'), overStats: document.getElementById('over-stats'),
+    bestS: document.getElementById('best-start-line'), bestO: document.getElementById('best-over-line'), overStats: document.getElementById('over-stats'),
     build: document.getElementById('build')
   };
   var mini = el.mini.getContext('2d');
@@ -2675,11 +2675,15 @@
     if (S.mode === 'play') { S.mode = 'pause'; renderUpgrades(); el.pause.classList.remove('hidden'); }
     else if (S.mode === 'pause') { S.mode = 'play'; el.pause.classList.add('hidden'); }
   }
+  /* صفر مش رقم، ده حالة: اللاعب لسه ما ساقش */
+  function bestLine(v) {
+    return v > 0 ? 'أفضل رصيد: <b>' + Math.round(v) + '</b> ج.م' : 'لسه ما سواقتش';
+  }
   function gameOver() {
     S.mode = 'over';
     el.hud.classList.add('hidden');
     el.over.classList.remove('hidden');
-    el.bestO.textContent = S.best;
+    el.bestO.innerHTML = bestLine(S.best);
     el.overStats.innerHTML =
       '<div class="stat"><b>' + S.runTrips + '</b><span>مشاوير</span></div>' +
       '<div class="stat"><b>' + Math.round(S.money) + '</b><span>ج.م</span></div>' +
@@ -2696,7 +2700,7 @@
     document.getElementById('btn-sound').textContent = AU.on ? '🔊' : '🔇';
     if (AU.ready) AU.master.gain.value = AU.on ? 0.5 : 0;
   };
-  el.bestS.textContent = S.best;
+  el.bestS.innerHTML = bestLine(S.best);
 
   /* ---------- خطوة اللعبة ---------- */
   var prevSpeed = 0, lightsT = 0;
@@ -2921,13 +2925,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r37';
+  var BUILD = 'r38';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '07:53';
+  var BUILT = '08:19';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
