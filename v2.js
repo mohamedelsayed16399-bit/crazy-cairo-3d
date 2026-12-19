@@ -2612,7 +2612,7 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r13';
+  var BUILD = 'r14';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
