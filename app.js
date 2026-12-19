@@ -2584,7 +2584,9 @@
       if (S.car) {
         var dmet = Math.round(Math.hypot(S.target.x - S.car.x, S.target.z - S.car.z));
         var txt = dmet + ' م';
-        mini.font = 'bold 19px system-ui, -apple-system, sans-serif';
+        /* خط مسمّى بالكامل: system-ui في canvas ساعات بتبطّل الـ shorthand كله،
+           وcanvas بيسيب الخط القديم من غير ما يقول — الخط بيتغير من غير ما تعرف */
+        mini.font = 'bold 19px "Noto Sans Arabic",Tahoma,Arial,sans-serif';
         mini.textAlign = 'center'; mini.textBaseline = 'middle';
         var tx2 = Math.max(36, Math.min(w - 36, p[0]));
         var ty2 = p[1] > 36 ? p[1] - 22 : Math.min(h - 18, p[1] + 22);
@@ -2977,13 +2979,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r44';
+  var BUILD = 'r45';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '13:24';
+  var BUILT = '13:28';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
