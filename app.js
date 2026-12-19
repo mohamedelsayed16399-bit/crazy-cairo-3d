@@ -2036,6 +2036,22 @@
     }
     return best;
   }
+  /* اختيار محطة في مدى ضيّق: بنلف على محطات أكتر من farStop، وبنجيب الأقرب
+     للطول المطلوب، عشان أول مشوار يبقى قصير فعلاً مش "أطول اللي لقيناه". */
+  function nearStop(from, lo, hi, target) {
+    var best = null, bestD = 1e9, longest = null, longLen = -1;
+    for (var i = 0; i < 120; i++) {
+      var s = city.stops[Math.floor(GR() * city.stops.length)];
+      var p = City.path(city, from, s);
+      if (p.len >= lo && p.len <= hi) {
+        var dd = Math.abs(p.len - target);
+        if (dd < bestD) { bestD = dd; best = { stop: s, len: p.len }; }
+        if (dd <= 20) break;
+      }
+      if (p.len > longLen) { longLen = p.len; longest = { stop: s, len: p.len }; }
+    }
+    return best || longest;
+  }
   /* ---------- الراكب: حد واقف على الرصيف، بيمشي ناحية العربية ويركب ---------- */
   function makePassenger(stop) {
     var kx = stop.x, kz = stop.z;
@@ -2077,7 +2093,10 @@
   }
   function newTrip(first) {
     var from = { x: S.car.x, z: S.car.z };
-    var pick = farStop(from, first ? 60 : 90, 420);
+    /* أول مشوار في الجلسة قصير مقصود: اللاعب لازم ياخد أول أجرة وهو لسه
+       في أول نص دقيقة، مش بعد دقيقة كاملة سواقة من غير أي مكافأة.
+       المشاوير اللي بعده زي ما هي. */
+    var pick = first ? nearStop(from, 60, 140, 95) : farStop(from, 90, 420);
     S.target = { x: pick.stop.x, z: pick.stop.z, kind: 'pickup', len: pick.len };
     S.phase = 'pickup';
     S.pass = makePassenger(pick.stop);
@@ -2099,7 +2118,10 @@
   }
   function boardPassenger() {
     if (S.pass) S.pass.st = 'in';
-    var pick = farStop({ x: S.car.x, z: S.car.z }, 190, 620);
+    /* نفس الفكرة: أول هدف في الجلسة أقرب، عشان أول رحلة تخلص بسرعة */
+    var firstRide = S.trips === 0;
+    var pick = firstRide ? nearStop({ x: S.car.x, z: S.car.z }, 120, 210, 160)
+                         : farStop({ x: S.car.x, z: S.car.z }, 190, 620);
     S.target = { x: pick.stop.x, z: pick.stop.z, kind: 'dropoff', len: pick.len };
     S.phase = 'dropoff';
     var maxS = Car.maxSpeedOf(S.car);
@@ -2943,13 +2965,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r41';
+  var BUILD = 'r42';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '08:39';
+  var BUILT = '11:33';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
