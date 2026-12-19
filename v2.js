@@ -2363,7 +2363,7 @@
       /* الراكب نفسه هو العلامة في مرحلة اللمّ: عمود رفيع وشفاف بدل عمود ٩ متر يغطيه */
       var pick = S.target.kind === 'pickup';
       /* العمود بيبدأ فوق راس الراكب مش على الأرض: مش بيغطيه وبيبان من بعيد */
-      var bw = pick ? 1.5 : 2.1, bh = pick ? 5.0 : 9.0;
+      var bw = pick ? 1.5 : 2.1, bh = pick ? 6.0 : 9.0;
       var by = pick ? 2.0 : 0.05;
       /* في مرحلة اللمّ العمود بيقف على الراكب نفسه، مش على نقطة الأسفلت */
       var bx = (pick && S.pass) ? S.pass.x : S.target.x;
@@ -2374,10 +2374,18 @@
       var bm = new Float32Array([
         brx * bw, 0, brz * bw, 0,
         0, bh, 0, 0,
-        bfx, 0, bfz, 0,
+        -bfx, 0, -bfz, 0,
         bx, by + bob, bz, 1]);
-      if (pdist > 13) R.draw(beaconMB, bm, { tex: tex.beam, blend: true, depthOff: true, cut: 0.01,
-        tint: [1.2, 1.0, 0.55], alpha: pick ? 0.92 : 1 });
+      if (pdist > 13 && !Q.has('nobeam')) {
+        /* العمود من غير تكستشر: تكستشر الشعاع بيطلع ألفا شبه صفر، فبيختفي
+           مع البليند. بدله ٣ طبقات بلون ذهبي شفاف = عمود ناعم مضمون */
+        var lay = [[1.0, 0.55], [1.8, 0.30], [2.6, 0.16]];
+        for (var li = 0; li < lay.length; li++) {
+          var bm2 = new Float32Array(bm);
+          bm2[0] *= lay[li][0]; bm2[2] *= lay[li][0];
+          R.draw(beaconMB, bm2, { blend: true, depthOff: true, alpha: lay[li][1], tint: [1.0, 0.85, 0.45], emissive: 0.45 });
+        }
+      }
     }
   }
 
@@ -2843,8 +2851,9 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r20';
-  var BUILT = '05:26';
+  var BUILD = 'r21';
+  window.BUILD = BUILD;
+  var BUILT = '05:35';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
@@ -3011,5 +3020,28 @@
     }
     updateHud();
   }, 260);
+  /* ?beamshot=1: تركيب اختبار — بنحط العربية ٤٠ متر قبل راكب حقيقي من
+     city.stops بنفس makePassenger، عشان نشوف عمود اللمّ من بعيد */
+  var BSD = (function () { var m = /beamshot=([0-9.]+)/.exec(location.search); return m ? parseFloat(m[1]) : 40; })();
+  if (Q.has('beamshot')) {
+    setTimeout(function () {
+      if (!S.car) return;
+      var st = null;
+      for (var si = 0; si < city.stops.length; si++) {
+        var c0 = city.stops[si];
+        if (c0.road !== 'h') continue;
+        if (c0.x < 60 || c0.x > city.size - 60) continue;
+        st = c0; break;
+      }
+      if (!st) return;
+      S.car.x = st.x - BSD; S.car.z = st.z; S.car.yaw = Math.PI / 2;
+      S.car.vx = 0; S.car.vz = 0; S.car.steer = 0; S.car.yawRate = 0; S.car.speed = 0;
+      S.target = { x: st.x, z: st.z, kind: 'pickup', len: BSD };
+      S.phase = 'pickup';
+      S.pass = makePassenger(st);
+      el.obj.textContent = 'روح للراكب · ' + Math.round(BSD) + ' م';
+      updateHud();
+    }, 300);
+  }
   if (Q.has('bare')) { Array.prototype.forEach.call(document.querySelectorAll('.screen'), function (n) { n.classList.add('hidden'); }); }
 })(typeof window !== 'undefined' ? window : globalThis);
