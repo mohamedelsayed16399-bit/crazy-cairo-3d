@@ -349,7 +349,14 @@
         var px0 = gx0 + (gx1 - gx0) * (a / nx) + (a ? gap : 0), px1 = gx0 + (gx1 - gx0) * ((a + 1) / nx) - (a < nx - 1 ? gap : 0);
         var pz0 = gz0 + (gz1 - gz0) * (b / nz) + (b ? gap : 0), pz1 = gz0 + (gz1 - gz0) * ((b + 1) / nz) - (b < nz - 1 ? gap : 0);
         if (px1 - px0 < 6 || pz1 - pz0 < 6) continue;
-        var h = 11 + R() * 22 + (R() < 0.12 ? 14 : 0);
+        /* ارتفاعات متكسّرة: أربع طبقات — واطي، وسط، عالي، برج. الحيطة اللي
+           بتبان في آخر الشارع كانت كلها في نفس المدى فالسيلويت بقى خط مسطّح.
+           المدى ٩–٤٨ متر (وسط البلد الحقيقي)، والكاميرا على ٤٫٦–٨ متر فمفيش قص. */
+        var hr = R();
+        var h = hr < 0.25 ? 9 + R() * 8
+              : hr < 0.60 ? 17 + R() * 10
+              : hr < 0.85 ? 27 + R() * 10
+              : 37 + R() * 11;
         var bld = {
           x0: px0, z0: pz0, x1: px1, z1: pz1, h: h,
           /* الإيقاع بيتحدد من المكان مش من العشوائية: الجيران بيختلفوا */
@@ -368,7 +375,7 @@
         for (var t = -32; t < SZ + 32; t += seg) {
           var a0 = t, a1 = Math.min(SZ + 32, t + seg - 2.5);
           if (a1 - a0 < 8) continue;
-          var h = 14 + R() * 26, col = pick(wc), v = Math.floor(R() * 6), b;
+          var h = 12 + R() * 34, col = pick(wc), v = Math.floor(R() * 6), b;
           if (side === 0) b = { x0: a0, z0: d0, x1: a1, z1: d1 };
           else if (side === 1) b = { x0: a0, z0: SZ - d1, x1: a1, z1: SZ - d0 };
           else if (side === 2) b = { x0: d0, z0: a0, x1: d1, z1: a1 };
@@ -3705,19 +3712,28 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r76';
+  var BUILD = 'r77';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '6cbd72';
+  var BUILT = '1dacd8';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
+  /* نافذة إطارات آخر ~٤ ثواني: الوسيط وp10 مش المتوسط، لأن إطار واحد وحش
+     بيحرّف المتوسط. بتظهر في لوحة الستامب (تلات دقّات) بس — مش على الشاشة. */
+  var ftWin = [], fpsMed = 0, fpsP10 = 0;
+  function ftStats() {
+    var a = ftWin.slice().sort(function (x, y) { return x - y; });
+    if (!a.length) return;
+    fpsMed = +(1000 / (a[Math.floor(a.length * 0.5)] || 1)).toFixed(0);
+    fpsP10 = +(1000 / (a[Math.floor(a.length * 0.9)] || 1)).toFixed(0);
+  }
   function frame(now) {
     requestAnimationFrame(frame);
     try { frameBody(now); } catch (e) { noteErr(e); }
@@ -3729,10 +3745,12 @@
     last = now;
     adaptFrame(rawDt);
     fpsAcc += rawDt; fpsN++;
+    ftWin.push(rawDt * 1000); if (ftWin.length > 240) ftWin.shift();
     if (fpsAcc >= 0.5) {
       fpsNow = Math.round(fpsN / fpsAcc);
       fpsAcc = 0; fpsN = 0;
-      if (el.build) el.build.textContent = BUILD + ' · ' + BUILT + (Q.has('dbg') ? ' · ' + fpsNow + ' fps · d' + ((S.pass && S.car) ? Math.round(Math.hypot(S.pass.x - S.car.x, S.pass.z - S.car.z)) : -1) + ' b' + ((S.target && S.mode === 'play' && !(S.target.kind === 'pickup' && S.pass && Math.hypot(S.pass.x - S.car.x, S.pass.z - S.car.z) <= 13)) ? 1 : 0) : '');
+      ftStats();
+      if (el.build) el.build.textContent = BUILD + ' · ' + BUILT + ' · ' + fpsMed + ' fps · p10 ' + fpsP10 + (Q.has('dbg') ? ' · ' + fpsNow + ' fps · d' + ((S.pass && S.car) ? Math.round(Math.hypot(S.pass.x - S.car.x, S.pass.z - S.car.z)) : -1) + ' b' + ((S.target && S.mode === 'play' && !(S.target.kind === 'pickup' && S.pass && Math.hypot(S.pass.x - S.car.x, S.pass.z - S.car.z) <= 13)) ? 1 : 0) : '');
     }
     if (SIM) {
       if (simActive) { simStep(1 / 60); simStep(1 / 60); }
