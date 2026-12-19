@@ -2111,7 +2111,10 @@
     n.addEventListener('touchcancel', off, { passive: false });
     n.addEventListener('mousedown', on); n.addEventListener('mouseup', off); n.addEventListener('mouseleave', off);
   }
-  touchBind('k-left', 'steer', -1); touchBind('k-right', 'steer', 1);
+  /* steer موجب = yaw بيزيد = العربية بتروح ناحية +x، و+x هو شمال الشاشة
+     (محور اليمين بتاع الكاميرا = (-cos yaw, sin yaw)). فالزر اللي على الشمال
+     بيدي steer موجب، واللي على اليمين سالب. الاتنين اتقلبوا في r60. */
+  touchBind('k-left', 'steer', 1); touchBind('k-right', 'steer', -1);
   touchBind('k-gas', 'throttle', 1); touchBind('k-brake', 'brake', 1);
   (function () {
     var n = document.getElementById('k-hb');
@@ -2137,8 +2140,8 @@
       input.hand = !!SI.hand;
       return input;
     }
-    if (k['arrowleft'] || k['a']) input.steer = -1;
-    else if (k['arrowright'] || k['d']) input.steer = 1;
+    if (k['arrowleft'] || k['a']) input.steer = 1;
+    else if (k['arrowright'] || k['d']) input.steer = -1;
     if (k['arrowup'] || k['w']) input.throttle = 1;
     if (k['arrowdown'] || k['s']) input.brake = 1;
     input.hand = !!k[' '];
@@ -2620,7 +2623,7 @@
       /* player-up: قلب محور z (عشان +z يبقى فوق) ثم لف بحيث اتجاه العربية فوق */
       /* الترتيب مهم: canvas بيطبّق آخر تحويل الأول، فالقلب لازم يجي بعد اللف
          (translate · rotate · scale) عشان اتجاه العربية يطلع لفوق بالظبط */
-      mini.translate(pvx, pvy); mini.rotate(-S.car.yaw); mini.scale(1, -1); mini.translate(-pvx, -pvy);
+      mini.translate(pvx, pvy); mini.rotate(-S.car.yaw); mini.scale(-1, -1); mini.translate(-pvx, -pvy);
     }
     /* بلوكات المدينة جوّه نفس التحويل، عشان تلف مع الشوارع */
     var bw = (P - city.roadW) * sc, mgn = bw + 24;
@@ -2670,7 +2673,7 @@
     function rotP(q) {
       if (!S.car) return q;
       var dx = q[0] - pvx, dz = q[1] - pvy, c = Math.cos(S.car.yaw), s2 = Math.sin(S.car.yaw);
-      return [pvx + dx * c - dz * s2, pvy - dx * s2 - dz * c];
+      return [pvx - dx * c - dz * s2, pvy + dx * s2 - dz * c];
     }
     function clampP(p, m) {
       m = m || 11;
@@ -2762,7 +2765,9 @@
       var ax2 = cx, ay2 = cy - 200, found = false;
       for (var di = 0; di < devs.length && !found; di++) {
         var th = rel + devs[di] * Math.PI / 180;
-        var ux = Math.sin(th), uy = -Math.cos(th), t = 1e9;
+        /* المحور الأفقي معكوس في شاشة اللعبة: +x شمال. السهم لازم يتبع الشاشة
+           مش الرياضة، وإلا بيقول للاعب يروح الناحية التانية. */
+        var ux = -Math.sin(th), uy = -Math.cos(th), t = 1e9;
         if (ux > 0.001) t = Math.min(t, (xhi - cx) / ux); else if (ux < -0.001) t = Math.min(t, (xlo - cx) / ux);
         if (uy > 0.001) t = Math.min(t, (yhi - cy) / uy); else if (uy < -0.001) t = Math.min(t, (ylo - cy) / uy);
         if (!(t > 120 && t < 1e8)) continue;
@@ -3101,13 +3106,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r59';
+  var BUILD = 'r60';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '441008';
+  var BUILT = 'b126be';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
