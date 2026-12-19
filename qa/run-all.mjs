@@ -8,6 +8,22 @@ import vm from 'vm';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
+
+/* دمج أكتر من ميش في واحد للعدّ (الأرضية بقت خلايا بعد r82) */
+function mergeMBs(list) {
+  const out = { p: [], n: [], c: [], i: [], v: 0 };
+  for (const mb of list) {
+    if (!mb || !mb.p) continue;
+    const base = out.v;
+    for (let k = 0; k < mb.p.length; k++) out.p.push(mb.p[k]);
+    for (let k = 0; k < mb.n.length; k++) out.n.push(mb.n[k]);
+    for (let k = 0; k < mb.c.length; k++) out.c.push(mb.c[k]);
+    out.v += mb.p.length / 3;
+    for (let k = 0; k < mb.i.length; k++) out.i.push(mb.i[k] + base);
+  }
+  return out;
+}
+
 let fails = 0;
 function check(name, ok, detail) {
   console.log((ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : ''));
@@ -154,8 +170,7 @@ if (City && ctx.CE && ctx.CEArt) {
     try { CEArt.buildCity(null, null, City.generate(3)); } catch (e) { err = e; }
     CE.meshOf = real;
     if (err) return { err: String(err.message).slice(0, 80) };
-    let flat = null;
-    for (const mb of caught) if (!flat || mb.i.length > flat.i.length) flat = mb;
+    const flat = mergeMBs(caught);
     if (!flat) return { err: 'مفيش ميش' };
     const P = flat.p, I = flat.i;
     let parapet = 0, mast = 0, dish = 0;
@@ -278,8 +293,7 @@ if (City && ctx.CE && ctx.CEArt) {
     try { CEArt.buildCity(null, null, City.generate(3)); } catch (e) { err = e; }
     CE.meshOf = real;
     if (err) return { err: String(err.message).slice(0, 80) };
-    let flat = null;
-    for (const mb of caught) if (!flat || mb.i.length > flat.i.length) flat = mb;
+    const flat = mergeMBs(caught);
     const P = flat.p, I = flat.i, N = flat.n, C = flat.c;
     const near = (c, r, g, b) => Math.abs(c[0] - r) < 0.05 && Math.abs(c[1] - g) < 0.05 && Math.abs(c[2] - b) < 0.05;
     let railX = 0, railZ = 0, ac = 0;
@@ -322,8 +336,7 @@ if (City && ctx.CE && ctx.CEArt) {
     try { ctx.CEArt.buildCity(null, null, City.generate(3)); } catch (e) { err = e; }
     CE.meshOf = real;
     if (err) return { err: String(err.message).slice(0, 80) };
-    let flat = null;
-    for (const mb of caught) if (!flat || mb.i.length > flat.i.length) flat = mb;
+    const flat = mergeMBs(caught);
     const P = flat.p, I = flat.i, N = flat.n, C = flat.c;
     const near = (c, r, g, b) => Math.abs(c[0] - r) < 0.03 && Math.abs(c[1] - g) < 0.03 && Math.abs(c[2] - b) < 0.03;
     let curbX = 0, curbZ = 0, corX = 0, corZ = 0;
@@ -377,6 +390,88 @@ if (City) {
     for (let i = 1; i < 200; i++) if (same(tf(0), tf(0))) oldDup++;
     check('control: توزيع ثابت بيطلع نفس اللون', oldDup === 199, `${oldDup} تكرار`);
   }
+}
+
+
+/* --- تقسيم الأرضية لخلايا: مفيش مثلث بيضيع ومفيش مثلث بيتكرر ---
+   الأرضية كانت ميش واحد بـ١٣١ ألف مثلث بيتقدم كله كل فريم، و٨٠٪ منه بره
+   ١٤٠ متر من الكاميرا. التقسيم لازم يحافظ على المجموع بالظبط. */
+if (City && ctx.CE && ctx.CEArt && ctx.CEArt.splitMesh) {
+  const CE = ctx.CE, MB = CE.MB, split = ctx.CEArt.splitMesh;
+  const mesh = new MB();
+  let n = 0;
+  for (let gx = 0; gx < 8; gx++) for (let gz = 0; gz < 8; gz++) {
+    mesh.box(gx * 20 + 10, 0, gz * 20 + 10, 4, 1, 4, [0.5, 0.5, 0.5], {});
+    n += 12;
+  }
+  const srcTris = mesh.i.length / 3;
+  const chunks = split(mesh, 40);
+  const sumTris = chunks.reduce((a, c) => a + c.mb.i.length / 3, 0);
+  check('التقسيم مابيضيّعش ولا يكرر مثلث', sumTris === srcTris, `${sumTris} من ${srcTris}`);
+  check('التقسيم بيعمل أكتر من خلية', chunks.length > 3, `${chunks.length} خلية`);
+  const sumVerts = chunks.reduce((a, c) => a + c.mb.v, 0);
+  check('الرؤوس المشتركة بتفضل مشتركة جوه الخلية', sumVerts <= mesh.v * 1.2, `${sumVerts} رأس مقابل ${mesh.v} في الأصل`);
+  /* control سلبي: تقسيم بيضيّع مثلث لازم يفشل في نفس المقارنة */
+  const broken = split(mesh, 40).map(c => ({ mb: c.mb }));
+  let brokenTris = 0;
+  broken.forEach((c, i) => { if (i % 10 !== 0) brokenTris += c.mb.i.length / 3; });
+  check('control: تقسيم بيضيّع مثلثات بيفشل', brokenTris !== srcTris, `${brokenTris} من ${srcTris}`);
+
+  /* ميش المدينة نفسه: لازم يطلع خلايا كتير */
+  const caught = [];
+  const real = CE.meshOf;
+  CE.meshOf = function (gl, mb) { caught.push(mb); return { count: mb.i.length }; };
+  let err = null;
+  try { ctx.CEArt.buildCity(null, null, City.generate(11)); } catch (e) { err = e; }
+  CE.meshOf = real;
+  check('ميش المدينة اتقسم لخلايا', !err && caught.length > 20, err ? String(err.message).slice(0, 60) : `${caught.length} ميش`);
+
+  /* قرار الرسم: نصف قطر صفر = ولا خلية، نصف قطر كبير = كل الخلايا */
+  /* بناخد نص الدالة من الباندل وننفّذه: game.js بيقف عند أول DOM فمابيوصلش
+     للجزء ده في الساندبوكس */
+  const cSrc = /function cullChunks\(ch, cx, cz, radius\) \{[\s\S]*?\n  \}/.exec(src);
+  let cull = null;
+  if (cSrc) { try { cull = vm.runInNewContext('(' + cSrc[0] + ')', ctx); } catch (e) { cull = null; } }
+  check('دالة قصر الرسم موجودة', typeof cull === 'function');
+  if (typeof cull === 'function') {
+    const fake = [{ x0: 0, z0: 0, x1: 10, z1: 10 }, { x0: 100, z0: 0, x1: 110, z1: 10 }, { x0: 500, z0: 500, x1: 510, z1: 510 }];
+    check('قصر الرسم: نقطة بعيدة بنصف قطر صفر مابترسمش حاجة', cull(fake, 9000, 9000, 0).length === 0, `${cull(fake, 9000, 9000, 0).length}`);
+    check('قصر الرسم: الخلية اللي فيها الكاميرا بتترسم دايماً', cull(fake, 5, 5, 0).length === 1, `${cull(fake, 5, 5, 0).length}`);
+    check('قصر الرسم: نصف قطر كبير بيرسم الكل', cull(fake, 5, 5, 9999).length === 3, `${cull(fake, 5, 5, 9999).length}`);
+    check('قصر الرسم: ١٥٠ متر بيسيب القريب بس', cull(fake, 5, 5, 150).length === 2, `${cull(fake, 5, 5, 150).length}`);
+  }
+}
+
+
+/* --- تبديل التكستشرات: مفيش مسح قبل إنشاء بديل ناجح ---
+   الكود القديم كان بيعمل ٨ تكستشرات جديدة كلها وبعدين يمسح القديمة كلها؛
+   لو واحدة فشلت (ذاكرة على تليفون ضعيف) كان بيمسح اللي شغال والباقي يترسم
+   أسود. الواجهة السودة على A16 جت من هنا. */
+{
+  const sSrc = /function swapList\(olds, makers, del\) \{[\s\S]*?\n  \}/.exec(src);
+  let swapList = null;
+  if (sSrc) { try { swapList = vm.runInNewContext('(' + sSrc[0] + ')', ctx); } catch (e) { swapList = null; } }
+  check('دالة تبديل التكستشرات موجودة', typeof swapList === 'function');
+  if (typeof swapList === 'function') {
+    const olds = ['a', 'b', 'c'];
+    const deleted = [];
+    let n = 0;
+    const makers = [
+      () => 'A',
+      () => { throw new Error('out of memory'); },
+      () => 'C'
+    ];
+    const res = swapList(olds, makers, (x) => deleted.push(x));
+    check('اللي فشل بيفضل على القديم', res.list[1] === 'b', res.list.join(','));
+    check('اللي نجح بيتبدل', res.list[0] === 'A' && res.list[2] === 'C', res.list.join(','));
+    check('مفيش مسح لتكستشر لسه شغال', deleted.indexOf('b') < 0, deleted.join(','));
+    check('الفشل بيتسجل', res.fails.length === 1 && res.fails[0] === 1, JSON.stringify(res.fails));
+    /* control سلبي: المسح قبل الإنشاء بيسيب فراغ */
+    const naive = (o, m) => { const out = []; for (let i = 0; i < m.length; i++) { out.push(null); try { out[i] = m[i](); } catch (e) { out[i] = null; } } return out; };
+    const bad = naive(olds, makers);
+    check('control: المسح قبل الإنشاء بيسيب فراغ', bad[1] === null, JSON.stringify(bad));
+  }
+  check('البناء مابيستخدمش مسح جماعي', !/deleteTexture\(old\[/.test(src));
 }
 
 /* --- الحمايات اللي اتكسرت قبل كده ومكنتش تبان --- */
