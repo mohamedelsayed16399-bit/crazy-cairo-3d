@@ -620,13 +620,13 @@
     var S = 128, c = cv(S, S), x = c.getContext('2d');
     var g = x.createRadialGradient(64, 64, 4, 64, 64, 62);
     g.addColorStop(0, 'rgba(255,255,252,1)');
-    g.addColorStop(0.10, 'rgba(255,252,236,1)');
-    g.addColorStop(0.17, 'rgba(255,240,200,0.85)');
-    g.addColorStop(0.30, 'rgba(255,222,160,0.34)');
-    g.addColorStop(0.55, 'rgba(255,206,140,0.12)');
-    g.addColorStop(1, 'rgba(255,200,140,0)');
+    g.addColorStop(0.22, 'rgba(255,253,240,1)');
+    g.addColorStop(0.30, 'rgba(255,242,206,0.72)');
+    g.addColorStop(0.42, 'rgba(255,228,170,0.22)');
+    g.addColorStop(0.62, 'rgba(255,214,150,0.06)');
+    g.addColorStop(1, 'rgba(255,206,140,0)');
     x.fillStyle = g; x.beginPath(); x.arc(64, 64, 62, 0, 7); x.fill();
-    x.fillStyle = 'rgba(255,255,255,1)'; x.beginPath(); x.arc(64, 64, 13, 0, 7); x.fill();
+    x.fillStyle = 'rgba(255,255,255,1)'; x.beginPath(); x.arc(64, 64, 22, 0, 7); x.fill();
     return c;
   }
   function bigSignTex() {
@@ -1531,10 +1531,10 @@
       var mcol = [[0.90, 0.89, 0.86], [0.22, 0.42, 0.66], [0.78, 0.33, 0.22]][ci % 3];
       var mroof = [mcol[0] * 0.84, mcol[1] * 0.84, mcol[2] * 0.84];
       addBoxRot(mb, 0, 0.78, 0, 2.02, 0.96, 5.2, 0, mcol, { top: mroof });
-      addBoxRot(mb, 0, 1.52, -0.05, 1.80, 0.62, 4.5, 0, glassD);
-      addBoxRot(mb, 0, 1.90, -0.05, 1.84, 0.16, 4.4, 0, mroof, { top: [0.70, 0.70, 0.72] });
-      addBoxRot(mb, 0, 1.50, 2.34, 1.74, 0.60, 0.14, 0, glassD);
-      addBoxRot(mb, 0, 1.50, -2.34, 1.74, 0.60, 0.14, 0, glassD);
+      addBoxRot(mb, 0, 1.52, -0.05, 1.44, 0.62, 4.2, 0, glassD);
+      addBoxRot(mb, 0, 1.90, -0.05, 1.52, 0.16, 4.34, 0, mroof, { top: [0.70, 0.70, 0.72] });
+      addBoxRot(mb, 0, 1.50, 2.20, 1.40, 0.58, 0.12, 0, glassD);
+      addBoxRot(mb, 0, 1.50, -2.20, 1.40, 0.58, 0.12, 0, glassD);
       addBoxRot(mb, 0, 0.34, 2.62, 1.98, 0.34, 0.14, 0, dark);
       addBoxRot(mb, 0, 0.34, -2.62, 1.98, 0.34, 0.14, 0, dark);
       addBoxRot(mb, 0.72, 0.64, 2.63, 0.46, 0.26, 0.12, 0, light); addBoxRot(mb, -0.72, 0.64, 2.63, 0.46, 0.26, 0.12, 0, light);
@@ -1558,8 +1558,8 @@
       for (var w2 = 0; w2 < 4; w2++) addBoxRot(mb, w2 % 2 ? 1.0 : -1.0, 0, w2 < 2 ? 1.6 : -2.2, 0.3, 0.7, 0.7, 0, dark);
     } else {
       addBoxRot(mb, 0, 0.32, 0, 1.85, 0.72, 4.3, 0, col);
-      addBoxRot(mb, 0, 1.02, -0.1, 1.7, 0.62, 2.3, 0, glass, { top: col });
-      addBoxRot(mb, 0, 1.64, -0.1, 1.5, 0.06, 2.0, 0, col);
+      addBoxRot(mb, 0, 1.02, -0.1, 1.44, 0.62, 2.2, 0, glass, { top: col });
+      addBoxRot(mb, 0, 1.64, -0.1, 1.30, 0.06, 1.95, 0, col);
       addBoxRot(mb, 0.62, 0.34, 2.12, 0.42, 0.2, 0.1, 0, light); addBoxRot(mb, -0.62, 0.34, 2.12, 0.42, 0.2, 0.1, 0, light);
       addBoxRot(mb, 0.62, 0.34, -2.12, 0.42, 0.2, 0.1, 0, red); addBoxRot(mb, -0.62, 0.34, -2.12, 0.42, 0.2, 0.1, 0, red);
       addBoxRot(mb, 0, 0.16, 2.18, 1.9, 0.18, 0.24, 0, [0.2, 0.2, 0.22]);
@@ -2187,6 +2187,20 @@
       mini.strokeStyle = 'rgba(0,0,0,0.55)'; mini.lineWidth = 1;
       mini.strokeRect(bx * sc, bz * sc, bw * sc, bh * sc);
     }
+    /* --- تحويل للـ player-up: نلف حول نقطة اللاعب --- */
+    var pvx = 0, pvy = 0;
+    if (S.car) { var pv0 = [(S.car.x + off) * sc, (S.car.z + off) * sc]; pvx = pv0[0]; pvy = pv0[1]; }
+    mini.save();
+    if (S.car) {
+      /* player-up: قلب محور z (عشان +z يبقى فوق) ثم لف بحيث اتجاه العربية فوق */
+      mini.translate(pvx, pvy); mini.scale(1, -1); mini.rotate(-S.car.yaw); mini.translate(-pvx, -pvy);
+    }
+    function rotP(q) {
+      if (!S.car) return q;
+      var dx = q[0] - pvx, dz = q[1] - pvy;
+      var ca = Math.cos(S.car.yaw), sa = -Math.sin(S.car.yaw);
+      return [pvx + dx * ca + dz * sa, pvy + dx * sa - dz * ca];
+    }
     /* شوارع: الرئيسية أعرض من الحواري */
     for (var s = 0; s <= city.nb; s++) {
       var main = (s % 2 === 0);
@@ -2197,6 +2211,7 @@
       mini.beginPath(); mini.moveTo(px, 0); mini.lineTo(px, h); mini.stroke();
       mini.beginPath(); mini.moveTo(0, pz); mini.lineTo(w, pz); mini.stroke();
     }
+    mini.restore();
     /* حواف الشوارع الرئيسية */
     mini.strokeStyle = 'rgba(255,214,110,0.16)'; mini.lineWidth = 1;
     function pt(x, z) { return [(x + off) * sc, (z + off) * sc]; }
@@ -2204,15 +2219,15 @@
       return [Math.max(11, Math.min(w - 11, p[0])), Math.max(11, Math.min(h - 11, p[1]))];
     }
     if (S.target) {
-      var p = clampP(pt(S.target.x, S.target.z));
+      var p = clampP(rotP(pt(S.target.x, S.target.z)));
       mini.fillStyle = S.target.kind === 'pickup' ? '#ffd166' : '#8ce99a';
       mini.beginPath(); mini.arc(p[0], p[1], 7, 0, 7); mini.fill();
       mini.strokeStyle = '#000'; mini.lineWidth = 2.5; mini.beginPath(); mini.arc(p[0], p[1], 9.5, 0, 7); mini.stroke();
       mini.strokeStyle = '#fff'; mini.lineWidth = 1.6; mini.beginPath(); mini.arc(p[0], p[1], 9.5, 0, 7); mini.stroke();
     }
     if (S.car) {
-      var c2 = clampP(pt(S.car.x, S.car.z));
-      mini.save(); mini.translate(c2[0], c2[1]); mini.rotate(-S.car.yaw);
+      var c2 = clampP(rotP(pt(S.car.x, S.car.z)));
+      mini.save(); mini.translate(c2[0], c2[1]); mini.rotate(0);
       mini.fillStyle = '#ffd166'; mini.beginPath(); mini.moveTo(0, -11); mini.lineTo(7, 8); mini.lineTo(0, 4.5); mini.lineTo(-7, 8); mini.closePath(); mini.fill();
       mini.strokeStyle = '#241700'; mini.lineWidth = 2; mini.stroke();
       mini.restore();
