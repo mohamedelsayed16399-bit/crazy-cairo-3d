@@ -312,6 +312,23 @@
   }
   var NB = 7, PITCH = 64, ROADW = 14, WALK = 5.0;
 
+
+  /* ألوان حوائط وسط البلد: أوكر، وردي مترب، أخضر باهت، كريمي، طوبي،
+     أسمنت رمادي، رملي، تركواز باهت. كل لون بثلاث درجات إضاءة —
+     اللون لوحده مش كفاية: صف كله بنفس الإضاءة بيقرا مادة واحدة. */
+  var WALLS = [
+    [1.00, 0.78, 0.52], [0.96, 0.72, 0.62], [0.72, 0.80, 0.66], [0.97, 0.92, 0.78],
+    [0.86, 0.50, 0.38], [0.70, 0.70, 0.68], [0.90, 0.80, 0.58], [0.62, 0.74, 0.72],
+    [0.82, 0.62, 0.44], [0.94, 0.86, 0.70], [0.66, 0.56, 0.46], [0.80, 0.74, 0.62]
+  ];
+  var WALL_V = [1.00, 0.84, 1.10];
+  /* التوزيع بالموقع مش بالعشوائية: الجيران لازم يختلفوا. اللون بيتحرك ٣
+     خطوات والدرجة خطوة كل مبنى، فمبنى جنب مبنى عمره ما يطلع نفس اللون. */
+  function tintFor(i) {
+    var c = WALLS[(i * 5 + Math.floor(i / 7)) % WALLS.length], v = WALL_V[i % WALL_V.length];
+    return [Math.min(1, c[0] * v), Math.min(1, c[1] * v), Math.min(1, c[2] * v)];
+  }
+  g.tintFor = tintFor;
   function generate(seed) {
     var R = rng(seed || 12345);
     var pick = function (a) { return a[Math.floor(R() * a.length)]; };
@@ -363,6 +380,7 @@
           col: pick(PAL), variant: ((Math.round(px0) + Math.round(pz0) * 2) % 6 + 6) % 6, shop: R() < 0.82,
           id: city.buildings.length
         };
+        bld.tint = tintFor(city.buildings.length);
         city.buildings.push(bld);
         city.colliders.push({ x0: px0, z0: pz0, x1: px1, z1: pz1, h: h });
       }
@@ -380,7 +398,7 @@
           else if (side === 1) b = { x0: a0, z0: SZ - d1, x1: a1, z1: SZ - d0 };
           else if (side === 2) b = { x0: d0, z0: a0, x1: d1, z1: a1 };
           else b = { x0: SZ - d1, z0: a0, x1: SZ - d0, z1: a1 };
-          b.h = h; b.col = col; b.variant = v; b.shop = R() < 0.35; b.id = city.buildings.length;
+          b.h = h; b.col = col; b.variant = v; b.shop = R() < 0.35; b.id = city.buildings.length; b.tint = tintFor(city.buildings.length);
           city.buildings.push(b);
           city.colliders.push({ x0: b.x0, z0: b.z0, x1: b.x1, z1: b.z1, h: h });
         }
@@ -1059,10 +1077,10 @@
     for (i = 0; i < city.buildings.length; i++) {
       var b = city.buildings[i];
       var bw = b.x1 - b.x0, bd = b.z1 - b.z0, bcx = (b.x0 + b.x1) / 2, bcz = (b.z0 + b.z1) / 2;
-      var TINTS = [[1.00, 0.46, 0.34], [1.00, 0.80, 0.28], [0.62, 0.72, 0.44], [0.56, 0.64, 0.76],
-        [0.96, 0.86, 0.62], [0.86, 0.56, 0.42], [0.72, 0.64, 0.56], [0.88, 0.74, 0.46],
-        [0.94, 0.62, 0.50], [0.70, 0.76, 0.60]];
-      var tint = TINTS[Math.floor(vrnd() * TINTS.length)].slice();
+      /* اللون جاي من المدينة (city.js) مش من العشوائية هنا: التوزيع بالموقع
+         بيضمن إن الجارين يختلفوا في اللون والدرجة، والعشوائية كانت بتسمح
+         بمبنى جنب مبنى بنفس اللون — والشارع كان بيقرا حيطة واحدة متكررة. */
+      var tint = (b.tint || [0.86, 0.78, 0.64]).slice();
       fac[b.variant].box(bcx, 0.18, bcz, bw, b.h, bd, tint, { tu: 3.4, tv: 3.4, top: [0.62, 0.6, 0.56] });
       /* كرانيش السطح */
       /* تفاصيل السطح بتختلف مع الواجهة: كرنيش / سور سطحي / حرف فاتح */
@@ -3773,13 +3791,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r80';
+  var BUILD = 'r81';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '6f6064';
+  var BUILT = '3e2fff';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
