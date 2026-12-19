@@ -846,9 +846,11 @@
     g2.addColorStop(0.470, '#ccd2d8');
     g2.addColorStop(0.487, '#ddd8cb');
     g2.addColorStop(0.500, '#e1d8c4');
-    g2.addColorStop(0.560, '#dcd2be');
-    g2.addColorStop(0.720, '#d4cab6');
-    g2.addColorStop(1.000, '#cbc0ab');
+    /* الطرف اللي بيتشال في آخر الشارع كان كريمي فاتح، فالشارع كان بيخلص في نور.
+       درجتين أغمق وأبرد عند الأفق: الشارع بيخلص في عمارة، والسما فوق لسه زرقا. */
+    g2.addColorStop(0.560, '#cfc9bb');
+    g2.addColorStop(0.720, '#b9b7ac');
+    g2.addColorStop(1.000, '#a7a69d');
     x.fillStyle = g2; x.fillRect(0, 0, S, S);
     /* سحاب: بقع ناعمة بتدرّج طويل. العين بتقرا المنطقة اللي قيمتها ثابتة
        كخرم في السما مش كسحابة، فمفيش هنا أي بقعة بلون واحد — كل بقعة بتتحرك
@@ -3425,7 +3427,7 @@
     cam.ly = 0.95;
     var proj = M.persp(cam.fov * Math.PI / 180, canvas.width / canvas.height, 0.5, 460);
     var view = M.lookAt(cam.x + cam.shakeX, cam.y + cam.shakeY, cam.z, cam.lx, cam.ly, cam.lz, 0, 1, 0);
-    R.setFog(0.86, 0.84, 0.79, Q.has('nofog') ? 0.00001 : 0.0019);
+    R.setFog(0.74, 0.75, 0.74, Q.has('nofog') ? 0.00001 : 0.0007);
     R.setCamera(proj, view, [cam.x + cam.shakeX, cam.y + cam.shakeY, cam.z]);
     R.begin();
     drawSky();
@@ -4061,7 +4063,7 @@
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '3bf1a7';
+  var BUILT = '2234f7';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
