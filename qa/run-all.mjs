@@ -88,6 +88,20 @@ if (ECON) {
   }
 }
 
+/* --- كل ميش واجهة مبني لازم يترسم (r71): كان بيترسم ٤ من ٦ --- */
+{
+  const variants = +(src.match(/variant:\s*Math\.floor\(R\(\)\s*\*\s*(\d+)\)/) || [])[1] || 0;
+  const facLine = (src.match(/var fac = \[([^\]]*)\]/) || [])[1] || '';
+  const facMB = (facLine.match(/new MB\(\)/g) || []).length;
+  const loops = src.match(/for \(var f = 0; f < [^;]+; f\+\+\)/g) || [];
+  const hardCoded = loops.filter((l) => /<\s*\d+\s*;/.test(l));
+  const overLength = loops.filter((l) => /cityMesh\.fac\.length/.test(l));
+  check('الواجهات: عدد الميشات المبنية = عدد الـvariants', variants >= 4 && facMB === variants,
+    `variants=${variants} meshes=${facMB}`);
+  check('الواجهات: كل ميش بيترسم (مفيش رقم ثابت)', loops.length >= 3 && hardCoded.length === 0 && overLength.length >= 3,
+    `حلقات=${loops.length} ثابتة=${hardCoded.length} fac.length=${overLength.length}`);
+}
+
 /* --- الحمايات اللي اتكسرت قبل كده ومكنتش تبان --- */
 {
   check('وقفة عند الخروج من التطبيق موجودة', /visibilitychange/.test(src) && /pagehide/.test(src));
