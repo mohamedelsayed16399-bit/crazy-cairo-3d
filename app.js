@@ -1506,7 +1506,7 @@
       s += segLen; k++;
     }
     /* استرجاع بعد خبطة */
-    if (car.lastImpact > 2 && car.lastImpact !== this._li) { this._li = car.lastImpact; this.recover = 1.1; this.slow = 2.6; }
+    if (car.lastImpact > 2 && car.lastImpact !== this._li) { this._li = car.lastImpact; this.recover = 0.6; this.slow = 1.6; }
     if (this.slow > 0) { this.slow -= dt; vAllowed = Math.min(vAllowed, 9); }
     if (this.recover > 0) {
       this.recover -= dt;
@@ -2903,9 +2903,9 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r28';
+  var BUILD = 'r33';
   window.BUILD = BUILD;
-  var BUILT = '06:22';
+  var BUILT = '07:33';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
