@@ -1668,6 +1668,136 @@
   g.ECON = E;
   if (typeof module !== 'undefined' && module.exports) module.exports = E;
 })(typeof window !== 'undefined' ? window : globalThis);
+/* موسيقى مولّدة بكود — مفيش ملف صوت، مفيش تحميل، مفيش حقوق.
+   إيقاع واحد بيمشي ويتغيّر: ٤ جمل، كل جملة بتزيد أو بتنقص طبقة،
+   عشان ما يبقى لحن ٨ ثواني بيكرر نفسه لحد ما يزهق.
+   الواجهة: MUSIC.build(ctx, dest) → {start, stop, level, duck}. */
+(function (g) {
+  'use strict';
+
+  var BPM = 96, BEAT = 60 / BPM, BAR = BEAT * 4;
+  /* مقام حجاز على D: D Eb F# G A Bb C — كوكتيل القاهرة مش سلم ماجور */
+  var HIJAZ = [293.66, 311.13, 369.99, 392.00, 440.00, 466.16, 523.25, 587.33];
+  var ROOT = 73.42; /* D2 للباص */
+
+  function Music(ctx, dest) {
+    this.ctx = ctx;
+    this.out = ctx.createGain();
+    this.out.gain.value = 0;           /* بيتفتح لما الموسيقى تبدأ */
+    this.out.connect(dest);
+    this.level = 0.085;                /* تحت المؤثرات بفاصل مقاس */
+    this.playing = false;
+    this.step = 0;
+    this.next = 0;
+    this.timer = null;
+    this.bars = 0;
+    this.noise = null;
+    this._mkNoise();
+  }
+  Music.prototype._mkNoise = function () {
+    var ctx = this.ctx, n = Math.floor(ctx.sampleRate * 0.4);
+    var b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    this.noise = b;
+  };
+  Music.prototype._env = function (t, dur, peak) {
+    var g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.connect(this.out);
+    return g;
+  };
+  Music.prototype.kick = function (t) {
+    var ctx = this.ctx, o = ctx.createOscillator(), g = this._env(t, 0.22, 0.9);
+    o.type = 'sine';
+    o.frequency.setValueAtTime(120, t);
+    o.frequency.exponentialRampToValueAtTime(44, t + 0.18);
+    o.connect(g); o.start(t); o.stop(t + 0.24);
+  };
+  Music.prototype.shaker = function (t, gain) {
+    var ctx = this.ctx, s = ctx.createBufferSource(), f = ctx.createBiquadFilter();
+    s.buffer = this.noise;
+    f.type = 'highpass'; f.frequency.value = 5200;
+    var g = this._env(t, 0.06, gain || 0.16);
+    s.connect(f); f.connect(g); s.start(t); s.stop(t + 0.08);
+  };
+  Music.prototype.bass = function (t, freq, dur) {
+    var ctx = this.ctx, o = ctx.createOscillator(), g = this._env(t, dur, 0.5);
+    o.type = 'sawtooth';
+    var f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 380;
+    o.frequency.value = freq;
+    o.connect(f); f.connect(g); o.start(t); o.stop(t + dur + 0.02);
+  };
+  Music.prototype.pluck = function (t, freq, dur, gain) {
+    var ctx = this.ctx, o = ctx.createOscillator(), g = this._env(t, dur, gain || 0.13);
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(freq, t);
+    o.connect(g); o.start(t); o.stop(t + dur + 0.02);
+  };
+  /* الجملة بتتغيّر كل بارين: الطبقات بتزيد وتنقص، واللحن بيتنقّل */
+  Music.prototype.scheduleBar = function (t, bar) {
+    var i, phrase = bar % 4;
+    this.kick(t);
+    if (phrase !== 2) this.kick(t + BEAT * 2.5);
+    for (i = 0; i < 8; i++) this.shaker(t + i * BEAT * 0.5, i % 2 ? 0.09 : 0.16);
+    var bassLine = [[0, 0], [1.5, 0], [2, 3], [3.5, 5]];
+    for (i = 0; i < bassLine.length; i++) this.bass(t + bassLine[i][0] * BEAT, ROOT * Math.pow(2, bassLine[i][1] / 12), BEAT * 0.9);
+    if (phrase === 1 || phrase === 3) {
+      var mel = phrase === 1 ? [0, 2, 3, 4] : [4, 3, 2, 0];
+      for (i = 0; i < mel.length; i++) this.pluck(t + (i * 2 + 1) * BEAT * 0.5, HIJAZ[mel[i]], BEAT * 0.55, 0.12);
+    }
+    if (phrase === 2) {
+      for (i = 0; i < 4; i++) this.pluck(t + (i * 2) * BEAT * 0.5, HIJAZ[7 - i], BEAT * 0.4, 0.1);
+    }
+  };
+  Music.prototype._tick = function () {
+    if (!this.playing) return;
+    var ctx = this.ctx, ahead = 0.25;
+    while (this.next < ctx.currentTime + ahead) {
+      this.scheduleBar(this.next, this.bars);
+      this.next += BAR;
+      this.bars++;
+    }
+  };
+  Music.prototype.start = function () {
+    if (this.playing) return;
+    var ctx = this.ctx;
+    this.playing = true;
+    this.bars = 0;
+    this.next = ctx.currentTime + 0.08;
+    this.out.gain.cancelScheduledValues(ctx.currentTime);
+    this.out.gain.setValueAtTime(0.0001, ctx.currentTime);
+    this.out.gain.exponentialRampToValueAtTime(this.level, ctx.currentTime + 0.9);
+    var self = this;
+    this.timer = setInterval(function () { self._tick(); }, 60);
+    this._tick();
+  };
+  Music.prototype.stop = function () {
+    if (!this.playing) return;
+    this.playing = false;
+    if (this.timer) { clearInterval(this.timer); this.timer = null; }
+    var ctx = this.ctx;
+    this.out.gain.cancelScheduledValues(ctx.currentTime);
+    this.out.gain.setValueAtTime(this.out.gain.value, ctx.currentTime);
+    this.out.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.25);
+  };
+  /* ducking: المؤثر بيتقدّم، الموسيقى تتنحّى لجزء من الثانية */
+  Music.prototype.duck = function (amount, ms) {
+    if (!this.playing) return;
+    var ctx = this.ctx, now = ctx.currentTime, lv = this.level * (amount || 0.45);
+    this.out.gain.cancelScheduledValues(now);
+    this.out.gain.setValueAtTime(Math.max(0.0001, this.out.gain.value), now);
+    this.out.gain.linearRampToValueAtTime(Math.max(0.0001, lv), now + 0.04);
+    this.out.gain.setTargetAtTime(this.level, now + 0.04, (ms || 260) / 3000);
+  };
+
+  g.MUSIC = {
+    build: function (ctx, dest) { return new Music(ctx, dest); },
+    BPM: BPM, BEAT: BEAT
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = g.MUSIC;
+})(typeof window !== 'undefined' ? window : globalThis);
 /* كريزي كايرو — اللعبة نفسها */
 (function (g) {
   'use strict';
@@ -1688,6 +1818,9 @@
     return;
   }
   var CE = g.CE, City = g.City, Car = g.Car, AP = g.Autopilot, Art = g.CEArt;
+  /* الموسيقى موديول منفصل. لو مشي، اللعبة بتشتغل بس الختم بيقول كده —
+     عشان «مفيش موسيقى» تبان في الشاشة مش تفضل مخبّية. */
+  var MUSIC = g.MUSIC || null;
   var vrnd = g.vrnd || Math.random;
   var canvas = document.getElementById('gl');
   var R = new CE.Renderer(canvas);
@@ -2036,6 +2169,7 @@
     var ctx = new AC();
     AU.ctx = ctx;
     AU.master = ctx.createGain(); AU.master.gain.value = 0.5; AU.master.connect(ctx.destination);
+    if (MUSIC) { try { AU.music = MUSIC.build(ctx, AU.master); } catch (e) { AU.music = null; noteErr(e); } }
     /* موتور */
     AU.o1 = ctx.createOscillator(); AU.o1.type = 'sawtooth';
     AU.o2 = ctx.createOscillator(); AU.o2.type = 'square';
@@ -2054,8 +2188,10 @@
     ns.connect(AU.skidF); AU.skidF.connect(AU.skidG); AU.skidG.connect(AU.master); ns.start();
     AU.ready = true;
   }
+  function duckMusic() { if (AU.music) { try { AU.music.duck(0.45, 300); } catch (e) { noteErr(e); } } }
   function beep(freq, dur, type, vol) {
     if (!AU.ready || !AU.on) return;
+    duckMusic();
     try { beep2(freq, dur, type, vol); } catch (e) { AU.on = false; noteErr(e); }
   }
   function beep2(freq, dur, type, vol) {
@@ -2068,6 +2204,7 @@
   function horn() { beep(420, 0.28, 'square', 0.2); setTimeout(function () { beep(330, 0.3, 'square', 0.18); }, 60); }
   function crash(vol) {
     if (!AU.ready || !AU.on) return;
+    duckMusic();
     try { crash2(vol); } catch (e) { AU.on = false; noteErr(e); }
   }
   function crash2(vol) {
@@ -2841,11 +2978,12 @@
     newTrip(true);
     audioInit();
     try { if (AU.ctx && AU.ctx.state === 'suspended') AU.ctx.resume(); } catch (e) { noteErr(e); }
+    if (AU.music) { try { AU.music.start(); } catch (e) { noteErr(e); } }
     updateHud();
   }
   function togglePause() {
-    if (S.mode === 'play') { S.mode = 'pause'; renderUpgrades(); el.pause.classList.remove('hidden'); }
-    else if (S.mode === 'pause') { S.mode = 'play'; el.pause.classList.add('hidden'); }
+    if (S.mode === 'play') { S.mode = 'pause'; renderUpgrades(); el.pause.classList.remove('hidden'); musicStop(); }
+    else if (S.mode === 'pause') { S.mode = 'play'; el.pause.classList.add('hidden'); musicStart(); }
   }
   /* صفر مش رقم، ده حالة: اللاعب لسه ما ساقش */
   function bestLine(v) {
@@ -2853,6 +2991,7 @@
   }
   function gameOver() {
     S.mode = 'over';
+    musicStop();
     el.hud.classList.add('hidden');
     el.over.classList.remove('hidden');
     el.bestO.innerHTML = bestLine(S.best);
@@ -2870,8 +3009,10 @@
   /* الخروج من اللعبة (مكالمة، واتساب، تبديل تاب، شاشة مقفولة) لازم يوقفها.
      الرجوع مش بيكمّل لوحده: اللاعب بيلاقي شاشة وقفة يدوس «كمّل» —
      الرجوع التلقائي بيسيب العربية ماشية في نص الطريق وهو لسه بيقرا الإشعار. */
+  function musicStop() { if (AU.music) { try { AU.music.stop(); } catch (e) { noteErr(e); } } }
+  function musicStart() { if (AU.music && AU.on) { try { AU.music.start(); } catch (e) { noteErr(e); } } }
   function pauseByHide() {
-    if (S.mode === 'play') { S.mode = 'pause'; renderUpgrades(); el.pause.classList.remove('hidden'); }
+    if (S.mode === 'play') { S.mode = 'pause'; renderUpgrades(); el.pause.classList.remove('hidden'); musicStop(); }
   }
   document.addEventListener('visibilitychange', function () { if (document.hidden) pauseByHide(); });
   window.addEventListener('blur', pauseByHide);
@@ -2880,6 +3021,7 @@
     AU.on = !AU.on;
     document.getElementById('btn-sound').classList.toggle('mute', !AU.on);
     if (AU.ready) AU.master.gain.value = AU.on ? 0.5 : 0;
+    if (AU.on) musicStart(); else musicStop();
   };
   el.bestS.innerHTML = bestLine(S.best);
 
@@ -3106,13 +3248,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r60';
+  var BUILD = 'r61';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = 'b126be';
+  var BUILT = '18256a';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
@@ -3228,6 +3370,68 @@
         nbuild: city.buildings.length, mode: S.mode
       });
     } };
+  /* قياس الصوت بالأرقام: نفس كود الموسيقى ونفس مكاسب المؤثرات، بيتعمل رندر
+     في OfflineAudioContext (مفيش سماعات ومفيش تخمين) ونطلع RMS وpeak بالديسيبل. */
+  g.__CC.audioStats = function () {
+    var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!OAC) return Promise.resolve({ error: 'no OfflineAudioContext' });
+    if (!MUSIC) return Promise.resolve({ error: 'no MUSIC module' });
+    var SR = 44100, DUR = 8;
+    function db(x) { return x > 0 ? +(20 * Math.log10(x)).toFixed(1) : -99; }
+    function stats(buf, from, to) {
+      var d = buf.getChannelData(0), a = Math.floor((from || 0) * SR), b = Math.min(d.length, Math.floor((to || buf.duration) * SR));
+      var sum = 0, peak = 0;
+      for (var i = a; i < b; i++) { var v = d[i]; sum += v * v; if (Math.abs(v) > peak) peak = Math.abs(v); }
+      var rms = Math.sqrt(sum / Math.max(1, b - a));
+      return { rms: db(rms), peak: db(peak), peakLin: +peak.toFixed(3) };
+    }
+    function renderMusic(withSfx) {
+      var ctx = new OAC(1, SR * DUR, SR);
+      var master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination);
+      var m = MUSIC.build(ctx, master);
+      m.out.gain.value = m.level;
+      for (var t = 0.1, bar = 0; t < DUR; t += MUSIC.BEAT * 4, bar++) m.scheduleBar(t, bar);
+      if (withSfx) {
+        /* نفس مكاسب الكاش: ٣ نغمات ٠٫١٦ زي cash() */
+        [880, 1180, 1480].forEach(function (f, i) {
+          var o = ctx.createOscillator(), g2 = ctx.createGain();
+          g2.gain.setValueAtTime(0.16, 2 + i * 0.09);
+          g2.gain.exponentialRampToValueAtTime(0.001, 2 + i * 0.09 + 0.16);
+          o.type = 'triangle'; o.frequency.value = f;
+          o.connect(g2); g2.connect(master); o.start(2 + i * 0.09); o.stop(2 + i * 0.09 + 0.17);
+        });
+        /* والـducking اللي بيحصل وقت المؤثر */
+        m.out.gain.setValueAtTime(m.level, 2.0);
+        m.out.gain.linearRampToValueAtTime(m.level * 0.45, 2.04);
+        m.out.gain.setTargetAtTime(m.level, 2.04, 0.1);
+      }
+      return ctx.startRendering();
+    }
+    function renderSfxOnly() {
+      var ctx = new OAC(1, SR * 2, SR);
+      var master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination);
+      [880, 1180, 1480].forEach(function (f, i) {
+        var o = ctx.createOscillator(), g2 = ctx.createGain();
+        g2.gain.setValueAtTime(0.16, 0.1 + i * 0.09);
+        g2.gain.exponentialRampToValueAtTime(0.001, 0.1 + i * 0.09 + 0.16);
+        o.type = 'triangle'; o.frequency.value = f;
+        o.connect(g2); g2.connect(master); o.start(0.1 + i * 0.09); o.stop(0.1 + i * 0.09 + 0.17);
+      });
+      return ctx.startRendering();
+    }
+    return Promise.all([renderMusic(false), renderMusic(true), renderSfxOnly()]).then(function (r) {
+      var musicOnly = stats(r[0], 1, 8), both = stats(r[1], 0, 8),
+          sfx = stats(r[2], 0.05, 0.6), musicDuring = stats(r[1], 2.0, 2.45);
+      return {
+        musicRms: musicOnly.rms, musicPeak: musicOnly.peak,
+        sfxRms: sfx.rms, sfxPeak: sfx.peak,
+        musicDuringSfxRms: musicDuring.rms,
+        diffDb: +(sfx.rms - musicDuring.rms).toFixed(1),
+        diffNoDuckDb: +(sfx.rms - musicOnly.rms).toFixed(1),
+        sumPeak: both.peak, sumPeakLin: both.peakLin, clipped: both.peakLin >= 0.999
+      };
+    });
+  };
   if (Q.has('dbg')) setTimeout(function () { document.title = g.__CC.debug(); }, 1200);
   g.__CC.warp = function (n, keys2) {
     for (var i = 0; i < n; i++) { if (S.mode === 'play') { if (keys2) { input.throttle = keys2.t || 0; input.brake = keys2.b || 0; input.steer = keys2.s || 0; } stepGame(1 / 60); } }
