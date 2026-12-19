@@ -2583,15 +2583,21 @@
       /* مسافة الهدف على الخريطة — «بعيد شوية على اليمين» مش ملاحة */
       if (S.car) {
         var dmet = Math.round(Math.hypot(S.target.x - S.car.x, S.target.z - S.car.z));
-        var txt = num(dmet) + ' م';
-        /* خط مسمّى بالكامل: system-ui في canvas ساعات بتبطّل الـ shorthand كله،
-           وcanvas بيسيب الخط القديم من غير ما يقول — الخط بيتغير من غير ما تعرف */
+        /* الكانفس بيرسم حرف التنسيق LRM كعلامة مرئية، عكس الـDOM اللي بيشيله.
+           فممنوع num() هنا: بنرسم الرقم والوحدة رنّين منفصلين بموضع محسوب.
+           وخط مسمّى بالكامل: system-ui في canvas ساعات بتبطّل الـ shorthand كله. */
+        var sNum = String(dmet), sUnit = 'م';
         mini.font = 'bold 19px "Noto Sans Arabic",Tahoma,Arial,sans-serif';
-        mini.textAlign = 'center'; mini.textBaseline = 'middle';
+        mini.textBaseline = 'middle'; mini.textAlign = 'left';
+        var wNum = mini.measureText(sNum).width, wGap = mini.measureText(' ').width, wUnit = mini.measureText(sUnit).width;
         var tx2 = Math.max(36, Math.min(w - 36, p[0]));
         var ty2 = p[1] > 36 ? p[1] - 22 : Math.min(h - 18, p[1] + 22);
-        mini.lineWidth = 5; mini.strokeStyle = 'rgba(0,0,0,0.9)'; mini.strokeText(txt, tx2, ty2);
-        mini.fillStyle = '#fff3cf'; mini.fillText(txt, tx2, ty2);
+        var x0 = tx2 - (wNum + wGap + wUnit) / 2;
+        mini.lineWidth = 5; mini.strokeStyle = 'rgba(0,0,0,0.9)';
+        mini.strokeText(sNum, x0, ty2); mini.strokeText(sUnit, x0 + wNum + wGap, ty2);
+        mini.fillStyle = '#fff3cf';
+        mini.fillText(sNum, x0, ty2); mini.fillText(sUnit, x0 + wNum + wGap, ty2);
+        mini.textAlign = 'center';
       }
     }
     if (S.car) {
@@ -2985,13 +2991,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r46';
+  var BUILD = 'r47';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '13:30';
+  var BUILT = '13:35';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
