@@ -2680,6 +2680,33 @@
     mb.quad([-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], 0, 0, 1, [0, 0, 1, 0, 1, 1, 0, 1], [1, 1, 1]);
     return CE.meshOf(R.gl, mb);
   })();
+  /* ظل حقيقي بالهندسة: نفس الميش بيتسحب تاني بمصفوفة بتفرده على الأرض في
+     اتجاه الشمس (p' = p − L·(p.y/L.y)). تكلفته سحب زيادة للميش الموجود،
+     من غير FBO ومن غير shadow map — وبيتحرك مع الشمس صح. */
+  var FLAT = (function () {
+    var L = [0.42, 0.86, 0.29], k = 1 / L[1];
+    return new Float32Array([
+      1, 0, 0, 0,
+      -L[0] * k, 0, -L[2] * k, 0,
+      0, 0, 1, 0,
+      0, 0.02, 0, 1
+    ]);
+  })();
+  function drawSunShadows() {
+    var sh = { unlit: true, tint: [0.30, 0.28, 0.26], blend: true, alpha: 0.40, nofog: false };
+    function sd(mesh, model) { R.draw(mesh, M.mul(FLAT, model), sh); }
+    var I = M.model(0, 0, 0, 0, 0, 0, 1, 1, 1);
+    /* الأرض نفسها مش بترمي ظل على نفسها: الطريق والرصيف مش داخلين */
+    for (var f = 0; f < 4; f++) sd(cityMesh.fac[f], I);
+    sd(cityMesh.shop, I); sd(cityMesh.sign, I); sd(cityMesh.big, I);
+    sd(staticMesh, I);
+    for (var i = 0; i < traffic.cars.length; i++) {
+      var t = traffic.cars[i];
+      if (Math.hypot(t.x - cam.x, t.z - cam.z) > 70) continue;
+      sd(meshOfKind(t), M.model(t.x, 0, t.z, t.yaw, 0, 0, 1, 1, 1));
+    }
+    if (S.car) sd(meshes.taxi, M.model(S.car.x, 0, S.car.z, S.car.yaw, 0, 0, 1, 1, 1));
+  }
   function drawSun() {
     var fw = [cam.lx - cam.x, cam.ly - cam.y, cam.lz - cam.z];
     var fl = Math.hypot(fw[0], fw[1], fw[2]) || 1;
@@ -2767,6 +2794,7 @@
         { tint: [ng.c[0] * 1.9, ng.c[1] * 1.9, ng.c[2] * 1.9], emissive: 0.45 });
     }
     R.draw(staticMesh, I, { tex: tex.spr, cut: 0.45 });
+    if (!Q.has('noshadow')) { try { drawSunShadows(); } catch (e) { noteErr(e); } }
     drawPeople();
     drawPass();
 
@@ -3341,13 +3369,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r66';
+  var BUILD = 'r67';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '3b3985';
+  var BUILT = 'c53f74';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
