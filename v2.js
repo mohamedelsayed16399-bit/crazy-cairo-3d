@@ -2122,7 +2122,7 @@
     /* أول مشوار في الجلسة قصير مقصود: اللاعب لازم ياخد أول أجرة وهو لسه
        في أول نص دقيقة، مش بعد دقيقة كاملة سواقة من غير أي مكافأة.
        المشاوير اللي بعده زي ما هي. */
-    var pick = first ? nearStop(from, 60, 140, 95) : farStop(from, 90, 420);
+    var pick = first ? nearStop(from, 45, 100, 70) : farStop(from, 90, 420);
     S.target = { x: pick.stop.x, z: pick.stop.z, kind: 'pickup', len: pick.len };
     S.phase = 'pickup';
     S.pass = makePassenger(pick.stop);
@@ -2146,7 +2146,7 @@
     if (S.pass) S.pass.st = 'in';
     /* نفس الفكرة: أول هدف في الجلسة أقرب، عشان أول رحلة تخلص بسرعة */
     var firstRide = S.trips === 0;
-    var pick = firstRide ? nearStop({ x: S.car.x, z: S.car.z }, 120, 210, 160)
+    var pick = firstRide ? nearStop({ x: S.car.x, z: S.car.z }, 80, 150, 110)
                          : farStop({ x: S.car.x, z: S.car.z }, 190, 620);
     S.target = { x: pick.stop.x, z: pick.stop.z, kind: 'dropoff', len: pick.len };
     S.phase = 'dropoff';
@@ -2163,7 +2163,11 @@
   function completeTrip() {
     S.pass = null;
     var bonus = Math.round(S.timeLeft * 2.2);
-    var pay = Math.round(25 + S.target.len * 0.32 + bonus);
+    /* أول مشوار في الوردية بيدفع زيادة لمرة واحدة: اللاعب لازم يقدر يشتري
+       أول ترقية في أول نص دقيقة، وإلا أول دقيقة كلها مفيش فيها سبب يكمل.
+       الزيادة على الأجرة نفسها، مش على الصافي — عشان التصليح يفضل ظاهر. */
+    var firstBonus = S.trips === 0 ? 70 : 0;
+    var pay = Math.round(25 + S.target.len * 0.32 + bonus + firstBonus);
     /* التصليح: الخبطة بتاكل من الأجرة بالرقم مش بالحياة.
        الضرر اللي في المشوار بيتصلّح وبيتخصم من الفلوس، والعربية بترجع كاملة. */
     var dmgTaken = Math.max(0, 100 - (S.car ? S.car.hp : 100));
@@ -2173,9 +2177,12 @@
     if (S.car) S.car.hp = 100;
     if (S.money > S.best) { S.best = S.money; try { localStorage.setItem('cc_best', String(S.best)); } catch (e) { } }
     var took = Math.round(S.timeLimit - S.timeLeft);
-    tripCard(num('+' + net) + ' ج', 'مشوار ناجح · ' + num(took) + ' ثانية',
+    /* الأجرة بتظهر كاملة، والتصليح سطر لوحده. «صافي ٠» بيمسح الاتنين،
+       فاللاعب بيسوق مشوار كامل ويشوف صفر من غير ما يعرف إنه كسب وخسر. */
+    tripCard(num('+' + pay) + ' ج', 'مشوار ناجح · ' + num(took) + ' ثانية',
       'مكافأة وقت ' + num('+' + bonus) + ' · ' + num(Math.round(S.target.len)) + ' متر' +
-      (repair > 0 ? ' · تصليح ' + num('-' + repair) : ''), false);
+      (firstBonus ? ' · أول مشوار ' + num('+' + firstBonus) : '') +
+      (repair > 0 ? '<div class="sub3">−' + num(repair) + ' ج تصليح</div>' : ''), false);
     trafficActive(60 + S.trips * 2);
     newTrip();
     cash();
@@ -3002,13 +3009,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r56';
+  var BUILD = 'r57';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '14:41';
+  var BUILT = '15:19';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
@@ -3105,7 +3112,7 @@
         } catch (e) { noteErr(e); }
       }, 300);
     }, 60);
-    if (Q.has('card')) setTimeout(function () { tripCard(num('+45') + ' ج', 'مشوار ناجح · ' + num(38) + ' ثانية', 'مكافأة وقت ' + num('+12') + ' · ' + num(240) + ' متر', false); }, 900);
+    if (Q.has('card')) setTimeout(function () { tripCard(num('+148') + ' ج', 'مشوار ناجح · ' + num(14) + ' ثانية', 'مكافأة وقت ' + num('+21') + ' · ' + num(240) + ' متر · أول مشوار ' + num('+70') + '<div class="sub3">−' + num(32) + ' ج تصليح</div>', false); }, 900);
     requestAnimationFrame(frame); }
   if (SIM) requestAnimationFrame(frame);
   g.__CC = { S: S, city: city, world: world, traffic: traffic, start: startGame, cam: cam, meshes: meshes, cityMesh: cityMesh,
