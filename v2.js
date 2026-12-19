@@ -3277,13 +3277,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r64';
+  var BUILD = 'r65';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = 'a934cc';
+  var BUILT = '957592';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
@@ -3401,6 +3401,30 @@
     } };
   /* قياس الصوت بالأرقام: نفس كود الموسيقى ونفس مكاسب المؤثرات، بيتعمل رندر
      في OfflineAudioContext (مفيش سماعات ومفيش تخمين) ونطلع RMS وpeak بالديسيبل. */
+  /* هارنس قياس الإطار: مدة كل إطار من rAF نفسه، عيّنات متعددة، ووسيط
+     وp95 مش متوسط (إطار واحد وحش بيحرّف المتوسط).
+     الاستخدام: await __CC.bench(4) → {frames, fps, medMs, p95Ms}. */
+  g.__CC.bench = function (seconds) {
+    var secs = seconds || 4;
+    return new Promise(function (res) {
+      var ts = [], t0 = performance.now();
+      function tick(t) {
+        ts.push(t);
+        if (t - t0 < secs * 1000) requestAnimationFrame(tick);
+        else {
+          var d = [];
+          for (var i = 1; i < ts.length; i++) d.push(ts[i] - ts[i - 1]);
+          d.sort(function (a, b) { return a - b; });
+          var med = d[Math.floor(d.length / 2)] || 0;
+          var p95 = d[Math.floor(d.length * 0.95)] || 0;
+          res({ frames: d.length, fps: +(1000 / (med || 1)).toFixed(1),
+                medMs: +med.toFixed(2), p95Ms: +p95.toFixed(2),
+                w: canvas.width, h: canvas.height, dpr: window.devicePixelRatio });
+        }
+      }
+      requestAnimationFrame(tick);
+    });
+  };
   g.__CC.audioStats = function () {
     var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if (!OAC) return Promise.resolve({ error: 'no OfflineAudioContext' });
