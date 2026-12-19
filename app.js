@@ -2749,7 +2749,7 @@
   document.getElementById('btn-pause').onclick = togglePause;
   document.getElementById('btn-sound').onclick = function () {
     AU.on = !AU.on;
-    document.getElementById('btn-sound').textContent = AU.on ? '🔊' : '🔇';
+    document.getElementById('btn-sound').classList.toggle('mute', !AU.on);
     if (AU.ready) AU.master.gain.value = AU.on ? 0.5 : 0;
   };
   el.bestS.innerHTML = bestLine(S.best);
@@ -2977,13 +2977,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r43';
+  var BUILD = 'r44';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '12:05';
+  var BUILT = '13:24';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
