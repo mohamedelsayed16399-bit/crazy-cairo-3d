@@ -2316,8 +2316,8 @@
       var W2 = window.innerWidth, H2 = window.innerHeight;
       var cx = W2 / 2, cy = H2 * 0.62;
       /* العربية على الشاشة واخدة مستطيل في النص تحت — السهم ممنوع يدخله */
-      var rx1 = cx - 104 - 30, rx2 = cx + 104 + 30, ry1 = H2 * 0.52 - 30, ry2 = H2 * 0.80 + 30;
-      var xlo = 48, xhi = W2 - 48, ylo = 118, yhi = H2 - 214;
+      var rx1 = cx - 92, rx2 = cx + 92, ry1 = H2 * 0.56, ry2 = H2 * 0.84;
+      var xlo = 48, xhi = W2 - 48, ylo = 118, yhi = H2 - 200;
       var devs = [0, 20, -20, 40, -40, 60, -60, 80, -80, 100, -100];
       var ax2 = cx, ay2 = cy - 200, found = false;
       for (var di = 0; di < devs.length && !found; di++) {
@@ -2330,7 +2330,20 @@
         if (px > rx1 && px < rx2 && py > ry1 && py < ry2) continue;
         ax2 = px; ay2 = py; found = true;
       }
-      if (!found) { ax2 = Math.max(xlo, Math.min(xhi, cx + Math.sin(rel) * 150)); ay2 = Math.max(ylo, Math.min(yhi, cy - Math.cos(rel) * 150)); }
+      if (!found) {
+        /* مفيش مكان على الحرف: اقعد على أقصى حد في اتجاه الهدف، ولو ده واقع على العربية
+           زحزحه لبرّه المستطيل على الجنب الأقرب — عمره ما يرجع على سقف العربية */
+        var ux2 = Math.sin(rel), uy2 = -Math.cos(rel), t2 = 1e9;
+        if (ux2 > 0.001) t2 = Math.min(t2, (xhi - cx) / ux2); else if (ux2 < -0.001) t2 = Math.min(t2, (xlo - cx) / ux2);
+        if (uy2 > 0.001) t2 = Math.min(t2, (yhi - cy) / uy2); else if (uy2 < -0.001) t2 = Math.min(t2, (ylo - cy) / uy2);
+        if (!(t2 > 0 && t2 < 1e8)) t2 = 140;
+        var fx = cx + ux2 * t2, fy = cy + uy2 * t2;
+        if (fx > rx1 && fx < rx2 && fy > ry1 && fy < ry2) {
+          fx = (Math.abs(fx - rx1) < Math.abs(rx2 - fx)) ? rx1 - 26 : rx2 + 26;
+          fx = Math.max(xlo, Math.min(xhi, fx));
+        }
+        ax2 = fx; ay2 = fy;
+      }
       el.arrow.style.left = ax2 + 'px';
       el.arrow.style.top = ay2 + 'px';
       el.arrow.style.transform = 'rotate(' + (rel * 180 / Math.PI) + 'deg)';
@@ -2612,7 +2625,7 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r14';
+  var BUILD = 'r15';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
@@ -2741,8 +2754,11 @@
   /* اختبار: هدف ورا العربية عشان يتشاف السهم على الحرف */
   if (Q.has('arrowtest')) setTimeout(function () {
     if (!S.car) return;
-    var back = parseFloat(Q.get('arrowtest')) || 40;
-    S.target = { x: S.car.x - Math.sin(S.car.yaw) * back, z: S.car.z - Math.cos(S.car.yaw) * back, kind: 'dropoff', len: back };
+    var pr0 = (Q.get('arrowtest') || '').split(',');
+    var back = parseFloat(pr0[0]) || 40;
+    var off2 = (parseFloat(pr0[1]) || 0) * Math.PI / 180;
+    var br = S.car.yaw + Math.PI + off2;
+    S.target = { x: S.car.x + Math.sin(br) * back, z: S.car.z + Math.cos(br) * back, kind: 'dropoff', len: back };
     S.phase = 'dropoff'; S.timeLeft = 99;
     updateHud();
   }, 260);

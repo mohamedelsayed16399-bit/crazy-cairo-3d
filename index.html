@@ -44,7 +44,7 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 #objective{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
   font-size:13px;font-weight:700;color:#ffe9b8;background:rgba(14,11,8,.6);padding:6px 12px;border-radius:999px;
   white-space:nowrap;max-width:78vw;overflow:hidden;text-overflow:ellipsis}
-#arrow{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;z-index:21;padding:0;box-sizing:border-box;
+#arrow{position:absolute;width:42px;height:42px;margin:-23px 0 0 -23px;z-index:21;padding:0;box-sizing:border-box;
   transition:opacity .2s;filter:drop-shadow(0 3px 7px rgba(0,0,0,.85))}
 .controls{position:absolute;inset:0;z-index:25}
 .pad{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:7px;pointer-events:auto;direction:ltr}
@@ -97,7 +97,7 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 <body>
 <canvas id="gl"></canvas>
 <div id="menubg"></div>
-<div id="build">r14</div>
+<div id="build">r15</div>
 
 <div id="tripcard"></div>
 <div id="hud" class="hidden">
@@ -119,7 +119,7 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
   </div>
   <canvas id="minimap" width="208" height="208"></canvas>
   <div id="speedo"><b id="kmh">0</b><span>كم/س</span></div>
-  <svg id="arrow" viewBox="0 0 100 100"><path d="M50 3 L93 62 L64 62 L64 97 L36 97 L36 62 L7 62 Z" fill="#ffd54a" stroke="#2b1a00" stroke-width="7" stroke-linejoin="round"/></svg>
+  <svg id="arrow" viewBox="0 0 100 100"><path d="M50 3 L93 62 L64 62 L64 97 L36 97 L36 62 L7 62 Z" fill="#eef5ff" stroke="#151119" stroke-width="8" stroke-linejoin="round"/></svg>
   <div class="controls">
     <div class="pad left">
       <div class="key" id="k-left">◀</div>
