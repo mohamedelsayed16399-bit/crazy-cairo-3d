@@ -514,6 +514,24 @@
 (function (g) {
   'use strict';
   var CE = g.CE, vrnd = g.vrnd;
+  /* تكستشرات حقيقية CC0 (AmbientCG) بتتحمّل بعد ما اللعبة تبدأ، وبتتبدّل في
+     مكانها من غير ما توقف أول فريم. ?lite=1 بيسيب التكستشر المرسوم بالإيد. */
+  var IMG = {};
+  function setImg(k, im) { IMG[k] = im; }
+  function drawBase(x, S, key, tint) {
+    var im = IMG[key];
+    if (!im) return false;
+    x.drawImage(im, 0, 0, S, S);
+    if (tint) {
+      x.globalCompositeOperation = 'multiply';
+      x.fillStyle = tint;
+      x.globalAlpha = 0.55;
+      x.fillRect(0, 0, S, S);
+      x.globalAlpha = 1;
+      x.globalCompositeOperation = 'source-over';
+    }
+    return true;
+  }
 
   function cv(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
   function noise(ctx, w, h, amt) {
@@ -534,6 +552,8 @@
     var BASE = ['#c8694a', '#d8b877', '#7fa593', '#c98a82', '#8e97a4', '#d9c49a'];
     var base = BASE[variant % 6];
     x.fillStyle = base; x.fillRect(0, 0, S, S);
+    /* لو فيه بلاستر حقيقي: بيتحط كأساس وبيتلوّن بلون الواجهة، والمحارة والشبابيك بتترسم فوقه */
+    if (!drawBase(x, S, 'plaster', base)) { /* مرسوم بالإيد */ }
 
     /* محارة: بقع فاتحة وغامقة + حبيبات */
     noise(x, S, S, 16);
@@ -667,7 +687,8 @@
   function roadTex() {
     var S = 512, c = cv(S, S), x = c.getContext('2d');
     x.fillStyle = '#4a4845'; x.fillRect(0, 0, S, S);
-    noise(x, S, S, 30);
+    if (drawBase(x, S, 'asphalt')) { noise(x, S, S, 14); }
+    else noise(x, S, S, 30);
     /* حصى: نقط فاتحة وغامقة بمقاسات مختلفة */
     for (var g = 0; g < 2600; g++) {
       var gv = vrnd();
@@ -713,7 +734,8 @@
   function walkTex() {
     var S = 512, c = cv(S, S), x = c.getContext('2d');
     x.fillStyle = '#b6afa1'; x.fillRect(0, 0, S, S);
-    noise(x, S, S, 22);
+    if (drawBase(x, S, 'paving')) { noise(x, S, S, 10); }
+    else noise(x, S, S, 22);
     var T = 128;
     for (var ty = 0; ty < S; ty += T) for (var tx = 0; tx < S; tx += T) {
       var sh = 0.90 + vrnd() * 0.10;
@@ -1132,7 +1154,7 @@
       walk: CE.meshOf(gl, walk), flat: CE.meshOf(gl, flat), spr: CE.meshOf(gl, spr)
     };
   }
-  g.CEArt = { cv: cv, noise: noise, skyTex: skyTex, sunTex: sunTex, beamTex: beamTex, facadeTex: facadeTex, shopTex: shopTex, signAtlas: signAtlas,
+  g.CEArt = { cv: cv, noise: noise, setImg: setImg, skyTex: skyTex, sunTex: sunTex, beamTex: beamTex, facadeTex: facadeTex, shopTex: shopTex, signAtlas: signAtlas,
     roadTex: roadTex, walkTex: walkTex, shadowTex: shadowTex, SIGN_WORDS: SIGN_WORDS, bigSignTex: bigSignTex };
   g.CEArt.buildCity = buildCity;
   g.CEArt.spriteAtlas = spriteAtlas;
@@ -2369,6 +2391,31 @@
   };
   var mini = el.mini.getContext('2d');
 
+  /* تكستشرات CC0 حقيقية (AmbientCG، منسوخة في الريبو): بتحمّل بعد أول فريم
+     وبتتبدّل في مكانها. ?lite=1 بيسيب التكسشر المرسوم بالإيد. */
+  (function () {
+    if (Q.has('lite') || !Art.setImg) return;
+    var FILES = { asphalt: 'tex/asphalt.jpg', paving: 'tex/paving.jpg', plaster: 'tex/plaster.jpg' };
+    var keys = Object.keys(FILES), left = keys.length, done = 0, fired = false;
+    function finish() {
+      if (fired || ++done < left) return;
+      fired = true;
+      try {
+        var old = [tex.road, tex.walk].concat(tex.fac);
+        tex.road = R.texture(Art.roadTex(), true);
+        tex.walk = R.texture(Art.walkTex(), true);
+        for (var i = 0; i < 6; i++) tex.fac[i] = R.texture(Art.facadeTex(i), true);
+        for (var d = 0; d < old.length; d++) { try { R.gl.deleteTexture(old[d]); } catch (e) {} }
+      } catch (e) { noteErr(e); }
+    }
+    keys.forEach(function (k) {
+      var im = new Image();
+      im.onload = function () { try { Art.setImg(k, im); } catch (e) { noteErr(e); } finish(); };
+      im.onerror = finish;
+      im.src = FILES[k];
+    });
+  })();
+
   /* ختم البيلد: أداة تطوير، مش حاجة اللاعب يشوفها.
      مخفي افتراضيًا؛ بيظهر مع ?debug=1 أو بتلات دقّات على الركن الأعلى يمين. */
   (function () {
@@ -3539,13 +3586,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r72';
+  var BUILD = 'r73';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '46a655';
+  var BUILT = 'e15451';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
