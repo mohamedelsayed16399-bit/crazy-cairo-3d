@@ -689,47 +689,59 @@
     x.fillStyle = gr; x.fillRect(0, 0, S, S);
     return c;
   }
+  /* السما: تدرّج واحد ناعم من الأزرق فوق لهواية دافية عند الأفق (نفس لون
+     الضباب 0.88/0.85/0.78 عشان العمار البعيدة تذوب فيه)، وسحاب رفيع خطوط
+     باهتة. قاعدة ثابتة: مفيش ولا بكسل في السما بيوصل ٢٥٥ — الأبيض المتشبّع
+     في السما هو أول حاجة العين بتشوفها وبيخلّي المنظر رخيص. */
   function skyTex() {
     var S = 512, c = cv(S, S), x = c.getContext('2d');
     var g2 = x.createLinearGradient(0, 0, 0, S);
-    g2.addColorStop(0.00, '#0b3a7e');
-    g2.addColorStop(0.24, '#1a5cb0');
-    g2.addColorStop(0.32, '#2f7ecf');
-    g2.addColorStop(0.385, '#63a8e6');
-    g2.addColorStop(0.415, '#a9cff0');
-    g2.addColorStop(0.432, '#f0dcb6');
-    g2.addColorStop(0.444, '#ffc07a');
-    g2.addColorStop(0.452, '#ffd0a0');
-    g2.addColorStop(0.50, '#e6d8bc');
-    g2.addColorStop(1.00, '#cfc3a8');
+    g2.addColorStop(0.00, '#2f6aae');
+    g2.addColorStop(0.09, '#3a74b8');
+    g2.addColorStop(0.19, '#4b83c2');
+    g2.addColorStop(0.29, '#6497cc');
+    g2.addColorStop(0.375, '#88b0d6');
+    g2.addColorStop(0.435, '#aec8dd');
+    g2.addColorStop(0.470, '#ccd2d8');
+    g2.addColorStop(0.487, '#ddd8cb');
+    g2.addColorStop(0.500, '#e1d8c4');
+    g2.addColorStop(0.560, '#dcd2be');
+    g2.addColorStop(0.720, '#d4cab6');
+    g2.addColorStop(1.000, '#cbc0ab');
     x.fillStyle = g2; x.fillRect(0, 0, S, S);
-    for (var i = 0; i < 5; i++) {
-      var cx2 = S * (0.04 + vrnd() * 0.92), cy2 = S * (0.27 + vrnd() * 0.12);
-      var r = 14 + vrnd() * 22;
-      for (var k = 0; k < 3; k++) {
-        var ox = (vrnd() - 0.5) * r * 2.2, oy = (vrnd() - 0.5) * r * 0.5;
-        var cg = x.createRadialGradient(cx2 + ox, cy2 + oy, 1, cx2 + ox, cy2 + oy, r);
-        cg.addColorStop(0, 'rgba(255,255,255,' + (0.62 + vrnd() * 0.22) + ')');
-        cg.addColorStop(0.55, 'rgba(255,252,246,' + (0.30 + vrnd() * 0.22) + ')');
-        cg.addColorStop(1, 'rgba(255,255,255,0)');
-        x.fillStyle = cg; x.beginPath(); x.ellipse(cx2 + ox, cy2 + oy, r * 1.8, r * 0.6, 0, 0, 7); x.fill();
-      }
+    /* سحاب: بقع ناعمة بتدرّج طويل. العين بتقرا المنطقة اللي قيمتها ثابتة
+       كخرم في السما مش كسحابة، فمفيش هنا أي بقعة بلون واحد — كل بقعة بتتحرك
+       على ٥ درجات شفافية. مرتين: بنك كبير بيغطي السما كلها (تغيّر واسع
+       يمنع أي رقعة ثابتة)، وسحابات أصغر فوقه (شكل). */
+    function puff(cx2, cy2, rx2, ry2, a0) {
+      var cg = x.createRadialGradient(cx2, cy2, 1, cx2, cy2, rx2);
+      cg.addColorStop(0.00, 'rgba(247,250,253,' + a0.toFixed(3) + ')');
+      cg.addColorStop(0.30, 'rgba(244,248,252,' + (a0 * 0.72).toFixed(3) + ')');
+      cg.addColorStop(0.58, 'rgba(240,245,250,' + (a0 * 0.40).toFixed(3) + ')');
+      cg.addColorStop(0.80, 'rgba(236,242,248,' + (a0 * 0.16).toFixed(3) + ')');
+      cg.addColorStop(1.00, 'rgba(232,240,246,0)');
+      x.save(); x.translate(cx2, cy2); x.scale(1, ry2 / rx2); x.translate(-cx2, -cy2);
+      x.fillStyle = cg; x.beginPath(); x.arc(cx2, cy2, rx2, 0, 7); x.fill(); x.restore();
+      var uy = cy2 + ry2 * 0.7;
+      var ug = x.createRadialGradient(cx2, uy, 1, cx2, uy, rx2 * 0.85);
+      ug.addColorStop(0.00, 'rgba(132,154,182,' + (a0 * 0.55).toFixed(3) + ')');
+      ug.addColorStop(0.55, 'rgba(132,154,182,' + (a0 * 0.20).toFixed(3) + ')');
+      ug.addColorStop(1.00, 'rgba(132,154,182,0)');
+      x.save(); x.translate(cx2, uy); x.scale(1, ry2 / rx2); x.translate(-cx2, -uy);
+      x.fillStyle = ug; x.beginPath(); x.arc(cx2, uy, rx2 * 0.85, 0, 7); x.fill(); x.restore();
     }
-    /* الشمس: قرص دافي صغير + هالة خفيفة */
-    var sx2 = S * 0.50, sy2 = S * 0.300;
-    var H = S * 0.032;
-    var sg = x.createRadialGradient(sx2, sy2, 2, sx2, sy2, H);
-    sg.addColorStop(0, 'rgba(255,240,190,1)');
-    sg.addColorStop(0.30, 'rgba(255,232,160,1)');
-    sg.addColorStop(0.46, 'rgba(255,214,120,0.75)');
-    sg.addColorStop(0.66, 'rgba(255,200,96,0.28)');
-    sg.addColorStop(1, 'rgba(255,196,90,0)');
-    x.fillStyle = sg; x.beginPath(); x.arc(sx2, sy2, H, 0, 7); x.fill();
-    x.fillStyle = 'rgba(255,248,214,1)'; x.beginPath(); x.arc(sx2, sy2, S * 0.013, 0, 7); x.fill();
-    var hz = x.createLinearGradient(0, S * 0.395, 0, S * 0.452);
-    hz.addColorStop(0, 'rgba(255,214,158,0)');
-    hz.addColorStop(1, 'rgba(255,200,130,0.6)');
-    x.fillStyle = hz; x.fillRect(0, S * 0.395, S, S * 0.057);
+    /* البنك: تغيّر واسع على السما كلها */
+    for (var b2 = 0; b2 < 5; b2++) {
+      puff(S * (0.02 + vrnd() * 0.96), S * (0.16 + vrnd() * 0.24),
+        200 + vrnd() * 120, 60 + vrnd() * 50, 0.10 + vrnd() * 0.06);
+    }
+    /* السحابات: شكل */
+    for (var i = 0; i < 9; i++) {
+      puff(S * (0.02 + vrnd() * 0.96), S * (0.20 + vrnd() * 0.26),
+        70 + vrnd() * 130, 18 + vrnd() * 28, 0.30 + vrnd() * 0.13);
+    }
+    /* دِثر خفيف يمنع الشرايط (banding) على ٣٦٠px */
+    noise(x, S, S, 5);
     return c;
   }
   function beamTex() {
@@ -750,17 +762,16 @@
     x.globalCompositeOperation = 'source-over';
     return c;
   }
+  /* هالة الشمس: توهّج بس، من غير قرص ولا لب أبيض */
   function sunTex() {
     var S = 128, c = cv(S, S), x = c.getContext('2d');
-    var g = x.createRadialGradient(64, 64, 4, 64, 64, 62);
-    g.addColorStop(0, 'rgba(255,246,218,1)');
-    g.addColorStop(0.22, 'rgba(255,238,199,1)');
-    g.addColorStop(0.31, 'rgba(255,224,166,0.80)');
-    g.addColorStop(0.44, 'rgba(255,208,140,0.30)');
-    g.addColorStop(0.64, 'rgba(255,194,116,0.10)');
-    g.addColorStop(1, 'rgba(255,186,104,0)');
-    x.fillStyle = g; x.beginPath(); x.arc(64, 64, 62, 0, 7); x.fill();
-    x.fillStyle = 'rgba(255,243,206,1)'; x.beginPath(); x.arc(64, 64, 22, 0, 7); x.fill();
+    var g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0.00, 'rgba(255,236,202,0.40)');
+    g.addColorStop(0.16, 'rgba(255,230,188,0.32)');
+    g.addColorStop(0.36, 'rgba(255,219,166,0.19)');
+    g.addColorStop(0.60, 'rgba(255,209,148,0.08)');
+    g.addColorStop(1.00, 'rgba(255,203,142,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(64, 64, 64, 0, 7); x.fill();
     return c;
   }
   function bigSignTex() {
@@ -2145,7 +2156,10 @@
     }
     wheel(1.40, 1); wheel(1.40, -1); wheel(-1.42, 1); wheel(-1.42, -1);
     /* بدن + رفارف */
-    addPrism(mb, 0.40, 0.94, 0.90, 2.14, 0.93, 2.16, 0, yellow, { top: yellow });
+    /* الوش الخلفي بياخد أصفر مضروب في ٢.٥+: الشمس جايّة من قدام، والشبكة بتحسب
+       ambient بس للوش اللي ورا (حوالي 0.22) فالتاكسي كان بيبان مقطوع من ورا.
+       اللون فوق ١ مقصود — ده مش أبيض، ده أصفر عايش في الضل. */
+    addPrism(mb, 0.40, 0.94, 0.90, 2.14, 0.93, 2.16, 0, yellow, { top: yellow, back: [2.55, 2.18, 0.62] });
     addBoxRot(mb, 0, 0.60, 1.42, 1.99, 0.30, 0.98, 0, yellowD, { top: yellow });
     addBoxRot(mb, 0, 0.60, -1.42, 1.99, 0.30, 0.98, 0, yellowD, { top: yellow });
     /* كبوت وشنطة */
@@ -2177,12 +2191,17 @@
     addBoxRot(mb, -0.80, 0.56, 2.14, 0.20, 0.12, 0.08, 0, amber);
     addBoxRot(mb, 0, 0.40, 2.16, 1.90, 0.16, 0.20, 0, chrome);
     addBoxRot(mb, 0, 0.52, 2.15, 0.52, 0.14, 0.06, 0, white);
-    /* ورى */
-    addBoxRot(mb, 0, 0.78, -2.15, 0.90, 0.24, 0.08, 0, black);
-    addBoxRot(mb, 0.62, 0.80, -2.15, 0.46, 0.22, 0.09, 0, red);
-    addBoxRot(mb, -0.62, 0.80, -2.15, 0.46, 0.22, 0.09, 0, red);
-    addBoxRot(mb, 0, 0.40, -2.16, 1.90, 0.16, 0.20, 0, chrome);
-    addBoxRot(mb, 0, 0.52, -2.15, 0.52, 0.14, 0.06, 0, white);
+    /* ورى: الفالانس ب يوصل البانل بالاكصدام، والقاع متقفل، والاكصدام عنده
+       شريط كاوتش فوقه — عشان البدن والاكصدام يقروا كتلة واحدة مش حاجتين. */
+    addBoxRot(mb, 0, 0.30, -2.04, 1.94, 0.14, 0.28, 0, [2.30, 1.95, 0.50], { top: false });
+    addBoxRot(mb, 0, 0.78, -2.15, 0.92, 0.26, 0.08, 0, black);
+    addBoxRot(mb, 0.62, 0.80, -2.16, 0.48, 0.24, 0.10, 0, [4.2, 0.55, 0.42], { top: false });
+    addBoxRot(mb, -0.62, 0.80, -2.16, 0.48, 0.24, 0.10, 0, [4.2, 0.55, 0.42], { top: false });
+    addBoxRot(mb, 0, 0.44, -2.15, 1.94, 0.06, 0.20, 0, [0.22, 0.22, 0.24], { top: false });
+    addBoxRot(mb, 0, 0.36, -2.16, 1.90, 0.09, 0.22, 0, chrome, { top: [0.34, 0.34, 0.36] });
+    addBoxRot(mb, 0, 0.52, -2.15, 0.54, 0.15, 0.06, 0, [3.6, 3.5, 3.2], { top: false });
+    /* قاع العربية: من غير الصندوق ده بتشوف الطريق من تحت الاكصدام */
+    addBoxRot(mb, 0, 0.04, -0.05, 1.76, 0.34, 3.90, 0, [0.055, 0.055, 0.062], { top: false });
     /* مرايات + لافتة تاكسي */
     addBoxRot(mb, 0.99, 1.02, 0.92, 0.22, 0.14, 0.10, 0, black);
     addBoxRot(mb, -0.99, 1.02, 0.92, 0.22, 0.14, 0.10, 0, black);
@@ -2793,7 +2812,7 @@
       upx * 320, upy * 320, upz * 320, 0,
       fwd[0], fwd[1], fwd[2], 0,
       cam.x + fwd[0] * 320, cam.y + fwd[1] * 320, cam.z + fwd[2] * 320, 1]);
-    R.draw(skyMB, m, { tex: tex.sky, nofog: true, depthOff: true, unlit: true, tint: [1.7, 1.7, 1.7] });
+    R.draw(skyMB, m, { tex: tex.sky, nofog: true, depthOff: true, unlit: true, tint: [1, 1, 1] });
   }
   function render(dt) {
     stepPeople(dt);
@@ -3427,13 +3446,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r68';
+  var BUILD = 'r69';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '4197ea';
+  var BUILT = 'fc091c';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
