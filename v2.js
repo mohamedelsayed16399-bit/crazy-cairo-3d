@@ -2520,6 +2520,12 @@
         el.obj.textContent = 'وصّل الراكب · ' + left + ' م';
       }
     } else { el.timer.classList.remove('on'); el.timer.classList.remove('warn'); }
+    /* مسافة الراكب بتتحدّث كل فريم: الراكب بيمشي ناحية العربية، والرقم
+       القديم كان بيتحسب مرة واحدة وقت ما المشوار يبدأ ويفضل ثابت */
+    if (S.phase === 'pickup' && S.target) {
+      var px2 = S.pass ? S.pass.x : S.target.x, pz2 = S.pass ? S.pass.z : S.target.z;
+      el.obj.textContent = 'روح للراكب · ' + Math.max(0, Math.round(Math.hypot(px2 - car.x, pz2 - car.z))) + ' م';
+    }
     /* سهم الهدف */
     if (S.target) {
       var dx = S.target.x - car.x, dz = S.target.z - car.z;
@@ -2837,8 +2843,8 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r19';
-  var BUILT = '05:20';
+  var BUILD = 'r20';
+  var BUILT = '05:26';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
@@ -2855,7 +2861,7 @@
     if (fpsAcc >= 0.5) {
       fpsNow = Math.round(fpsN / fpsAcc);
       fpsAcc = 0; fpsN = 0;
-      if (el.build) el.build.textContent = BUILD + ' · ' + BUILT + (Q.has('dbg') ? ' · ' + fpsNow + ' fps' : '');
+      if (el.build) el.build.textContent = BUILD + ' · ' + BUILT + (Q.has('dbg') ? ' · ' + fpsNow + ' fps · d' + ((S.pass && S.car) ? Math.round(Math.hypot(S.pass.x - S.car.x, S.pass.z - S.car.z)) : -1) + ' b' + ((S.target && S.mode === 'play' && !(S.target.kind === 'pickup' && S.pass && Math.hypot(S.pass.x - S.car.x, S.pass.z - S.car.z) <= 13)) ? 1 : 0) : '');
     }
     if (SIM) {
       if (simActive) { simStep(1 / 60); simStep(1 / 60); }
@@ -2945,6 +2951,9 @@
           walk: cityMesh.walk.count, flat: cityMesh.flat.count, shop: cityMesh.shop.count,
           sign: cityMesh.sign.count, stat: staticMesh.count, taxi: meshes.taxi.count },
         build: BUILD, fps: fpsNow, errs: ERRS, money: Math.round(S.money), trips: S.trips, hp: S.car ? Math.round(S.car.hp) : -1, phase: S.phase, started: !!S.started,
+        passD: (S.pass && S.car) ? Math.round(Math.hypot(S.pass.x - S.car.x, S.pass.z - S.car.z)) : -1,
+        hudD: el.obj ? el.obj.textContent : '',
+        beam: (S.target && S.mode === 'play') ? (S.target.kind === 'pickup' && S.pass ? (Math.hypot(S.pass.x - S.car.x, S.pass.z - S.car.z) > 13 ? 1 : 0) : 1) : -1,
         nbuild: city.buildings.length, mode: S.mode
       });
     } };
