@@ -1049,6 +1049,8 @@
   /* خطوة فيزياء واحدة */
   function stepCar(car, inp, dt, world, onImpact) {
     var safe = { x: car.x, z: car.z, yaw: car.yaw, vx: car.vx, vz: car.vz, steer: car.steer, yawRate: car.yawRate };
+    /* الموضع اللي العربية كانت فيه قبل الخطوة: عليه بنقيس اللي حصل فعلًا */
+    var sx = car.x, sz = car.z;
     var f = { x: Math.sin(car.yaw), z: Math.cos(car.yaw) };
     var r = { x: Math.cos(car.yaw), z: -Math.sin(car.yaw) };
     var vLong = car.vx * f.x + car.vz * f.z;
@@ -1251,7 +1253,10 @@
       car.vx = 0; car.vz = 0; car.steer = 0; car.yawRate = 0; car.speed = 0;
       if (!isFinite(car.x)) { car.x = world.city.size / 2; car.z = world.city.size / 2; }
     }
-    return car;
+    /* اللي حصل فعلًا، مش اللي كان مقصود: الإزاحة الحقيقية والحاجز */
+    car.moved = Math.hypot(car.x - sx, car.z - sz);
+    car.blocked = !!((inp && (inp.throttle || 0) > 0.12) && car.moved < 0.015 && (car.speed || 0) > 1.5);
+    return { moved: car.moved, blocked: car.blocked, car: car };
   }
 
   /* عربيات المرور: بتلف في شبكة الشوارع على حاراتها */
@@ -1343,6 +1348,13 @@
         var gap = (o.t - t.t) * segLen;
         if (gap < 9) want = Math.min(want, Math.max(0, o.speed - 0.5));
       }
+      /* عربية مرور واقفة والتاكسي لازق فيها: الاتنين بيسدّوا في وش بعض للأبد،
+         لأن كل واحد مستني التاني. العربية اللي واقفة دي بتتشال من المكان
+         (بتروح بعيد زي ما كانت مشيت)، والتاكسي بيفضل مكانه. */
+      var pdx = player.x - t.x, pdz = player.z - t.z;
+      if (t.speed < 0.6 && (pdx * pdx + pdz * pdz) < 4.5 * 4.5) t.jamT = (t.jamT || 0) + dt;
+      else t.jamT = 0;
+      if (t.jamT > 1.5) { this.respawnFar(t, player); t.jamT = 0; continue; }
       t.speed += (want - t.speed) * Math.min(1, dt * 2.8);
       t.t = Math.min(t.t, 1.0);
       if (t.t >= 1) {
@@ -2965,13 +2977,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r42';
+  var BUILD = 'r43';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '11:33';
+  var BUILT = '12:05';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
