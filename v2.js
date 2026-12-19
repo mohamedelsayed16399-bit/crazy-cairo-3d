@@ -1594,9 +1594,99 @@
   g.Autopilot = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
+/* اقتصاد اللعبة — ملف نقي (مفيش DOM، مفيش كانفس).
+   اللعبة والهارنسات بيستوردوا نفس الملف، فمفيش نسخة تتأخر عن التانية.
+   أي رقم بيحدد فلوس أو وقت أو مسافة مشوار مكانه هنا وبس. */
+(function (g) {
+  'use strict';
+
+  var E = {
+    /* البودي: الخبطة ٢٢، فـ١٤٠ معناها ٧–٨ خبطات لحد الموت مش ٥ */
+    MAXHP: 140,
+    /* التصليح: ج.م لكل نقطة ضرر، والضرر الفعلي هو اللي بيتحسب */
+    REPAIR_PER_HP: 1.2,
+    /* سقف الوقت بيقسم على سرعة مرجعية ثابتة، مش على سرعة العربية —
+       لو قرا سرعة اللاعب، كل ترقية موتور بتقصّر الوقت والترقية تبقى ضد نفسها */
+    REF_MPS: 26.5,
+    TIME_BASE_SEC: 8,
+    EASE_BASE: 0.40, EASE_STEP: 0.006, EASE_CAP: 0.50,
+    /* الفلوس */
+    FARE_BASE: 25, FARE_PER_M: 0.32, BONUS_PER_SEC: 2.2,
+    FIRST_BONUS: 70,        /* مرة واحدة، على أول مشوار في الوردية */
+    UPG1: 120,
+    /* مدى المشاوير: أول مشوار قصير مقصود، وبعده مسافات اللعبة */
+    FIRST_PICKUP: { lo: 45, hi: 100, target: 70 },
+    FIRST_RIDE: { lo: 80, hi: 150, target: 110 },
+    LATER_PICKUP: { min: 90, max: 420 },
+    LATER_RIDE: { min: 190, max: 620 },
+
+    /* محطة في مدى ضيّق: الأقرب للطول المطلوب، وأطول اللي لقيناه لو مفيش */
+    nearStop: function (city, City, from, lo, hi, target, rnd) {
+      var best = null, bestD = 1e9, longest = null, longLen = -1;
+      for (var i = 0; i < 120; i++) {
+        var s = city.stops[Math.floor(rnd() * city.stops.length)];
+        var p = City.path(city, from, s);
+        if (p.len >= lo && p.len <= hi) {
+          var dd = Math.abs(p.len - target);
+          if (dd < bestD) { bestD = dd; best = { stop: s, len: p.len }; }
+          if (dd <= 20) break;
+        }
+        if (p.len > longLen) { longLen = p.len; longest = { stop: s, len: p.len }; }
+      }
+      return best || longest;
+    },
+    /* أطول مشوار في المدى: أول واحد يقع جوه المدى */
+    farStop: function (city, City, from, minLen, maxLen, rnd) {
+      var best = null, bestScore = 0;
+      for (var i = 0; i < 40; i++) {
+        var s = city.stops[Math.floor(rnd() * city.stops.length)];
+        var p = City.path(city, from, s);
+        if (p.len >= minLen && p.len <= (maxLen || 700)) return { stop: s, len: p.len };
+        if (p.len > bestScore) { bestScore = p.len; best = { stop: s, len: p.len }; }
+      }
+      return best;
+    },
+    /* الأجرة: البونص بيدخل فيها، ومكافأة أول مشوار مرة واحدة */
+    fareFor: function (len, bonus, first) {
+      return Math.round(E.FARE_BASE + len * E.FARE_PER_M + (bonus || 0) + (first ? E.FIRST_BONUS : 0));
+    },
+    /* التصليح: أول مشوار على الورشة، مش على اللاعب */
+    repairFor: function (dmgTaken, trips) {
+      return trips === 0 ? 0 : Math.round(Math.max(0, dmgTaken) * E.REPAIR_PER_HP);
+    },
+    /* سقف الوقت: بيعتمد على طول المشوار وعدد المشاوير، ومش على أي ترقية */
+    timeLimitFor: function (len, trips) {
+      var ease = Math.min(E.EASE_CAP, E.EASE_BASE + trips * E.EASE_STEP);
+      return Math.round(len / (E.REF_MPS * ease) + E.TIME_BASE_SEC);
+    },
+    /* أقل أجرة مضمونة: بتعرض قبل الركوب، وطول المشوار لسه مش معروف */
+    minPayFor: function (minLen, first) {
+      return Math.round(E.FARE_BASE + minLen * E.FARE_PER_M + (first ? E.FIRST_BONUS : 0));
+    }
+  };
+
+  g.ECON = E;
+  if (typeof module !== 'undefined' && module.exports) module.exports = E;
+})(typeof window !== 'undefined' ? window : globalThis);
 /* كريزي كايرو — اللعبة نفسها */
 (function (g) {
   'use strict';
+  /* الاقتصاد في econ.js. لو الملف مشي (404، ترتيب تحميل غلط، كاش قديم)
+     اللعبة مش بتشتغل ناقصة: بتقف وتقول السبب. لعبة شغالة بدوال undefined
+     بتبان سليمة وتقع في نص اللعب. */
+  var ECON = g.ECON || null;
+  if (!ECON) {
+    var why = document.getElementById('build');
+    if (why) why.textContent = 'فشل تحميل econ';
+    if (document.body) {
+      var bx = document.createElement('div');
+      bx.setAttribute('style', 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;'
+        + 'background:#12100e;color:#ffd166;font:700 18px system-ui;direction:rtl;z-index:99999;text-align:center;padding:24px');
+      bx.textContent = 'فشل تحميل econ.js — اللعبة مش هتشتغل ناقصة';
+      document.body.appendChild(bx);
+    }
+    return;
+  }
   var CE = g.CE, City = g.City, Car = g.Car, AP = g.Autopilot, Art = g.CEArt;
   var vrnd = g.vrnd || Math.random;
   var canvas = document.getElementById('gl');
@@ -1621,12 +1711,12 @@
   g.grnd = GR;
 
   var city = City.generate(SEED);
-  var REF_MPS = 26.5;        /* مرجع حد الوقت — ثابت، مش من العربية */
-  var REPAIR_PER_HP = 1.2;   /* ج.م لكل نقطة ضرر — التصليح بعد كل مشوار */
+  var REF_MPS = ECON.REF_MPS;      /* مرجع حد الوقت — ثابت، مش من العربية */
+  var REPAIR_PER_HP = ECON.REPAIR_PER_HP;  /* ج.م لكل نقطة ضرر */
   /* البودي ١٤٠ مش ١٠٠: الخبطة ٢٢، فـ١٠٠ كان معناها ٥ خبطات ونهاية اللعبة.
      البودي الأكبر بيوسّع الهامش من غير ما يلمس التصليح (نفس الضرر × ١٫٢)
      ولا الأجرة — تغيير واحد بيعمل حاجة واحدة. */
-  var MAXHP = 140;
+  var MAXHP = ECON.MAXHP;
   var world = new Car.World(city);
   world.dyn = [];
   var traffic = new Car.Traffic(city, 60, GR);
@@ -2057,30 +2147,11 @@
 
   /* ---------- مشاوير ---------- */
   function farStop(from, minLen, maxLen) {
-    var best = null, bestScore = 0;
-    for (var i = 0; i < 40; i++) {
-      var s = city.stops[Math.floor(GR() * city.stops.length)];
-      var p = City.path(city, from, s);
-      if (p.len >= minLen && p.len <= (maxLen || 700)) return { stop: s, len: p.len };
-      if (p.len > bestScore) { bestScore = p.len; best = { stop: s, len: p.len }; }
-    }
-    return best;
+    return ECON.farStop(city, City, from, minLen, maxLen, GR);
   }
-  /* اختيار محطة في مدى ضيّق: بنلف على محطات أكتر من farStop، وبنجيب الأقرب
-     للطول المطلوب، عشان أول مشوار يبقى قصير فعلاً مش "أطول اللي لقيناه". */
+  /* اختيار محطة في مدى ضيّق — التنفيذ في econ.js عشان الهارنس يستخدم نفسه */
   function nearStop(from, lo, hi, target) {
-    var best = null, bestD = 1e9, longest = null, longLen = -1;
-    for (var i = 0; i < 120; i++) {
-      var s = city.stops[Math.floor(GR() * city.stops.length)];
-      var p = City.path(city, from, s);
-      if (p.len >= lo && p.len <= hi) {
-        var dd = Math.abs(p.len - target);
-        if (dd < bestD) { bestD = dd; best = { stop: s, len: p.len }; }
-        if (dd <= 20) break;
-      }
-      if (p.len > longLen) { longLen = p.len; longest = { stop: s, len: p.len }; }
-    }
-    return best || longest;
+    return ECON.nearStop(city, City, from, lo, hi, target, GR);
   }
   /* ---------- الراكب: حد واقف على الرصيف، بيمشي ناحية العربية ويركب ---------- */
   function makePassenger(stop) {
@@ -2126,11 +2197,12 @@
     /* أول مشوار في الجلسة قصير مقصود: اللاعب لازم ياخد أول أجرة وهو لسه
        في أول نص دقيقة، مش بعد دقيقة كاملة سواقة من غير أي مكافأة.
        المشاوير اللي بعده زي ما هي. */
-    var pick = first ? nearStop(from, 45, 100, 70) : farStop(from, 90, 420);
+    var FP = ECON.FIRST_PICKUP, LP = ECON.LATER_PICKUP;
+    var pick = first ? nearStop(from, FP.lo, FP.hi, FP.target) : farStop(from, LP.min, LP.max);
     S.target = { x: pick.stop.x, z: pick.stop.z, kind: 'pickup', len: pick.len };
     /* أقل أجرة مضمونة للمشوار الجاي: ٢٥ + أقصر مسافة ممكنة × ٠٫٣٢ (+ مكافأة أول مشوار).
        الرقم مش تقدير للأجرة الحقيقية — دي أرضية مضمونة، والبونص بيزيد فوقها. */
-    S.minPay = Math.round(25 + (first ? 80 : 190) * 0.32 + (first ? 70 : 0));
+    S.minPay = ECON.minPayFor(first ? ECON.FIRST_RIDE.lo : ECON.LATER_RIDE.min, first);
     S.phase = 'pickup';
     S.pass = makePassenger(pick.stop);
     el.obj.textContent = 'روح للراكب · ' + Math.round(pick.len) + ' م · من ' + num(S.minPay) + ' ج';
@@ -2153,16 +2225,16 @@
     if (S.pass) S.pass.st = 'in';
     /* نفس الفكرة: أول هدف في الجلسة أقرب، عشان أول رحلة تخلص بسرعة */
     var firstRide = S.trips === 0;
-    var pick = firstRide ? nearStop({ x: S.car.x, z: S.car.z }, 80, 150, 110)
-                         : farStop({ x: S.car.x, z: S.car.z }, 190, 620);
+    var FR = ECON.FIRST_RIDE, LR = ECON.LATER_RIDE;
+    var pick = firstRide ? nearStop({ x: S.car.x, z: S.car.z }, FR.lo, FR.hi, FR.target)
+                         : farStop({ x: S.car.x, z: S.car.z }, LR.min, LR.max);
     S.target = { x: pick.stop.x, z: pick.stop.z, kind: 'dropoff', len: pick.len };
-    S.minPay = Math.round(25 + pick.len * 0.32 + (firstRide ? 70 : 0));
+    S.minPay = ECON.minPayFor(pick.len, firstRide);
     S.phase = 'dropoff';
     /* حد الوقت ممنوع يقرا أي حاجة اللاعب بيطوّرها. لو قرا سرعة العربية،
        كل جنيه في الموتور بيقصّر الوقت اللي معاك — الترقية تبقى ضد نفسها.
        المرجع سرعة ثابتة في الكود، والصعوبة بتيجي من عدد المشاوير بس. */
-    var ease = Math.min(0.50, 0.40 + S.trips * 0.006);
-    S.timeLimit = Math.round(pick.len / (REF_MPS * ease) + 8);
+    S.timeLimit = ECON.timeLimitFor(pick.len, S.trips);
     S.timeLeft = S.timeLimit;
     el.obj.textContent = 'وصّل الراكب · ' + Math.round(pick.len) + ' م · من ' + num(S.minPay) + ' ج';
     toast('الراكب ركب', 'وصّله قبل ما الوقت يخلص', 1500);
@@ -2174,15 +2246,15 @@
     /* أول مشوار في الوردية بيدفع زيادة لمرة واحدة: اللاعب لازم يقدر يشتري
        أول ترقية في أول نص دقيقة، وإلا أول دقيقة كلها مفيش فيها سبب يكمل.
        الزيادة على الأجرة نفسها، مش على الصافي — عشان التصليح يفضل ظاهر. */
-    var firstBonus = S.trips === 0 ? 70 : 0;
-    var pay = Math.round(25 + S.target.len * 0.32 + bonus + firstBonus);
+    var firstBonus = S.trips === 0 ? ECON.FIRST_BONUS : 0;
+    var pay = ECON.fareFor(S.target.len, bonus, S.trips === 0);
     /* التصليح: الخبطة بتاكل من الأجرة بالرقم مش بالحياة.
        الضرر اللي في المشوار بيتصلّح وبيتخصم من الفلوس، والعربية بترجع كاملة. */
     var dmgTaken = Math.max(0, MAXHP - (S.car ? S.car.hp : MAXHP));
     /* أول مشوار في الوردية: الورشة بتصلّحه ببلاش. الضرر في المشوار التعليمي
        مينفعش يمنع أول ترقية — الأجرة وحدها لازم تكفي ١٢٠ من غير ما تلمس
        السعر ولا التصليح في أي مشوار بعده. */
-    var repair = S.trips === 0 ? 0 : Math.round(dmgTaken * REPAIR_PER_HP);
+    var repair = ECON.repairFor(dmgTaken, S.trips);
     var net = Math.max(0, pay - repair);
     S.money += net; S.trips++; S.runTrips++;
     if (S.car) S.car.hp = MAXHP;
@@ -2790,6 +2862,15 @@
   document.getElementById('btn-restart').onclick = function () { el.pause.classList.add('hidden'); startGame(); };
   document.getElementById('btn-resume').onclick = togglePause;
   document.getElementById('btn-pause').onclick = togglePause;
+  /* الخروج من اللعبة (مكالمة، واتساب، تبديل تاب، شاشة مقفولة) لازم يوقفها.
+     الرجوع مش بيكمّل لوحده: اللاعب بيلاقي شاشة وقفة يدوس «كمّل» —
+     الرجوع التلقائي بيسيب العربية ماشية في نص الطريق وهو لسه بيقرا الإشعار. */
+  function pauseByHide() {
+    if (S.mode === 'play') { S.mode = 'pause'; renderUpgrades(); el.pause.classList.remove('hidden'); }
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) pauseByHide(); });
+  window.addEventListener('blur', pauseByHide);
+  window.addEventListener('pagehide', pauseByHide);
   document.getElementById('btn-sound').onclick = function () {
     AU.on = !AU.on;
     document.getElementById('btn-sound').classList.toggle('mute', !AU.on);
@@ -3020,13 +3101,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r58';
+  var BUILD = 'r59';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '8447e0';
+  var BUILT = '441008';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
