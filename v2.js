@@ -2369,7 +2369,8 @@
       var bx = (pick && S.pass) ? S.pass.x : S.target.x;
       var bz = (pick && S.pass) ? S.pass.z : S.target.z;
       /* عرض النواة بيتكبر مع المسافة: العرض بيفضل مقروء، مش الألفا */
-      var bw = pick ? Math.max(0.12, 0.0053 * Math.hypot(car.x - bx, car.z - bz)) : 2.1;
+      var bdist = Math.hypot(car.x - bx, car.z - bz);
+      var bw = Math.max(pick ? 0.12 : 0.18, (pick ? 0.0053 : 0.0065) * bdist);
       /* قريب من الراكب: الدايرة الذهبية كفاية. العمود بيظهر من بعيد بس،
          وإلا بيملأ الشاشة غبار ذهبي */
       var pdist = (pick && S.pass) ? Math.hypot(S.pass.x - car.x, S.pass.z - car.z) : 99;
@@ -2854,9 +2855,9 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r23';
+  var BUILD = 'r24';
   window.BUILD = BUILD;
-  var BUILT = '05:48';
+  var BUILT = '05:51';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
@@ -3043,6 +3044,29 @@
       S.phase = 'pickup';
       S.pass = makePassenger(st);
       el.obj.textContent = 'روح للراكب · ' + Math.round(BSD) + ' م';
+      updateHud();
+    }, 300);
+  }
+  /* ?dropshot=<متر>: تركيب اختبار لمرحلة التوصيل — بنحط العربية قبل محطة
+     حقيقية، والهدف dropoff، عشان نصور عمود التوصيل من بعيد */
+  if (Q.has('dropshot')) {
+    setTimeout(function () {
+      if (!S.car) return;
+      var DD = (function () { var m = /dropshot=([0-9.]+)/.exec(location.search); return m ? parseFloat(m[1]) : 40; })();
+      var st = null;
+      for (var si = 0; si < city.stops.length; si++) {
+        var c0 = city.stops[si];
+        if (c0.road !== 'h') continue;
+        if (c0.x < 60 || c0.x > city.size - 60) continue;
+        st = c0; break;
+      }
+      if (!st) return;
+      S.car.x = st.x - DD; S.car.z = st.z; S.car.yaw = Math.PI / 2;
+      S.car.vx = 0; S.car.vz = 0; S.car.steer = 0; S.car.yawRate = 0; S.car.speed = 0;
+      S.target = { x: st.x, z: st.z, kind: 'dropoff', len: DD };
+      S.phase = 'drop';
+      S.pass = makePassenger(st);
+      el.obj.textContent = 'وصّل الراكب · ' + Math.round(DD) + ' م';
       updateHud();
     }, 300);
   }
