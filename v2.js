@@ -3448,6 +3448,14 @@
     R.draw(person3D[p.v % 4], M.model(p.x, bob2, p.z, pYaw, 0, 0, 1.05, 1.05, 1.05), {});
     R.draw(shadowMB, M.model(p.x, 0.045, p.z, 0, 0, 0, 1.2, 1, 1.2), { tex: tex.shadow, blend: true, alpha: 0.6 });
   }
+  /* ميش أبيض على شكل عربية للظل. لو استخدمنا ميش العربية نفسه، ألوانه
+     (أصفر/أسود) بتتضرب في التنت وتطلع ظل أصفر على الأسفلت. */
+  var shadowCarMB = (function () {
+    var mb = new MB();
+    mb.box(0, 0.06, 0, 1.94, 0.78, 4.5, [1, 1, 1]);
+    mb.box(0, 0.84, -0.15, 1.62, 0.52, 2.25, [1, 1, 1]);
+    return CE.meshOf(R.gl, mb);
+  })();
   var sunMB = (function () {
     var mb = new MB();
     mb.quad([-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], 0, 0, 1, [0, 0, 1, 0, 1, 1, 0, 1], [1, 1, 1]);
@@ -3539,7 +3547,10 @@
       if (!shadowStaticMesh) { try { shadowStaticMesh = buildShadowSilhouette(); } catch (e) { noteErr(e); shadowStaticMesh = null; } }
       if (shadowStaticMesh) {
         R.draw(shadowStaticMesh, I, sh);
-        if (S.car && !kitCarMesh) sd(meshes.taxi, M.model(S.car.x, 0, S.car.z, S.car.yaw, 0, 0, 1, 1, 1));
+        /* ظل التاكسي بنفس مصفوفة الشمس بتاعة المباني والعربيات. كان بيترسم
+           في الوضع القديم بس، وفي وضع الكيت كان عندنا بقعة مستديرة لوحدها —
+           فالتاكسي كان شكله ملزوق على الشارع مش واقف فيه. */
+        if (S.car) sd(shadowCarMB, M.model(S.car.x, 0, S.car.z, S.car.yaw, 0, 0, 1, 1, 1));
         return drawTrafficShadows(sh);
       }
     }
@@ -3551,28 +3562,18 @@
     drawTrafficShadows(sh);
   }
   function drawTrafficShadows(sh) {
-    /* ظل عربيات المرور: كان نداء لكل عربية (٧٩ نداء في القياس). دلوقتي
-       نداء واحد لكل نوع ميش بنفس مصفوفة الشمس. */
-    if (R.drawInstanced && !Q.has('noinst')) {
-      var sbk = {};
-      for (var i = 0; i < traffic.cars.length; i++) {
-        var t = traffic.cars[i];
-        if (Math.hypot(t.x - cam.x, t.z - cam.z) > 55) continue;
-        var kk = (t.kind || 'sedan') + '';
-        var b = sbk[kk];
-        if (!b) b = sbk[kk] = { mesh: meshOfKind(t), mats: [], n: 0 };
-        var m0 = M.mul(FLAT, M.model(t.x, 0, t.z, t.yaw, 0, 0, 1, 1, 1));
-        for (var q0 = 0; q0 < 16; q0++) b.mats.push(m0[q0]);
-        b.n++;
-      }
-      for (var key2 in sbk) { var bb = sbk[key2]; if (bb.n) R.drawInstanced(bb.mesh, new Float32Array(bb.mats), bb.n, sh); }
-    } else {
-      for (var i2 = 0; i2 < traffic.cars.length; i2++) {
-        var t2 = traffic.cars[i2];
-        if (Math.hypot(t2.x - cam.x, t2.z - cam.z) > 55) continue;
-        R.draw(meshOfKind(t2), M.mul(FLAT, M.model(t2.x, 0, t2.z, t2.yaw, 0, 0, 1, 1, 1)), sh);
-      }
+    /* ظل عربيات المرور: ميش أبيض واحد لكل العربيات القريبة، نداء واحد. */
+    var mats = [], n = 0;
+    for (var i = 0; i < traffic.cars.length; i++) {
+      var t = traffic.cars[i];
+      if (Math.hypot(t.x - cam.x, t.z - cam.z) > 55) continue;
+      var m0 = M.mul(FLAT, M.model(t.x, 0, t.z, t.yaw, 0, 0, 1, 1, 1));
+      for (var q0 = 0; q0 < 16; q0++) mats.push(m0[q0]);
+      n++;
     }
+    if (!n) return;
+    if (R.drawInstanced && !Q.has('noinst')) R.drawInstanced(shadowCarMB, new Float32Array(mats), n, sh);
+    else for (var k = 0; k < n; k++) R.draw(shadowCarMB, new Float32Array(mats.slice(k * 16, k * 16 + 16)), sh);
   }
   function drawSun() {
     var fw = [cam.lx - cam.x, cam.ly - cam.y, cam.lz - cam.z];
@@ -3787,7 +3788,7 @@
       if (kitCarMesh && kitCarTex) R.draw(kitCarMesh, M.model(car.x, carY, car.z, car.yaw + Math.PI, pitch, roll, 1.6, 1.6, 1.6), { tex: kitCarTex, tint: [0.84, 0.84, 0.84] });
       else R.draw(meshes.taxi, M.model(car.x, carY, car.z, car.yaw, pitch, roll, 1, 1, 1), {});
     }
-    R.draw(shadowMB, M.model(car.x, 0.04, car.z, car.yaw, 0, 0, 1, 1, 1), { tex: tex.shadow, blend: true, alpha: 0.95 });
+    R.draw(shadowMB, M.model(car.x, 0.04, car.z, car.yaw, 0, 0, 1, 1, 1), { tex: tex.shadow, blend: true, alpha: 0.45 });
 
     /* علامة الهدف */
     if (S.target && S.mode === 'play') {
@@ -4388,7 +4389,7 @@
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '013445';
+  var BUILT = '4bef64';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
@@ -4622,7 +4623,7 @@
   if (Q.has('dbg')) setTimeout(function () { document.title = g.__CC.debug(); }, 1200);
   g.__CC.warp = function (n, keys2) {
     for (var i = 0; i < n; i++) { if (S.mode === 'play') { if (keys2) { input.throttle = keys2.t || 0; input.brake = keys2.b || 0; input.steer = keys2.s || 0; } stepGame(1 / 60); } }
-    if (S.car) { cam.x = S.car.x - Math.sin(S.car.yaw) * (8.6 + S.car.speed * 0.1); cam.z = S.car.z - Math.cos(S.car.yaw) * (8.6 + S.car.speed * 0.1); cam.y = 4.6 + S.car.speed * 0.05; cam.lx = S.car.x + Math.sin(S.car.yaw) * 7; cam.lz = S.car.z + Math.cos(S.car.yaw) * 7; }
+    if (S.car) { var cd = 10.2 + S.car.speed * 0.12; cam.x = S.car.x - Math.sin(S.car.yaw) * cd; cam.z = S.car.z - Math.cos(S.car.yaw) * cd; cam.y = 5.3 + S.car.speed * 0.06; cam.lx = S.car.x + Math.sin(S.car.yaw) * 8; cam.lz = S.car.z + Math.cos(S.car.yaw) * 8; }
     render(1 / 60); updateHud();
   };
   if (Q.has('step')) setTimeout(function () { g.__CC.warp(parseInt(Q.get('step'), 10) || 120, { t: 1 }); }, 120);
