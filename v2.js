@@ -2823,6 +2823,7 @@
       pathM: Math.round(len), maxKmh: Math.round(maxS * 3.6), fastestSec: +(len / maxS).toFixed(1),
       limitSec: Math.round(len / (maxS * 0.40) + 8), tookSec: 0, peakKmh: 0, hits: 0, ok: false, inTime: false };
     simT = 0; simHits = 0; simMax = 0; simStart = performance.now();
+    simCur.lowT = 0; simCur.revT = 0; simCur.blockT = 0;
     S.target = { x: b.x, z: b.z, kind: 'dropoff', len: len };
     S.phase = 'dropoff'; S.timeLeft = simCur.limitSec;
     cam.x = S.car.x; cam.z = S.car.z;
@@ -2858,6 +2859,14 @@
     for (var L = 0; L < city.lights.length; L++) city.lights[L].phase += dt * 0.5;
     car.pitch = 0; car.roll = Math.max(-0.14, Math.min(0.14, (car.yawRate || 0) * (car.speed || 0) * 0.006));
     simT += dt; simMax = Math.max(simMax, car.speed || 0);
+    /* تشخيص الرحلات الميتة: واقف في طابور ولا بيرجع ويعيد الخطة */
+    if ((car.speed || 0) < 1.0) {
+      simCur.lowT += dt;
+      var fx9 = Math.sin(car.yaw), fz9 = Math.cos(car.yaw);
+      var near9 = world.near(car.x + fx9 * 2.5, car.z + fz9 * 2.5, 3.0, []);
+      if (near9 && near9.length) simCur.blockT += dt;
+    }
+    if (S.driver && S.driver.rev > 0) simCur.revT += dt;
     S.timeLeft = simCur.limitSec - simT;
     var d = Math.hypot(car.x - simCur.to[0], car.z - simCur.to[1]);
     if (d < 6) {
@@ -2877,6 +2886,8 @@
     if (simT > simCur.limitSec + 40 || car.hp <= 0) {
       simCur.tookSec = +simT.toFixed(1); simCur.peakKmh = Math.round(simMax * 3.6);
       simCur.hits = simHits; simCur.ok = false;
+      simCur.dead = { low: Math.round(simCur.lowT), rev: Math.round(simCur.revT), block: Math.round(simCur.blockT),
+        endD: Math.round(Math.hypot(car.x - simCur.to[0], car.z - simCur.to[1])) };
       simCur.avgKmh = Math.round(simCur.pathM / simT * 3.6);
       simRes.push(simCur);
       simNext();
@@ -2903,13 +2914,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r34';
+  var BUILD = 'r35';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '07:36';
+  var BUILT = '07:42';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
