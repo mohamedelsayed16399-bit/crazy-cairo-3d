@@ -103,6 +103,15 @@ if (ECON) {
     `حلقات=${loops.length} ثابتة=${hardCoded.length} fac.length=${overLength.length}`);
 }
 
+/* --- مسافة اللمس بين الأزرار ≥ ١٢px (r75) --- */
+{
+  const html = read('index.html');
+  const padGap = +(html.match(/\.pad\{[^}]*gap:\s*(\d+)px/) || [])[1] || 0;
+  const hbW = +(html.match(/\.key\.hb\{[^}]*width:\s*(\d+)px/) || [])[1] || 0;
+  check('مسافة الأزرار ≥ ١٢px', padGap >= 12, `gap=${padGap}px`);
+  check('زرار الهاند مش أصغر من ٤٤px', hbW >= 44, `hb=${hbW}px`);
+}
+
 /* --- ختم البيلد مش في وش اللاعب (r72) --- */
 {
   const html = read('index.html');
