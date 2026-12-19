@@ -1,6 +1,10 @@
 /* كريزي كايرو — محرك رسم WebGL خفيف من غير أي مكتبات */
 (function (g) {
   'use strict';
+  /* تيار عشوائية للرسم بس، منفصل عن تيار اللعب */
+  var _vs = 20261219 >>> 0;
+  function vrnd() { _vs = (_vs * 1664525 + 1013904223) >>> 0; return _vs / 4294967296; }
+  g.vrnd = vrnd;
 
   /* ---------- رياضيات ---------- */
   var M = {
@@ -428,18 +432,13 @@
 /* كريزي كايرو — رسم الخامات والأشكال (كله بالكود، من غير أي ملفات) */
 (function (g) {
   'use strict';
-  var CE = g.CE;
-  /* تيار عشوائية للرسم بس، منفصل عن تيار اللعب: الرسم بيتنفذ كل فريم،
-     فلو سحب من نفس التيار بيبقى قرار اللعبة معتمد على عدد الفريمات */
-  var _vs = 20261219 >>> 0;
-  function vrnd() { _vs = (_vs * 1664525 + 1013904223) >>> 0; return _vs / 4294967296; }
-  g.vrnd = vrnd;
+  var CE = g.CE, vrnd = g.vrnd;
 
   function cv(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
   function noise(ctx, w, h, amt) {
     var d = ctx.getImageData(0, 0, w, h), p = d.data;
     for (var i = 0; i < p.length; i += 4) {
-      var n = (Math.random() - 0.5) * amt;
+      var n = (vrnd() - 0.5) * amt;
       p[i] += n; p[i + 1] += n; p[i + 2] += n;
     }
     ctx.putImageData(d, 0, 0);
@@ -450,8 +449,8 @@
     var S = 256, c = cv(S, S), x = c.getContext('2d');
     var BASE = ['#c8694a', '#d8b877', '#7fa593', '#c98a82', '#8e97a4', '#d9c49a'];
     x.fillStyle = BASE[variant % 6]; x.fillRect(0, 0, S, S);
-    for (var p = 0; p < 14; p++) { x.fillStyle = 'rgba(255,255,255,' + (0.03 + Math.random() * 0.06) + ')'; x.beginPath(); x.ellipse(Math.random() * S, Math.random() * S, 10 + Math.random() * 40, 6 + Math.random() * 24, Math.random() * 3, 0, 7); x.fill(); }
-    for (var q = 0; q < 10; q++) { x.fillStyle = 'rgba(60,45,30,' + (0.04 + Math.random() * 0.07) + ')'; x.beginPath(); x.ellipse(Math.random() * S, Math.random() * S, 12 + Math.random() * 34, 8 + Math.random() * 20, Math.random() * 3, 0, 7); x.fill(); }
+    for (var p = 0; p < 14; p++) { x.fillStyle = 'rgba(255,255,255,' + (0.03 + vrnd() * 0.06) + ')'; x.beginPath(); x.ellipse(vrnd() * S, vrnd() * S, 10 + vrnd() * 40, 6 + vrnd() * 24, vrnd() * 3, 0, 7); x.fill(); }
+    for (var q = 0; q < 10; q++) { x.fillStyle = 'rgba(60,45,30,' + (0.04 + vrnd() * 0.07) + ')'; x.beginPath(); x.ellipse(vrnd() * S, vrnd() * S, 12 + vrnd() * 34, 8 + vrnd() * 20, vrnd() * 3, 0, 7); x.fill(); }
     var wx = 62, wy = 36, ww = 132, wh = 112;
     x.fillStyle = 'rgba(40,32,24,0.35)'; x.fillRect(wx - 8, wy - 8, ww + 16, wh + 16);
     var wg = x.createLinearGradient(wx, wy, wx + ww, wy + wh);
@@ -529,12 +528,12 @@
     x.fillStyle = '#4c4a46'; x.fillRect(0, 0, S, S);
     noise(x, S, S, 26);
     for (var i = 0; i < 30; i++) {
-      x.fillStyle = 'rgba(18,18,18,' + (0.10 + Math.random() * 0.22) + ')';
-      x.beginPath(); x.ellipse(Math.random() * S, Math.random() * S, 6 + Math.random() * 30, 4 + Math.random() * 16, Math.random() * 3, 0, 7); x.fill();
+      x.fillStyle = 'rgba(18,18,18,' + (0.10 + vrnd() * 0.22) + ')';
+      x.beginPath(); x.ellipse(vrnd() * S, vrnd() * S, 6 + vrnd() * 30, 4 + vrnd() * 16, vrnd() * 3, 0, 7); x.fill();
     }
     for (var j = 0; j < 10; j++) {
-      x.strokeStyle = 'rgba(180,172,160,0.22)'; x.lineWidth = 1 + Math.random() * 2.5;
-      x.beginPath(); x.moveTo(Math.random() * S, Math.random() * S); x.lineTo(Math.random() * S, Math.random() * S); x.stroke();
+      x.strokeStyle = 'rgba(180,172,160,0.22)'; x.lineWidth = 1 + vrnd() * 2.5;
+      x.beginPath(); x.moveTo(vrnd() * S, vrnd() * S); x.lineTo(vrnd() * S, vrnd() * S); x.stroke();
     }
     return c;
   }
@@ -548,8 +547,8 @@
       x.beginPath(); x.moveTo(0, i * 64); x.lineTo(S, i * 64); x.stroke();
     }
     for (var k = 0; k < 18; k++) {
-      x.fillStyle = 'rgba(70,60,50,' + (0.03 + Math.random() * 0.06) + ')';
-      x.fillRect(Math.random() * S, Math.random() * S, 20 + Math.random() * 40, 16 + Math.random() * 30);
+      x.fillStyle = 'rgba(70,60,50,' + (0.03 + vrnd() * 0.06) + ')';
+      x.fillRect(vrnd() * S, vrnd() * S, 20 + vrnd() * 40, 16 + vrnd() * 30);
     }
     return c;
   }
@@ -576,13 +575,13 @@
     g2.addColorStop(1.00, '#cfc3a8');
     x.fillStyle = g2; x.fillRect(0, 0, S, S);
     for (var i = 0; i < 5; i++) {
-      var cx2 = S * (0.04 + Math.random() * 0.92), cy2 = S * (0.27 + Math.random() * 0.12);
-      var r = 14 + Math.random() * 22;
+      var cx2 = S * (0.04 + vrnd() * 0.92), cy2 = S * (0.27 + vrnd() * 0.12);
+      var r = 14 + vrnd() * 22;
       for (var k = 0; k < 3; k++) {
-        var ox = (Math.random() - 0.5) * r * 2.2, oy = (Math.random() - 0.5) * r * 0.5;
+        var ox = (vrnd() - 0.5) * r * 2.2, oy = (vrnd() - 0.5) * r * 0.5;
         var cg = x.createRadialGradient(cx2 + ox, cy2 + oy, 1, cx2 + ox, cy2 + oy, r);
-        cg.addColorStop(0, 'rgba(255,255,255,' + (0.62 + Math.random() * 0.22) + ')');
-        cg.addColorStop(0.55, 'rgba(255,252,246,' + (0.30 + Math.random() * 0.22) + ')');
+        cg.addColorStop(0, 'rgba(255,255,255,' + (0.62 + vrnd() * 0.22) + ')');
+        cg.addColorStop(0.55, 'rgba(255,252,246,' + (0.30 + vrnd() * 0.22) + ')');
         cg.addColorStop(1, 'rgba(255,255,255,0)');
         x.fillStyle = cg; x.beginPath(); x.ellipse(cx2 + ox, cy2 + oy, r * 1.8, r * 0.6, 0, 0, 7); x.fill();
       }
@@ -728,10 +727,10 @@
     road.planeY(city.size / 2, city.size / 2, ext, ext, 0, [0.55, 0.54, 0.5], 12);
     /* ضواحي بعيدة على الأفق */
     for (var sb = 0; sb < 70; sb++) {
-      var ang = (sb / 70) * Math.PI * 2 + Math.random() * 0.05;
-      var rad = 380 + Math.random() * 260;
+      var ang = (sb / 70) * Math.PI * 2 + vrnd() * 0.05;
+      var rad = 380 + vrnd() * 260;
       var sx3 = city.size / 2 + Math.cos(ang) * rad, sz3 = city.size / 2 + Math.sin(ang) * rad;
-      var sw3 = 14 + Math.random() * 26, sh3 = 10 + Math.random() * 30;
+      var sw3 = 14 + vrnd() * 26, sh3 = 10 + vrnd() * 30;
       fac[sb % 6].box(sx3, 0, sz3, sw3, sh3, sw3, [0.82, 0.8, 0.76], { tu: 3.4, tv: 3.4, top: [0.6, 0.6, 0.58] });
     }
     var i, j;
@@ -782,16 +781,16 @@
     }
     /* أسلاك كهربا بين العمارات */
     for (j = 0; j <= city.nb; j++) for (i = 0; i < city.nb; i++) {
-      if (Math.random() > 0.55) continue;
+      if (vrnd() > 0.55) continue;
       var wx0 = i * P + RW / 2 + 3, wx1 = (i + 1) * P - RW / 2 - 3;
-      var wy = 8 + Math.random() * 3;
-      flat.box((wx0 + wx1) / 2, wy, j * P + (Math.random() - 0.5) * 3, wx1 - wx0, 0.07, 0.07, [0.10, 0.10, 0.12], { skip: 'xyz' });
+      var wy = 8 + vrnd() * 3;
+      flat.box((wx0 + wx1) / 2, wy, j * P + (vrnd() - 0.5) * 3, wx1 - wx0, 0.07, 0.07, [0.10, 0.10, 0.12], { skip: 'xyz' });
     }
     for (i = 0; i <= city.nb; i++) for (j = 0; j < city.nb; j++) {
-      if (Math.random() > 0.55) continue;
+      if (vrnd() > 0.55) continue;
       var wz0 = j * P + RW / 2 + 3, wz1 = (j + 1) * P - RW / 2 - 3;
-      var wy2 = 8 + Math.random() * 3;
-      flat.box(i * P + (Math.random() - 0.5) * 3, wy2, (wz0 + wz1) / 2, 0.07, 0.07, wz1 - wz0, [0.10, 0.10, 0.12], { skip: 'xyz' });
+      var wy2 = 8 + vrnd() * 3;
+      flat.box(i * P + (vrnd() - 0.5) * 3, wy2, (wz0 + wz1) / 2, 0.07, 0.07, wz1 - wz0, [0.10, 0.10, 0.12], { skip: 'xyz' });
     }
     /* المباني */
     for (i = 0; i < city.buildings.length; i++) {
@@ -800,7 +799,7 @@
       var TINTS = [[1.00, 0.46, 0.34], [1.00, 0.80, 0.28], [0.62, 0.72, 0.44], [0.56, 0.64, 0.76],
         [0.96, 0.86, 0.62], [0.86, 0.56, 0.42], [0.72, 0.64, 0.56], [0.88, 0.74, 0.46],
         [0.94, 0.62, 0.50], [0.70, 0.76, 0.60]];
-      var tint = TINTS[Math.floor(Math.random() * TINTS.length)].slice();
+      var tint = TINTS[Math.floor(vrnd() * TINTS.length)].slice();
       fac[b.variant].box(bcx, 0.18, bcz, bw, b.h, bd, tint, { tu: 3.4, tv: 3.4, top: [0.62, 0.6, 0.56] });
       /* كرانيش السطح */
       flat.box(bcx, b.h + 0.18, bcz, bw + 0.5, 0.7, bd + 0.5, [0.72, 0.69, 0.62], { skip: 'xy' });
@@ -833,11 +832,11 @@
           var C2 = [ax2 + tx * aw / 2, 3.4, az2 + tz * aw / 2 + fc.nz * 0], D2 = [ax2 - tx * aw / 2, 3.4, az2 - tz * aw / 2];
           var A3 = [fc.x + fc.nx * 0.08 - tx * aw / 2, 3.95, fc.z + fc.nz * 0.08 - tz * aw / 2];
           var B3 = [fc.x + fc.nx * 0.08 + tx * aw / 2, 3.95, fc.z + fc.nz * 0.08 + tz * aw / 2];
-          var cw = [0.62 + Math.random() * 0.3, 0.2 + Math.random() * 0.2, 0.16];
+          var cw = [0.62 + vrnd() * 0.3, 0.2 + vrnd() * 0.2, 0.16];
           shop.quad(A3, B3, B2, A2, 0, 1, 0, [0, 0, 1, 0, 1, 1, 0, 1], cw);
           /* لافتة */
           var sw = Math.min(fc.len * 0.86, 11), sh = 1.9, sy = 4.0;
-          var si = Math.floor(Math.random() * 16);
+          var si = Math.floor(vrnd() * 16);
           var u0 = (si % 4) / 4, v0 = 1 - (Math.floor(si / 4) + 1) / 4;
           var sx2 = fc.x + fc.nx * 0.14, sz2 = fc.z + fc.nz * 0.14;
           var hw2 = sw / 2;
@@ -845,10 +844,10 @@
             [sx2 + tx * hw2, sy + sh, sz2 + tz * hw2], [sx2 - tx * hw2, sy + sh, sz2 - tz * hw2],
             fc.nx, 0, fc.nz, [u0, v0, u0 + 0.25, v0, u0 + 0.25, v0 + 0.25, u0, v0 + 0.25], [1, 1, 1]);
           /* لافتة ضخمة مدهونة على الحيطة */
-          if (b.h > 15 && Math.random() < 0.62) {
+          if (b.h > 15 && vrnd() < 0.62) {
             var bw2 = Math.min(fc.len * 0.78, 13), bh2 = bw2 / 2;
-            var by2 = 6.2 + Math.random() * 2.0;
-            var bi = Math.floor(Math.random() * 4);
+            var by2 = 6.2 + vrnd() * 2.0;
+            var bi = Math.floor(vrnd() * 4);
             var bu0 = (bi % 2) / 2, bv0 = 1 - (Math.floor(bi / 2) + 1) / 2;
             var bx2 = fc.x + fc.nx * 0.12, bz2 = fc.z + fc.nz * 0.12;
             var bhw = bw2 / 2;
@@ -869,7 +868,7 @@
           }
         }
         /* بلكونات: بلوكات صغيرة كل دور، ليها أرضية ودرابزين غامق */
-        if (Math.random() < 0.75) {
+        if (vrnd() < 0.75) {
           var segN = fc.len > 15 ? 3 : 2, segW = Math.min(3.2, fc.len * 0.26);
           for (var fl = 1; fl * 3.4 + 4.4 < b.h; fl++) {
             if (fl % 2 === 0) continue;
@@ -885,11 +884,11 @@
         }
       }
       /* سطح: خزان ومروحة ودش */
-      if (Math.random() < 0.7) {
-        var tkx = b.x0 + 2 + Math.random() * (bw - 4), tkz = b.z0 + 2 + Math.random() * (bd - 4);
+      if (vrnd() < 0.7) {
+        var tkx = b.x0 + 2 + vrnd() * (bw - 4), tkz = b.z0 + 2 + vrnd() * (bd - 4);
         flat.box(tkx, b.h + 0.9, tkz, 1.4, 1.5, 1.4, [0.82, 0.8, 0.75], { skip: 'x' });
       }
-      if (Math.random() < 0.5) flat.box(b.x0 + 1.5, b.h + 0.9, b.z0 + 1.5, 0.7, 1.4, 0.7, [0.55, 0.55, 0.55], { skip: 'x' });
+      if (vrnd() < 0.5) flat.box(b.x0 + 1.5, b.h + 0.9, b.z0 + 1.5, 0.7, 1.4, 0.7, [0.55, 0.55, 0.55], { skip: 'x' });
     }
     /* معالم عالية في الأفق: مآذن وأبراج ومداخن */
     var lr = rngLike(city.seed || 7);
@@ -2882,9 +2881,9 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r27';
+  var BUILD = 'r28';
   window.BUILD = BUILD;
-  var BUILT = '06:13';
+  var BUILT = '06:22';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
