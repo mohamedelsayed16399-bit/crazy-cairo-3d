@@ -349,6 +349,36 @@ if (City && ctx.CE && ctx.CEArt) {
     o2.err || `رصيف x=${o2.curbX} من ${o.curbX} · كرنيش x=${o2.corX} من ${o.corX}`);
 }
 
+
+/* --- ألوان الحوائط: الجيران لازم يختلفوا، والدرجة تتغيّر مش اللون بس ---
+   الشارع كان بيقرا حيطة واحدة متكررة لأن اللون كان عشوائي من بالِت صغير،
+   فمبنى جنب مبنى كان بيطلع نفس اللون. التوزيع بقى بالموقع. */
+if (City) {
+  const tf = ctx.tintFor;
+  check('دالة لون الحوائط موجودة', typeof tf === 'function');
+  if (typeof tf === 'function') {
+    const city2 = City.generate(3);
+    const same = (a, b) => Math.abs(a[0] - b[0]) < 0.02 && Math.abs(a[1] - b[1]) < 0.02 && Math.abs(a[2] - b[2]) < 0.02;
+    let dup = 0, pairs = 0;
+    for (let i = 1; i < city2.buildings.length; i++) {
+      const A = city2.buildings[i - 1].tint, B = city2.buildings[i].tint;
+      if (!A || !B) continue;
+      pairs++;
+      if (same(A, B)) dup++;
+    }
+    check('الجيران مش نفس اللون', pairs > 50 && dup === 0, `${dup} زوج متطابق من ${pairs}`);
+    const uniq = new Set(city2.buildings.map(b => b.tint ? b.tint.map(v => v.toFixed(2)).join(',') : ''));
+    check('البالِت واسع فعلاً', uniq.size >= 20, `${uniq.size} لون مختلف`);
+    const lums = city2.buildings.filter(b => b.tint).map(b => 0.299 * b.tint[0] + 0.587 * b.tint[1] + 0.114 * b.tint[2]);
+    const lmin = Math.min(...lums), lmax = Math.max(...lums);
+    check('الإضاءة بتتغيّر مش اللون بس', lmax - lmin > 0.25, `من ${lmin.toFixed(2)} لـ ${lmax.toFixed(2)}`);
+    /* control سلبي: توزيع ثابت (زي العشوائي اللي بيوقع على نفس الرقم) لازم يطلع مكرر */
+    let oldDup = 0;
+    for (let i = 1; i < 200; i++) if (same(tf(0), tf(0))) oldDup++;
+    check('control: توزيع ثابت بيطلع نفس اللون', oldDup === 199, `${oldDup} تكرار`);
+  }
+}
+
 /* --- الحمايات اللي اتكسرت قبل كده ومكنتش تبان --- */
 {
   check('وقفة عند الخروج من التطبيق موجودة', /visibilitychange/.test(src) && /pagehide/.test(src));
