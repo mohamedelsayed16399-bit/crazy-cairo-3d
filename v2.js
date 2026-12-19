@@ -1792,6 +1792,20 @@
     S.phase = 'pickup';
     el.obj.textContent = 'روح للراكب · ' + Math.round(pick.len) + ' م';
   }
+  /* ---------- كارت نتيجة الرحلة ---------- */
+  var tripT = null;
+  function tripCard(big, mid, sub2, bad) {
+    var c = document.getElementById('tripcard');
+    if (!c) return;
+    c.className = bad ? 'bad' : '';
+    c.innerHTML = '<div class="big">' + big + '</div><div class="mid">' + mid + '</div>' +
+      (sub2 ? '<div class="sub2">' + sub2 + '</div>' : '');
+    void c.offsetWidth;
+    c.classList.add('show');
+    if (Q.has('card')) return;
+    if (tripT) clearTimeout(tripT);
+    tripT = setTimeout(function () { c.classList.remove('show'); }, 2100);
+  }
   function boardPassenger() {
     var pick = farStop({ x: S.car.x, z: S.car.z }, 190, 620);
     S.target = { x: pick.stop.x, z: pick.stop.z, kind: 'dropoff', len: pick.len };
@@ -1808,12 +1822,15 @@
     var pay = Math.round(25 + S.target.len * 0.32 + bonus);
     S.money += pay; S.trips++; S.runTrips++;
     if (S.money > S.best) { S.best = S.money; try { localStorage.setItem('cc_best', String(S.best)); } catch (e) { } }
-    toast('+' + pay + ' ج.م', 'مشوار ناجح · مكافأة وقت ' + bonus, 1900);
+    var took = Math.round(S.timeLimit - S.timeLeft);
+    tripCard('+' + pay + ' ج.م', 'مشوار ناجح · ' + took + ' ثانية',
+      'مكافأة وقت +' + bonus + ' · ' + Math.round(S.target.len) + ' متر', false);
     cash();
     newTrip();
   }
   function failTrip() {
-    toast('الوقت خلص', 'الراكب نزل زعلان', 1700);
+    tripCard('الوقت خلص', 'الراكب نزل زعلان',
+      'فاضل ' + Math.round(S.target.len) + ' متر · حاول تاني', true);
     beep(220, 0.3, 'sawtooth', 0.16);
     S.timeLeft = 0;
     newTrip();
@@ -2343,7 +2360,9 @@
     while (simActive && guard < 120000) { simStep(1 / 60); guard++; }
     render(1 / 60);
   }
-  if (!SIM) { S.mode = 'menu'; if (Q.has('auto')) setTimeout(startGame, 60); requestAnimationFrame(frame); }
+  if (!SIM) { S.mode = 'menu'; if (Q.has('auto')) setTimeout(startGame, 60);
+    if (Q.has('card')) setTimeout(function () { tripCard('+45 ج.م', 'مشوار ناجح · 38 ثانية', 'مكافأة وقت +12 · 240 متر', false); }, 900);
+    requestAnimationFrame(frame); }
   if (SIM) requestAnimationFrame(frame);
   g.__CC = { S: S, city: city, world: world, traffic: traffic, start: startGame, cam: cam, meshes: meshes, cityMesh: cityMesh,
     debug: function () {
