@@ -100,17 +100,66 @@
   };
 
   /* ---------- تحميل على الكارت ---------- */
+  /* الـindex كان Uint16 دايمًا. أي ميش عدّى ٦٥٥٣٦ رأس كان الـindex بيلف
+     (٦٥٥٣٦+k بيرجع k) فالهندسة بتتفرقع: مثلثات بتوصل رؤوس متباعدة وبتطلع
+     حتت طايرة في السما. دلوقتي: 32-bit لو المتصفح بيدعمها، وإلا الميش بيتقسّم
+     لأكتر من بافر كل واحد تحت ٦٥٥٣٦ رأس. */
   function meshOf(gl, mb) {
-    function buf(arr, n) {
+    function buf(arr) {
       var b = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, b);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
       return b;
     }
-    var ib = gl.createBuffer();
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(mb.i), gl.STATIC_DRAW);
-    return { pos: buf(mb.p, 3), nrm: buf(mb.n, 3), uv: buf(mb.uv, 2), col: buf(mb.c, 3), idx: ib, count: mb.i.length };
+    var maxIdx = 0, i;
+    for (i = 0; i < mb.i.length; i++) if (mb.i[i] > maxIdx) maxIdx = mb.i[i];
+    if (maxIdx <= 65535) {
+      var ib0 = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib0);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(mb.i), gl.STATIC_DRAW);
+      return { pos: buf(mb.p), nrm: buf(mb.n), uv: buf(mb.uv), col: buf(mb.c), idx: ib0, count: mb.i.length, type: gl.UNSIGNED_SHORT, parts: null };
+    }
+    /* كبير: ٣٢ بت لو ينفع */
+    var u32 = gl.getExtension('OES_element_index_uint');
+    if (u32) {
+      var ib1 = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib1);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(mb.i), gl.STATIC_DRAW);
+      return { pos: buf(mb.p), nrm: buf(mb.n), uv: buf(mb.uv), col: buf(mb.c), idx: ib1, count: mb.i.length, type: gl.UNSIGNED_INT, parts: null };
+    }
+    /* مفيش ٣٢ بت: تقسيم لأجزاء، كل جزء رؤوسه مُعاد ترقيمها من الصفر */
+    var parts = [], cur = null;
+    function newPart() { cur = { map: {}, np: [], nn: [], nu: [], nc: [], ni: [] }; parts.push(cur); return cur; }
+    for (var t = 0; t < mb.i.length; t += 3) {
+      var a = mb.i[t], b2 = mb.i[t + 1], c2 = mb.i[t + 2];
+      if (!cur) newPart();
+      var need = 0;
+      var seen = {};
+      var tri = [a, b2, c2];
+      for (var k = 0; k < 3; k++) { if (!(tri[k] in cur.map) && !seen[tri[k]]) { seen[tri[k]] = 1; need++; } }
+      if (Object.keys(cur.map).length + need > 65536) newPart();
+      for (var k2 = 0; k2 < 3; k2++) {
+        var vi = tri[k2], m = cur.map[vi];
+        if (m === undefined) {
+          m = Object.keys(cur.map).length;
+          cur.map[vi] = m;
+          cur.np.push(mb.p[vi * 3], mb.p[vi * 3 + 1], mb.p[vi * 3 + 2]);
+          cur.nn.push(mb.n[vi * 3], mb.n[vi * 3 + 1], mb.n[vi * 3 + 2]);
+          cur.nu.push(mb.uv[vi * 2], mb.uv[vi * 2 + 1]);
+          cur.nc.push(mb.c[vi * 3], mb.c[vi * 3 + 1], mb.c[vi * 3 + 2]);
+        }
+        cur.ni.push(m);
+      }
+    }
+    var outParts = [];
+    for (var q = 0; q < parts.length; q++) {
+      var pp = parts[q];
+      var ibq = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibq);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(pp.ni), gl.STATIC_DRAW);
+      outParts.push({ pos: buf(pp.np), nrm: buf(pp.nn), uv: buf(pp.nu), col: buf(pp.nc), idx: ibq, count: pp.ni.length, type: gl.UNSIGNED_SHORT });
+    }
+    return { pos: outParts[0].pos, nrm: outParts[0].nrm, uv: outParts[0].uv, col: outParts[0].col, idx: outParts[0].idx, count: outParts[0].count, type: gl.UNSIGNED_SHORT, parts: outParts };
   }
 
   var VS = [
@@ -225,8 +274,15 @@
     gl.uniform1f(this.u.uUnlit, o.unlit ? 1 : 0);
     if (o.depthOff) gl.disable(gl.DEPTH_TEST);
     if (o.blend) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }
-    this.bind(mesh);
-    gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+    if (mesh.parts) {
+      for (var pi = 0; pi < mesh.parts.length; pi++) {
+        this.bind(mesh.parts[pi]);
+        gl.drawElements(gl.TRIANGLES, mesh.parts[pi].count, mesh.parts[pi].type, 0);
+      }
+    } else {
+      this.bind(mesh);
+      gl.drawElements(gl.TRIANGLES, mesh.count, mesh.type || gl.UNSIGNED_SHORT, 0);
+    }
     if (o.blend) { gl.disable(gl.BLEND); gl.depthMask(true); }
     if (o.depthOff) gl.enable(gl.DEPTH_TEST);
     if (o.nofog) gl.uniform1f(this.u.uFogDensity, this._fogD);
@@ -3446,13 +3502,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r69';
+  var BUILD = 'r70';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = 'fc091c';
+  var BUILT = 'ef4ff4';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
