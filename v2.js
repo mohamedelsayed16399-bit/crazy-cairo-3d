@@ -2481,6 +2481,35 @@
     quadOut(mb, B[3], B[0], T[0], T[3], -1, 0, 0, o.side || col);
     if (o.top !== false) quadOut(mb, T[3], T[2], T[1], T[0], 0, 1, 0, o.top || col);
   }
+
+  /* عجلة أسطوانية: tread بحلقات + وشّين. العجلة المربعة كانت أكبر حاجة
+     بتخلي العربية تقرا صندوق — العجلة المدورة هي أول إشارة "عربية". */
+  function triOut(mb, a, b, c, nx, ny, nz, col) {
+    var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+    var vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    var cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
+    if (cx * nx + cy * ny + cz * nz < 0) { var tb = b; b = c; c = tb; }
+    mb.tri(a, b, c, nx, ny, nz, col);
+  }
+  function addCyl(mb, x, y, z, r, halfW, col, hubCol, sides) {
+    var n = sides || 16;
+    for (var i = 0; i < n; i++) {
+      var a0 = i / n * 2 * Math.PI, a1 = (i + 1) / n * 2 * Math.PI, am = (a0 + a1) / 2;
+      var y0 = y + Math.cos(a0) * r, z0 = z + Math.sin(a0) * r;
+      var y1 = y + Math.cos(a1) * r, z1 = z + Math.sin(a1) * r;
+      quadOut(mb, [x - halfW, y0, z0], [x + halfW, y0, z0], [x + halfW, y1, z1], [x - halfW, y1, z1],
+        0, Math.cos(am), Math.sin(am), col);
+    }
+    for (var s = -1; s <= 1; s += 2) {
+      var cx = x + s * halfW, C = [cx, y, z];
+      for (var j = 0; j < n; j++) {
+        var b0 = j / n * 2 * Math.PI, b1 = (j + 1) / n * 2 * Math.PI;
+        var A = [cx, y + Math.cos(b0) * r * 0.99, z + Math.sin(b0) * r * 0.99];
+        var B = [cx, y + Math.cos(b1) * r * 0.99, z + Math.sin(b1) * r * 0.99];
+        triOut(mb, C, A, B, s, 0, 0, hubCol || col);
+      }
+    }
+  }
   function buildTaxi() {
     var mb = new MB();
     var yellow = [0.99, 0.78, 0.08], yellowD = [0.90, 0.68, 0.06], black = [0.08, 0.08, 0.10],
@@ -2488,9 +2517,12 @@
         tyre = [0.05, 0.05, 0.06], hub = [0.44, 0.45, 0.48], chrome = [0.82, 0.83, 0.85],
         lamp = [1, 0.96, 0.76], red = [0.86, 0.10, 0.08], amber = [0.95, 0.55, 0.08];
     function wheel(z, side) {
-      var x = side * 1.02;
-      addBoxRot(mb, x, 0.02, z, 0.28, 0.66, 0.72, 0, tyre);
-      addBoxRot(mb, x + side * 0.02, 0.18, z, 0.30, 0.30, 0.30, 0, hub);
+      var x = side * 1.00;
+      /* تجويف الرفرف غامق ورا العجلة عشان العجلة تبان جوّه قوس */
+      addBoxRot(mb, x - side * 0.10, 0.02, z, 0.26, 0.78, 0.86, 0, [0.05, 0.05, 0.055]);
+      addCyl(mb, x, 0.37, z, 0.37, 0.135, tyre, hub, 18);
+      /* صرة العجلة: دايرة فاتحة أصغر على الوش */
+      addCyl(mb, x + side * 0.005, 0.37, z, 0.19, 0.145, hub, [0.62, 0.63, 0.66], 14);
     }
     wheel(1.40, 1); wheel(1.40, -1); wheel(-1.42, 1); wheel(-1.42, -1);
     /* بدن + رفارف */
@@ -3900,13 +3932,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r83';
+  var BUILD = 'r84';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '766553';
+  var BUILT = '85eb99';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
