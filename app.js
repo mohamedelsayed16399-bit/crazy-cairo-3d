@@ -1467,6 +1467,7 @@
       var d = dist(this.path[k], car);
       if (d < bd) { bd = d; best = k; }
     }
+    this.lastOff = bd;
     if (bd > 14) return -1;
     return best;
   };
@@ -2867,6 +2868,8 @@
       if (near9 && near9.length) simCur.blockT += dt;
     }
     if (S.driver && S.driver.rev > 0) simCur.revT += dt;
+    if (S.driver && S.driver.lastOff > (simCur.maxOff || 0)) simCur.maxOff = S.driver.lastOff;
+    simCur.replans = S.driver ? S.driver.replans : 0;
     S.timeLeft = simCur.limitSec - simT;
     var d = Math.hypot(car.x - simCur.to[0], car.z - simCur.to[1]);
     if (d < 6) {
@@ -2887,7 +2890,8 @@
       simCur.tookSec = +simT.toFixed(1); simCur.peakKmh = Math.round(simMax * 3.6);
       simCur.hits = simHits; simCur.ok = false;
       simCur.dead = { low: Math.round(simCur.lowT), rev: Math.round(simCur.revT), block: Math.round(simCur.blockT),
-        endD: Math.round(Math.hypot(car.x - simCur.to[0], car.z - simCur.to[1])) };
+        endD: Math.round(Math.hypot(car.x - simCur.to[0], car.z - simCur.to[1])),
+        maxOff: Math.round(simCur.maxOff || 0), replans: simCur.replans || 0 };
       simCur.avgKmh = Math.round(simCur.pathM / simT * 3.6);
       simRes.push(simCur);
       simNext();
@@ -2914,13 +2918,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r35';
+  var BUILD = 'r36';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '07:42';
+  var BUILT = '07:45';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
