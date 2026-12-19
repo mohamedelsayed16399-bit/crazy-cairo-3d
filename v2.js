@@ -164,12 +164,14 @@
 
   var VS = [
     'attribute vec3 aPos;attribute vec3 aNrm;attribute vec2 aUV;attribute vec3 aCol;',
+    /* instancing: مصفوفة لكل نسخة في ٤ خصائص vec4 (GLSL ES 1.0 ماعندهاش mat4 attribute) */
+    'attribute vec4 aI0;attribute vec4 aI1;attribute vec4 aI2;attribute vec4 aI3;uniform float uInst;',
     'uniform mat4 uProj,uView,uModel;uniform vec3 uSun,uEye;uniform float uAlpha;',
     'varying vec3 vCol;varying vec2 vUV;varying float vAlpha;varying vec3 vVP;varying vec3 vN;varying vec3 vW;',
-    'void main(){vec4 wp=uModel*vec4(aPos,1.0);',
+    'void main(){mat4 M=uModel;if(uInst>0.5){M=mat4(aI0,aI1,aI2,aI3);}vec4 wp=M*vec4(aPos,1.0);',
     /* الإضاءة بقت في الفراجمنت: لكل بكسل مش لكل رأس. الرأس بيسلّم النورمال
        والموضع في العالم بس، والحساب كله تحت. */
-    'vN=normalize(mat3(uModel)*aNrm);vW=wp.xyz;vCol=aCol;vUV=aUV;vAlpha=uAlpha;',
+    'vN=normalize(mat3(M)*aNrm);vW=wp.xyz;vCol=aCol;vUV=aUV;vAlpha=uAlpha;',
     'vVP=(uView*wp).xyz;gl_Position=uProj*uView*wp;}'
   ].join('\n');
   var FS = [
@@ -214,13 +216,17 @@
     this.p = p;
     var self = this;
     this.u = {};
-    ['uProj', 'uView', 'uModel', 'uFogColor', 'uFogDensity', 'uSun', 'uAlpha', 'uUseTex', 'uTex', 'uTint', 'uEmissive', 'uCut', 'uEye', 'uSky', 'uGround', 'uUnlit'].forEach(function (n) {
+    ['uProj', 'uView', 'uModel', 'uFogColor', 'uFogDensity', 'uSun', 'uAlpha', 'uUseTex', 'uTex', 'uTint', 'uEmissive', 'uCut', 'uEye', 'uSky', 'uGround', 'uUnlit', 'uInst'].forEach(function (n) {
       self.u[n] = gl.getUniformLocation(p, n);
     });
     this.aPos = gl.getAttribLocation(p, 'aPos');
     this.aNrm = gl.getAttribLocation(p, 'aNrm');
     this.aUV = gl.getAttribLocation(p, 'aUV');
     this.aCol = gl.getAttribLocation(p, 'aCol');
+    this.aI = [gl.getAttribLocation(p, 'aI0'), gl.getAttribLocation(p, 'aI1'), gl.getAttribLocation(p, 'aI2'), gl.getAttribLocation(p, 'aI3')];
+    this.instExt = gl.getExtension('ANGLE_instanced_arrays') || null;
+    this.instBuf = gl.createBuffer();
+    gl.uniform1f(this.u.uInst, 0);
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.CULL_FACE);
     gl.cullFace(gl.BACK);
@@ -293,6 +299,48 @@
     if (o.blend) { gl.disable(gl.BLEND); gl.depthMask(true); }
     if (o.depthOff) gl.enable(gl.DEPTH_TEST);
     if (o.nofog) gl.uniform1f(this.u.uFogDensity, this._fogD);
+  };
+  /* رسم N نسخة من نفس الميش في نداء واحد. mats = Float32Array بطول 16×N. */
+  Renderer.prototype.drawInstanced = function (mesh, mats, n, o) {
+    var gl = this.gl, ext = this.instExt;
+    if (!ext || !n) return 0;
+    o = o || {};
+    gl.uniform1f(this.u.uInst, 1);
+    gl.uniform1f(this.u.uUseTex, o.tex ? 1 : 0);
+    if (o.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.tex); }
+    if (o.tint) gl.uniform3f(this.u.uTint, o.tint[0], o.tint[1], o.tint[2]); else gl.uniform3f(this.u.uTint, 1, 1, 1);
+    gl.uniform1f(this.u.uEmissive, o.emissive || 0);
+    gl.uniform1f(this.u.uAlpha, o.alpha === undefined ? 1 : o.alpha);
+    gl.uniform1f(this.u.uCut, o.cut === undefined ? 0 : o.cut);
+    if (o.nofog) gl.uniform1f(this.u.uFogDensity, 0);
+    gl.uniform1f(this.u.uUnlit, o.unlit ? 1 : 0);
+    if (o.blend) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.instBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, mats, gl.DYNAMIC_DRAW);
+    for (var i = 0; i < 4; i++) {
+      var loc = this.aI[i];
+      if (loc < 0) continue;
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 4, gl.FLOAT, false, 64, i * 16);
+      ext.vertexAttribDivisorANGLE(loc, 1);
+    }
+    this.bind(mesh);
+    var cnt = mesh.parts ? 0 : mesh.count;
+    if (mesh.parts) {
+      for (var pi = 0; pi < mesh.parts.length; pi++) {
+        this.bind(mesh.parts[pi]);
+        ext.drawElementsInstancedANGLE(gl.TRIANGLES, mesh.parts[pi].count, mesh.parts[pi].type, 0, n);
+      }
+    } else {
+      ext.drawElementsInstancedANGLE(gl.TRIANGLES, cnt, mesh.type || gl.UNSIGNED_SHORT, 0, n);
+    }
+    for (var j = 0; j < 4; j++) { if (this.aI[j] >= 0) { ext.vertexAttribDivisorANGLE(this.aI[j], 0); gl.disableVertexAttribArray(this.aI[j]); } }
+    gl.uniform1f(this.u.uInst, 0);
+    if (o.blend) { gl.disable(gl.BLEND); gl.depthMask(true); }
+    if (o.nofog) gl.uniform1f(this.u.uFogDensity, this._fogD);
+    var st = this.stats;
+    if (st) { st.draws++; st.tris += (mesh.count || 0) / 3 * n; }
+    return n;
   };
   Renderer.prototype.texture = function (canvas, repeat, nomip) {
     var gl = this.gl;
@@ -3410,10 +3458,27 @@
       sd(cityMesh.shop, I); sd(cityMesh.sign, I); sd(cityMesh.big, I);
       sd(staticMesh, I);
     }
-    for (var i = 0; i < traffic.cars.length; i++) {
-      var t = traffic.cars[i];
-      if (Math.hypot(t.x - cam.x, t.z - cam.z) > 70) continue;
-      sd(meshOfKind(t), M.model(t.x, 0, t.z, t.yaw, 0, 0, 1, 1, 1));
+    /* ظل عربيات المرور: كان نداء لكل عربية (٧٩ نداء في القياس). دلوقتي
+       نداء واحد لكل نوع ميش بنفس مصفوفة الشمس. */
+    if (R.drawInstanced && !Q.has('noinst')) {
+      var sbk = {};
+      for (var i = 0; i < traffic.cars.length; i++) {
+        var t = traffic.cars[i];
+        if (Math.hypot(t.x - cam.x, t.z - cam.z) > 55) continue;
+        var kk = (t.kind || 'sedan') + '';
+        var b = sbk[kk];
+        if (!b) b = sbk[kk] = { mesh: meshOfKind(t), mats: [], n: 0 };
+        var m0 = M.mul(FLAT, M.model(t.x, 0, t.z, t.yaw, 0, 0, 1, 1, 1));
+        for (var q0 = 0; q0 < 16; q0++) b.mats.push(m0[q0]);
+        b.n++;
+      }
+      for (var key2 in sbk) { var bb = sbk[key2]; if (bb.n) R.drawInstanced(bb.mesh, new Float32Array(bb.mats), bb.n, sh); }
+    } else {
+      for (var i2 = 0; i2 < traffic.cars.length; i2++) {
+        var t2 = traffic.cars[i2];
+        if (Math.hypot(t2.x - cam.x, t2.z - cam.z) > 55) continue;
+        sd(meshOfKind(t2), M.model(t2.x, 0, t2.z, t2.yaw, 0, 0, 1, 1, 1));
+      }
     }
     if (S.car && !kitCarMesh) sd(meshes.taxi, M.model(S.car.x, 0, S.car.z, S.car.yaw, 0, 0, 1, 1, 1));
   }
@@ -3525,13 +3590,19 @@
         { tex: kitGrimeTex, blend: true, alpha: 0.22 });
       /* مدى الرسم: ٩٥ متر بدل ١٥٠. الفريم كان بيشيل ٥٣٧ ألف مثلث في ٣٠٠ درا،
          وده كتير على تليفون. اللي برّه ٩٥ متر مش باين في الضباب أصلًا. */
-      var kd = 95, kd2 = 52;
+      var kd = Q.has('kd') ? (parseFloat(Q.get('kd')) || 95) : 95;
+      var kd2 = Q.has('kd2') ? (parseFloat(Q.get('kd2')) || 52) : 52;
       for (var kc = 0; kc < kitCity.cells.length; kc++) {
         var ce = kitCity.cells[kc];
         var ddx = ce.cx - cam.x, ddz = ce.cz - cam.z;
         var kq = ddx * ddx + ddz * ddz;
         if (kq > (kd + ce.r) * (kd + ce.r)) continue;
         if (ce.mesh) R.draw(ce.mesh, I, { tex: kitTex });
+        /* ظل الخلية المطبوك: شغّال بمفتاح بس (?bake=1). القياس بيّن إنه
+           بيغلي مش بيرخّص — كل مثلث في المبنى بيتنسخ مسطّح على الأرض، فالظل
+           بيدفع تمن ٤٨ خلية تغطية مضاعفة على الأسفلت. الطريقة الصح: خط
+           المحيط (silhouette) مش الجسم كله. */
+        if (ce.meshS && Q.has('bake')) R.draw(ce.meshS, I, { unlit: true, tint: [0.30, 0.28, 0.26], blend: true, alpha: 0.40 });
         /* الطبقة التانية (تفاصيل بلا تكستشر) للقريب بس */
         if (ce.mesh2 && kq < (kd2 + ce.r) * (kd2 + ce.r)) R.draw(ce.mesh2, I, { unlit: true });
       }
@@ -3569,21 +3640,52 @@
       }
     }
     /* عربيات المرور */
+    /* الزحمة والظلال: instanced — نداء واحد لكل (ميش + لون)، ونداء واحد لكل
+       الظلال، بدل نداءين لكل عربية. الدرا هو الأرضية على ANGLE. */
+    var instOK = R.drawInstanced && !Q.has('noinst');
+    var buckets = {}, shadowMats = [], shadowN = 0;
     for (var i = 0; i < traffic.cars.length; i++) {
       var t = traffic.cars[i];
-      var mesh = meshOfKind(t);
-      /* الشرط القديم كان بيعكس الاتجاه: بيشيل العربيات اللي أقرب من ١٤ متر
-         (يعني اللي قدامك بالظبط) وبيرسم كل اللي بعيد. */
       var tdist = Math.hypot(t.x - cam.x, t.z - cam.z);
       if (tdist > 95) continue;
-      if (kitTraffic && kitCarTex) {
-        var km = kitTraffic[i % kitTraffic.length];
-        var kt = [0.98, 0.96, 0.94];
-        if (i % 3 === 1) kt = [0.86, 0.90, 0.96];
-        if (i % 3 === 2) kt = [0.94, 0.92, 0.86];
-        R.draw(km, M.model(t.x, 0, t.z, t.yaw + Math.PI, 0, 0, 1.55, 1.55, 1.55), { tex: kitCarTex, tint: kt });
-      } else R.draw(mesh, M.model(t.x, 0, t.z, t.yaw, 0, 0, 1, 1, 1), {});
-      if (tdist < 45) R.draw(shadowMB, M.model(t.x, 0.03, t.z, t.yaw, 0, 0, 1, 1, 1), { tex: tex.shadow, blend: true, alpha: 0.9 });
+      if (instOK) {
+        var kind = kitTraffic && kitCarTex ? ('k' + (i % kitTraffic.length) + (i % 3)) : ('m' + (i % 4));
+        var bk = buckets[kind];
+        if (!bk) {
+          var km = kitTraffic && kitCarTex ? kitTraffic[i % kitTraffic.length] : meshOfKind(t);
+          var kt = [0.98, 0.96, 0.94];
+          if (i % 3 === 1) kt = [0.86, 0.90, 0.96];
+          if (i % 3 === 2) kt = [0.94, 0.92, 0.86];
+          bk = buckets[kind] = { mesh: km, mats: [], n: 0,
+            o: (kitTraffic && kitCarTex) ? { tex: kitCarTex, tint: kt } : {},
+            s: (kitTraffic && kitCarTex) ? 1.55 : 1, yawOff: (kitTraffic && kitCarTex) ? Math.PI : 0 };
+        }
+        var mm = M.model(t.x, 0, t.z, t.yaw + bk.yawOff, 0, 0, bk.s, bk.s, bk.s);
+        for (var mi = 0; mi < 16; mi++) bk.mats.push(mm[mi]);
+        bk.n++;
+        if (tdist < 45) {
+          var sm = M.model(t.x, 0.03, t.z, t.yaw, 0, 0, 1, 1, 1);
+          for (var si = 0; si < 16; si++) shadowMats.push(sm[si]);
+          shadowN++;
+        }
+      } else {
+        var mesh0 = meshOfKind(t);
+        if (kitTraffic && kitCarTex) {
+          var km0 = kitTraffic[i % kitTraffic.length];
+          var kt0 = [0.98, 0.96, 0.94];
+          if (i % 3 === 1) kt0 = [0.86, 0.90, 0.96];
+          if (i % 3 === 2) kt0 = [0.94, 0.92, 0.86];
+          R.draw(km0, M.model(t.x, 0, t.z, t.yaw + Math.PI, 0, 0, 1.55, 1.55, 1.55), { tex: kitCarTex, tint: kt0 });
+        } else R.draw(mesh0, M.model(t.x, 0, t.z, t.yaw, 0, 0, 1, 1, 1), {});
+        if (tdist < 45) R.draw(shadowMB, M.model(t.x, 0.03, t.z, t.yaw, 0, 0, 1, 1, 1), { tex: tex.shadow, blend: true, alpha: 0.9 });
+      }
+    }
+    if (instOK) {
+      for (var bkey in buckets) {
+        var b0 = buckets[bkey];
+        if (b0.n) R.drawInstanced(b0.mesh, new Float32Array(b0.mats), b0.n, b0.o);
+      }
+      if (shadowN) R.drawInstanced(shadowMB, new Float32Array(shadowMats), shadowN, { tex: tex.shadow, blend: true, alpha: 0.9 });
     }
     /* التاكسي */
     var roll = (car.roll || 0), pitch = (car.pitch || 0);
@@ -4194,7 +4296,7 @@
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '6c6e40';
+  var BUILT = '5452c6';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
@@ -4322,6 +4424,7 @@
     requestAnimationFrame(frame); }
   if (SIM) requestAnimationFrame(frame);
   g.__CC = { S: S, city: city, world: world, traffic: traffic, start: startGame, cam: cam, meshes: meshes, cityMesh: cityMesh, initKit: initKitCity,
+    kit: function () { return kitCity; },
     debug: function () {
       return JSON.stringify({
         car: S.car ? [Math.round(S.car.x), Math.round(S.car.z), +S.car.yaw.toFixed(2), S.car.pitch, S.car.roll, Math.round(S.car.speed*10)/10] : null,
