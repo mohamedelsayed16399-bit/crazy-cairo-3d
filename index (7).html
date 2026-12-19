@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#12100e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>كريزي كايرو — تاكسي وسط البلد</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#12100e;color:#fff;
+  font-family:"Noto Sans Arabic","Samsung Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+  user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;padding:22px;text-align:center;z-index:40;transition:opacity .25s}
+.hidden{display:none!important}
+.veil{background:radial-gradient(circle at 50% 30%,rgba(38,26,16,.86),rgba(10,8,6,.96))}
+h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
+  color:#ffd166;text-shadow:0 3px 0 #7a3f00,0 0 26px rgba(255,170,40,.45)}
+.sub{font-size:16px;color:#f3e2c4;opacity:.92;line-height:1.5}
+.badge{font-size:12px;color:#ffd166;border:1px solid rgba(255,209,102,.45);border-radius:999px;padding:4px 12px}
+.btn{font-family:inherit;font-size:20px;font-weight:800;color:#231a0c;background:linear-gradient(#ffd76a,#f2a81d);
+  border:none;border-radius:16px;padding:15px 34px;box-shadow:0 5px 0 #96560a,0 8px 22px rgba(0,0,0,.45);cursor:pointer}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #96560a}
+.btn.ghost{background:rgba(255,255,255,.1);color:#f6e9d2;box-shadow:0 4px 0 rgba(0,0,0,.35);font-size:16px;padding:11px 22px}
+.btn.small{font-size:15px;padding:10px 18px;border-radius:12px}
+#hud{position:fixed;inset:0;z-index:20;pointer-events:none;font-variant-numeric:tabular-nums}
+.top{position:absolute;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.card{background:rgba(14,11,8,.62);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:6px 10px;backdrop-filter:blur(6px)}
+.money{font-size:19px;font-weight:900;color:#8ce99a}
+.money small{font-size:11px;color:#cfe9d3;font-weight:600}
+.timer{font-size:22px;font-weight:900;color:#ffd166;min-width:78px;text-align:center}
+.timer.warn{color:#ff6b6b;animation:pulse .6s infinite alternate}
+@keyframes pulse{to{transform:scale(1.09)}}
+.dmgwrap{width:86px;height:8px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:5px}
+#dmgbar{height:100%;width:100%;background:linear-gradient(90deg,#8ce99a,#ffd166);transition:width .2s,background .2s}
+#minimap{position:absolute;top:calc(64px + env(safe-area-inset-top));left:8px;width:104px;height:104px;
+  border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(10,8,6,.55)}
+#speedo{position:absolute;bottom:calc(150px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  text-align:center;font-weight:900}
+#speedo b{font-size:30px;color:#fff;text-shadow:0 2px 8px #000}
+#speedo span{font-size:11px;color:#ffd166;display:block;letter-spacing:2px}
+#objective{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  font-size:13px;font-weight:700;color:#ffe9b8;background:rgba(14,11,8,.6);padding:6px 12px;border-radius:999px;
+  white-space:nowrap;max-width:78vw;overflow:hidden;text-overflow:ellipsis}
+#arrow{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;z-index:21;
+  transition:opacity .2s;filter:drop-shadow(0 2px 6px #000)}
+.controls{position:absolute;inset:0;z-index:25}
+.pad{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;pointer-events:auto}
+.pad.left{left:12px}
+.pad.right{right:12px}
+.key{width:74px;height:74px;border-radius:20px;display:flex;align-items:center;justify-content:center;
+  font-size:26px;font-weight:900;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);
+  box-shadow:0 4px 0 rgba(0,0,0,.4);backdrop-filter:blur(4px)}
+.key:active,.key.on{background:rgba(255,209,102,.5);color:#1b1206;transform:translateY(2px)}
+.key.gas{background:rgba(60,200,110,.28);border-color:rgba(140,233,154,.5)}
+.key.brake{background:rgba(230,70,70,.28);border-color:rgba(255,120,120,.5)}
+.key.hb{width:60px;height:60px;font-size:14px;background:rgba(255,160,60,.24);align-self:flex-end}
+#topbtns{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  display:flex;gap:6px;z-index:26;pointer-events:auto;margin-top:32px}
+.icon{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  background:rgba(14,11,8,.6);border:1px solid rgba(255,255,255,.14);font-size:15px;color:#f6e9d2}
+.toast{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%) scale(.9);z-index:35;
+  background:rgba(12,9,6,.9);border:1px solid rgba(255,209,102,.5);border-radius:18px;padding:16px 26px;
+  text-align:center;opacity:0;transition:opacity .18s,transform .18s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast b{display:block;font-size:26px;color:#ffd166}
+.toast i{font-style:normal;font-size:14px;color:#e9d9bd}
+.panel{width:100%;max-width:420px;background:rgba(18,14,10,.92);border:1px solid rgba(255,255,255,.12);
+  border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px;max-height:82vh;overflow:auto}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:rgba(255,255,255,.05);border-radius:12px;padding:10px 12px;text-align:right}
+.row .nm{font-size:15px;font-weight:800}
+.row .ds{font-size:11px;color:#c9b89c;margin-top:2px}
+.row .lv{font-size:12px;color:#ffd166;font-weight:800}
+.stats{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.stat{background:rgba(255,255,255,.06);border-radius:12px;padding:8px 12px;min-width:78px}
+.stat b{display:block;font-size:19px;color:#ffd166}
+.stat span{font-size:11px;color:#cbbda6}
+.foot{position:fixed;bottom:8px;left:0;right:0;text-align:center;font-size:10px;color:rgba(255,255,255,.35);z-index:5}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="top">
+    <div class="card">
+      <div class="money" id="money">0 <small>ج.م</small></div>
+      <div class="dmgwrap"><div id="dmgbar"></div></div>
+    </div>
+    <div class="card timer" id="timer">--</div>
+    <div class="card" style="text-align:center">
+      <div style="font-size:11px;color:#cbbda6">مشاوير</div>
+      <div id="trips" style="font-size:17px;font-weight:900;color:#fff">0</div>
+    </div>
+  </div>
+  <div id="objective">دور على الراكب</div>
+  <div id="topbtns">
+    <div class="icon" id="btn-pause">⏸</div>
+    <div class="icon" id="btn-sound">🔊</div>
+  </div>
+  <canvas id="minimap" width="208" height="208"></canvas>
+  <div id="speedo"><b id="kmh">0</b><span>كم/س</span></div>
+  <svg id="arrow" viewBox="0 0 100 100"><path d="M50 4 L84 88 L50 70 L16 88 Z" fill="#ffd166" stroke="#3a2400" stroke-width="4"/></svg>
+  <div class="controls">
+    <div class="pad left">
+      <div class="key" id="k-left">◀</div>
+      <div class="key" id="k-right">▶</div>
+    </div>
+    <div class="pad right">
+      <div class="key hb" id="k-hb">هاند</div>
+      <div class="key brake" id="k-brake">▼</div>
+      <div class="key gas" id="k-gas">▲</div>
+    </div>
+  </div>
+</div>
+
+<div id="scr-start" class="screen veil">
+  <div class="badge">٣D · من غير تحميل · يشتغل أوفلاين</div>
+  <h1 class="title">كريزي كايرو</h1>
+  <div class="sub">تاكسي مجنون في وسط البلد<br>وصّل الركاب قبل الوقت واجمع الفلوس</div>
+  <button class="btn" id="btn-start">يلا نبدأ</button>
+  <div class="sub" style="font-size:12px;opacity:.7">أفضل رصيد: <b id="best-start">0</b> ج.م</div>
+</div>
+
+<div id="scr-over" class="screen veil hidden">
+  <h1 class="title" style="font-size:32px">خلصت الوردية</h1>
+  <div class="stats" id="over-stats"></div>
+  <button class="btn" id="btn-again">من الأول</button>
+  <div class="sub" style="font-size:12px;opacity:.7">أفضل رصيد: <b id="best-over">0</b> ج.م</div>
+</div>
+
+<div id="scr-pause" class="screen veil hidden">
+  <div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h1 class="title" style="font-size:24px">الجراج</h1>
+      <div class="money" id="money-pause">0 ج.م</div>
+    </div>
+    <div id="upgrades"></div>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button class="btn small" id="btn-resume" style="flex:1">كمّل</button>
+      <button class="btn ghost" id="btn-restart">من الأول</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><b></b><i></i></div>
+
+<script>window.addEventListener("error",function(e){var d=document.getElementById("err")||document.createElement("div");d.id="err";d.style.cssText="position:fixed;top:0;left:0;z-index:999;color:#f66;font:10px monospace;background:#000;padding:3px;max-width:100vw";d.textContent=(d.textContent||"")+" ERR: "+e.message+" @"+(e.filename||"").split("/").pop()+":"+e.lineno;document.body.appendChild(d);});</script>
+<script src="engine.js"></script>
+<script src="art.js"></script>
+<script src="city.js"></script>
+<script src="car.js"></script>
+<script src="autopilot.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
