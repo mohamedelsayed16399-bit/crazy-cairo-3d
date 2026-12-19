@@ -980,6 +980,7 @@
   var STATS = {
     maxSpeed: 26.5, accel: 12.2, brakeDecel: 13.5, grip: 6.4, latMax: 9.2, mass: 1
   };
+  var STEER_REF = 26.5;   /* سرعة مرجعية ثابتة لحساب زاوية الدركسيون */
   /* إعدادات التصادم — العربية ما تتزنقش: بتزحف على الحاجز وترجع لورا لو اتعصّرت */
   var C = {
     bounce: 1.35, damp: 0.72,      /* ارتداد الحاجز الثابت */
@@ -1084,7 +1085,9 @@
     /* الدركسيون */
     var steerMax = 0.62;
     var sp = Math.abs(vLong);
-    var steerScale = 1 - 0.42 * Math.min(1, sp / maxS);
+    /* مرجع ثابت للدركسيون: لو قسمنا على maxS، ترقية الموتور بترفع maxS
+       فبتقلل زاوية الدركسيون — الترقية تبقى ضد نفسها (نفس داء حد الوقت). */
+    var steerScale = 1 - 0.42 * Math.min(1, sp / STEER_REF);
     var target = (inp.steer || 0) * steerMax * steerScale;
     car.steer += (target - car.steer) * Math.min(1, dt * 11);
     var wheelBase = 2.7;
@@ -1618,6 +1621,7 @@
   g.grnd = GR;
 
   var city = City.generate(SEED);
+  var REF_MPS = 26.5;        /* مرجع حد الوقت — ثابت، مش من العربية */
   var REPAIR_PER_HP = 1.2;   /* ج.م لكل نقطة ضرر — التصليح بعد كل مشوار */
   var world = new Car.World(city);
   world.dyn = [];
@@ -2146,10 +2150,11 @@
                          : farStop({ x: S.car.x, z: S.car.z }, 190, 620);
     S.target = { x: pick.stop.x, z: pick.stop.z, kind: 'dropoff', len: pick.len };
     S.phase = 'dropoff';
-    var maxS = Car.maxSpeedOf(S.car);
-    /* الوقت بيضيق مع عدد المشاوير: نفس الطريق بيطلب منك أسرع كل مرة */
+    /* حد الوقت ممنوع يقرا أي حاجة اللاعب بيطوّرها. لو قرا سرعة العربية،
+       كل جنيه في الموتور بيقصّر الوقت اللي معاك — الترقية تبقى ضد نفسها.
+       المرجع سرعة ثابتة في الكود، والصعوبة بتيجي من عدد المشاوير بس. */
     var ease = Math.min(0.50, 0.40 + S.trips * 0.006);
-    S.timeLimit = Math.round(pick.len / (maxS * ease) + 8);
+    S.timeLimit = Math.round(pick.len / (REF_MPS * ease) + 8);
     S.timeLeft = S.timeLimit;
     el.obj.textContent = 'وصّل الراكب · ' + Math.round(pick.len) + ' م';
     toast('الراكب ركب', 'وصّله قبل ما الوقت يخلص', 1500);
@@ -3009,13 +3014,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r49';
+  var BUILD = 'r52';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '13:48';
+  var BUILT = '14:18';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
