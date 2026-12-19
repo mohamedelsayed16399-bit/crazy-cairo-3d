@@ -995,7 +995,7 @@
     up = up || {};
     return {
       x: x, z: z, yaw: yaw, vx: 0, vz: 0, yawRate: 0, steer: 0,
-      hp: 100, maxHp: 100, flip: 0, flipDir: 1, bounce: 0, shake: 0,
+      hp: 140, maxHp: 140, flip: 0, flipDir: 1, bounce: 0, shake: 0,
       up: { eng: up.eng || 0, tire: up.tire || 0, brake: up.brake || 0, armor: up.armor || 0 },
       lastImpact: 0, onWalk: false, air: 0, spin: 0, wheelTurn: 0,
       block: 0, unstick: 0, lastN: { x: 0, z: 0 }, lastDyn: 0
@@ -1623,6 +1623,10 @@
   var city = City.generate(SEED);
   var REF_MPS = 26.5;        /* مرجع حد الوقت — ثابت، مش من العربية */
   var REPAIR_PER_HP = 1.2;   /* ج.م لكل نقطة ضرر — التصليح بعد كل مشوار */
+  /* البودي ١٤٠ مش ١٠٠: الخبطة ٢٢، فـ١٠٠ كان معناها ٥ خبطات ونهاية اللعبة.
+     البودي الأكبر بيوسّع الهامش من غير ما يلمس التصليح (نفس الضرر × ١٫٢)
+     ولا الأجرة — تغيير واحد بيعمل حاجة واحدة. */
+  var MAXHP = 140;
   var world = new Car.World(city);
   world.dyn = [];
   var traffic = new Car.Traffic(city, 60, GR);
@@ -1905,7 +1909,7 @@
   var M = CE.M;
   var I = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
   var S = {
-    mode: 'menu', money: 0, trips: 0, best: 0, phase: 'idle', target: null,
+    mode: 'menu', money: 0, trips: 0, best: 0, phase: 'idle', target: null, minPay: 0,
     timeLeft: 0, timeLimit: 0, car: null, dist: 0, combo: 0, lastPayout: 0, runTrips: 0, runMoney: 0,
     up: { eng: 0, tire: 0, brake: 0, armor: 0 }, muted: false, started: false
   };
@@ -2124,9 +2128,12 @@
        المشاوير اللي بعده زي ما هي. */
     var pick = first ? nearStop(from, 45, 100, 70) : farStop(from, 90, 420);
     S.target = { x: pick.stop.x, z: pick.stop.z, kind: 'pickup', len: pick.len };
+    /* أقل أجرة مضمونة للمشوار الجاي: ٢٥ + أقصر مسافة ممكنة × ٠٫٣٢ (+ مكافأة أول مشوار).
+       الرقم مش تقدير للأجرة الحقيقية — دي أرضية مضمونة، والبونص بيزيد فوقها. */
+    S.minPay = Math.round(25 + (first ? 80 : 190) * 0.32 + (first ? 70 : 0));
     S.phase = 'pickup';
     S.pass = makePassenger(pick.stop);
-    el.obj.textContent = 'روح للراكب · ' + Math.round(pick.len) + ' م';
+    el.obj.textContent = 'روح للراكب · ' + Math.round(pick.len) + ' م · من ' + num(S.minPay) + ' ج';
   }
   /* ---------- كارت نتيجة الرحلة ---------- */
   var tripT = null;
@@ -2149,6 +2156,7 @@
     var pick = firstRide ? nearStop({ x: S.car.x, z: S.car.z }, 80, 150, 110)
                          : farStop({ x: S.car.x, z: S.car.z }, 190, 620);
     S.target = { x: pick.stop.x, z: pick.stop.z, kind: 'dropoff', len: pick.len };
+    S.minPay = Math.round(25 + pick.len * 0.32 + (firstRide ? 70 : 0));
     S.phase = 'dropoff';
     /* حد الوقت ممنوع يقرا أي حاجة اللاعب بيطوّرها. لو قرا سرعة العربية،
        كل جنيه في الموتور بيقصّر الوقت اللي معاك — الترقية تبقى ضد نفسها.
@@ -2156,7 +2164,7 @@
     var ease = Math.min(0.50, 0.40 + S.trips * 0.006);
     S.timeLimit = Math.round(pick.len / (REF_MPS * ease) + 8);
     S.timeLeft = S.timeLimit;
-    el.obj.textContent = 'وصّل الراكب · ' + Math.round(pick.len) + ' م';
+    el.obj.textContent = 'وصّل الراكب · ' + Math.round(pick.len) + ' م · من ' + num(S.minPay) + ' ج';
     toast('الراكب ركب', 'وصّله قبل ما الوقت يخلص', 1500);
     try { beep(660, 0.12, 'sine', 0.18); setTimeout(function () { beep(880, 0.16, 'sine', 0.16); }, 120); } catch (e) { noteErr(e); }
   }
@@ -2170,11 +2178,14 @@
     var pay = Math.round(25 + S.target.len * 0.32 + bonus + firstBonus);
     /* التصليح: الخبطة بتاكل من الأجرة بالرقم مش بالحياة.
        الضرر اللي في المشوار بيتصلّح وبيتخصم من الفلوس، والعربية بترجع كاملة. */
-    var dmgTaken = Math.max(0, 100 - (S.car ? S.car.hp : 100));
-    var repair = Math.round(dmgTaken * REPAIR_PER_HP);
+    var dmgTaken = Math.max(0, MAXHP - (S.car ? S.car.hp : MAXHP));
+    /* أول مشوار في الوردية: الورشة بتصلّحه ببلاش. الضرر في المشوار التعليمي
+       مينفعش يمنع أول ترقية — الأجرة وحدها لازم تكفي ١٢٠ من غير ما تلمس
+       السعر ولا التصليح في أي مشوار بعده. */
+    var repair = S.trips === 0 ? 0 : Math.round(dmgTaken * REPAIR_PER_HP);
     var net = Math.max(0, pay - repair);
     S.money += net; S.trips++; S.runTrips++;
-    if (S.car) S.car.hp = 100;
+    if (S.car) S.car.hp = MAXHP;
     if (S.money > S.best) { S.best = S.money; try { localStorage.setItem('cc_best', String(S.best)); } catch (e) { } }
     var took = Math.round(S.timeLimit - S.timeLeft);
     /* الأجرة بتظهر كاملة، والتصليح سطر لوحده. «صافي ٠» بيمسح الاتنين،
@@ -2645,7 +2656,7 @@
     el.trips.textContent = num(S.trips);
     /* صحة العربية في مكانها: جنب العدّاد تحت، بتسمية «بودي»، وبتحمر تحت ٣٠٪.
        البار القديم كان تحت الفلوس من غير تسمية فكان بيقرأ كإنه بتاعها. */
-    var pct = Math.max(0, car.hp) / 100 * 100;
+    var pct = Math.max(0, car.hp) / MAXHP * 100;
     if (el.hpfill) { el.hpfill.style.width = pct + '%'; el.hpfill.className = pct < 30 ? 'low' : ''; }
     if (S.phase === 'dropoff') {
       el.timer.innerHTML = '<i>باقي</i> ' + num(Math.max(0, Math.ceil(S.timeLeft))) + ' <i>ث</i>';
@@ -2654,7 +2665,7 @@
       if (S.target) {
         var left = Math.max(0, Math.round(Math.hypot(S.target.x - car.x, S.target.z - car.z)));
         /* النص بيقول نفس شرط الكود بالظبط: أقل من ٧ متر وأقل من ٦.٥ م/ث */
-        el.obj.textContent = left < 7 ? 'قف هنا' : 'وصّل الراكب · ' + num(left) + ' م';
+        el.obj.textContent = left < 7 ? 'قف هنا' : 'وصّل الراكب · ' + num(left) + ' م · من ' + num(S.minPay) + ' ج';
       }
     } else { el.timer.classList.remove('on'); el.timer.classList.remove('warn'); }
     /* مسافة الراكب بتتحدّث كل فريم: الراكب بيمشي ناحية العربية، والرقم
@@ -2663,7 +2674,7 @@
       var px2 = S.pass ? S.pass.x : S.target.x, pz2 = S.pass ? S.pass.z : S.target.z;
       var dp2 = Math.max(0, Math.round(Math.hypot(px2 - car.x, pz2 - car.z)));
       /* نفس شرط الالتقاط: أقل من ٧ متر وأقل من ٦.٥ م/ث — النص يقول اللي الكود بيعمله */
-      el.obj.textContent = dp2 < 7 ? 'قف عند الراكب' : 'روح للراكب · ' + num(dp2) + ' م';
+      el.obj.textContent = dp2 < 7 ? 'قف عند الراكب' : 'روح للراكب · ' + num(dp2) + ' م · من ' + num(S.minPay) + ' ج';
     }
     /* سهم الهدف */
     if (S.target) {
@@ -3009,13 +3020,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r57';
+  var BUILD = 'r58';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '15:19';
+  var BUILT = '8447e0';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;

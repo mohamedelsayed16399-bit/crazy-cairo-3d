@@ -35,13 +35,19 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
   border:1px solid rgba(255,209,102,.5);background:rgba(14,11,8,.72);white-space:nowrap;
   font-variant-numeric:tabular-nums}
 #timer.on{display:block}
-#timer i{font-style:normal;font-size:11.5px;font-weight:700;color:#e9dcc2;letter-spacing:.5px}
+#timer i{font-style:normal;font-size:12px;font-weight:700;color:#e9dcc2;letter-spacing:.5px}
 #timer.warn{color:#ff6b6b;border-color:rgba(255,107,107,.7);animation:pulse .6s infinite alternate}
 @keyframes pulse{to{transform:scale(1.09)}}
 .dmgwrap{width:86px;height:8px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:5px}
 #dmgbar{height:100%;width:100%;background:linear-gradient(90deg,#8ce99a,#ffd166);transition:width .2s,background .2s}
 #minimap{position:absolute;top:calc(108px + env(safe-area-inset-top));left:8px;width:116px;height:116px;
   border-radius:14px;border:2px solid rgba(255,209,102,.55);background:#0d1014;box-shadow:0 3px 10px rgba(0,0,0,.5)}
+#minilegend{position:absolute;top:calc(230px + env(safe-area-inset-top));left:8px;width:116px;display:flex;flex-wrap:wrap;gap:2px 7px;direction:rtl;font-size:12px;font-weight:800;color:#e8dcc4;background:rgba(14,11,8,.62);border-radius:9px;padding:3px 6px;text-shadow:0 1px 3px #000}
+#minilegend .lg{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+#minilegend i{font-style:normal;font-size:12px;line-height:1}
+#minilegend .me{color:#eef5ff}
+#minilegend .tg{color:#ffd166}
+#minilegend .rt{color:#8ce99a}
 #hudright{position:absolute;bottom:calc(96px + env(safe-area-inset-bottom));right:8px;direction:ltr;
   display:flex;flex-direction:column;align-items:flex-end;gap:7px;z-index:4}
 #hpwrap{width:96px;display:flex;align-items:center;gap:6px;direction:rtl}
@@ -51,7 +57,7 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 #hpfill.low{background:linear-gradient(90deg,#ff6b6b,#ff2d2d)}
 #speedo{text-align:center;font-weight:900;background:rgba(14,11,8,.55);border-radius:12px;padding:4px 9px}
 #speedo b{font-size:22px;color:#fff;text-shadow:0 2px 8px #000}
-#speedo span{font-size:11px;color:#ffd166;display:block;letter-spacing:2px}
+#speedo span{font-size:12px;color:#ffd166;display:block;letter-spacing:2px}
 #objective{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
   font-size:13px;font-weight:700;color:#ffe9b8;background:rgba(14,11,8,.6);padding:6px 12px;border-radius:999px;
   white-space:nowrap;max-width:78vw;overflow:hidden;text-overflow:ellipsis}
@@ -89,9 +95,9 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 .stat{background:rgba(0,0,0,.42);border-radius:12px;padding:8px 12px;min-width:78px}
 .stat b{display:block;font-size:19px;color:#ffd166}
 .stat span{font-size:12px;color:#e0d2b6}
-.foot{position:fixed;bottom:8px;left:0;right:0;text-align:center;font-size:10px;color:rgba(255,255,255,.35);z-index:5}
+.foot{position:fixed;bottom:8px;left:0;right:0;text-align:center;font-size:12px;color:rgba(255,255,255,.35);z-index:5}
 #menubg{position:fixed;inset:0;display:none;background-size:cover;background-position:center;z-index:1}
-#build{position:fixed;bottom:calc(86px + env(safe-area-inset-bottom));left:10px;font-size:9.5px;font-weight:700;
+#build{position:fixed;bottom:calc(86px + env(safe-area-inset-bottom));left:10px;font-size:12px;font-weight:700;
   letter-spacing:.4px;color:rgba(255,255,255,.32);z-index:6;pointer-events:none;direction:ltr}
 #tripcard{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%) scale(.8);z-index:35;
   min-width:210px;max-width:88vw;padding:14px 20px;border-radius:20px;text-align:center;
@@ -117,7 +123,7 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 <body>
 <canvas id="gl"></canvas>
 <div id="menubg"></div>
-<div id="build">r57</div>
+<div id="build">r58 · 8447e0</div>
 
 <div id="tripcard"></div>
 <div id="hud" class="hidden">
@@ -126,7 +132,7 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
       <div class="money" id="money">0 <small>ج</small></div>
     </div>
     <div class="card" style="text-align:center">
-      <div style="font-size:11px;color:#cbbda6">مشاوير</div>
+      <div style="font-size:12px;color:#cbbda6">مشاوير</div>
       <div id="trips" style="font-size:17px;font-weight:900;color:#fff">0</div>
     </div>
   </div>
@@ -137,6 +143,7 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
     <div class="icon" id="btn-sound"><svg class="snd-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2h3.2L12 5.4v13.2L7.2 14.8H4z" fill="#f6e9d2"/><path d="M15.2 8.4a5 5 0 0 1 0 7.2" fill="none" stroke="#f6e9d2" stroke-width="1.9" stroke-linecap="round"/><path d="M17.8 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="#f6e9d2" stroke-width="1.9" stroke-linecap="round"/></svg><svg class="snd-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2h3.2L12 5.4v13.2L7.2 14.8H4z" fill="#f6e9d2"/><path d="M15.4 9.4l4.6 5.2M20 9.4l-4.6 5.2" fill="none" stroke="#f6e9d2" stroke-width="1.9" stroke-linecap="round"/></svg></div>
   </div>
   <canvas id="minimap" width="208" height="208"></canvas>
+  <div id="minilegend"><span class="lg"><i class="me">▲</i> إنت</span><span class="lg"><i class="tg">●</i> الهدف</span><span class="lg"><i class="rt">─</i> الطريق</span></div>
   <div id="hudright">
     <div id="hpwrap"><span>بودي</span><div id="hpbar"><i id="hpfill"></i></div></div>
     <div id="speedo"><b id="kmh">0</b><span>كم/س</span></div>
