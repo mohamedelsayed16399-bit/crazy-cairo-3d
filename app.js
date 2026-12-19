@@ -2588,14 +2588,17 @@
       el.timer.classList.toggle('warn', S.timeLeft < 8);
       if (S.target) {
         var left = Math.max(0, Math.round(Math.hypot(S.target.x - car.x, S.target.z - car.z)));
-        el.obj.textContent = 'وصّل الراكب · ' + left + ' م';
+        /* النص بيقول نفس شرط الكود بالظبط: أقل من ٧ متر وأقل من ٦.٥ م/ث */
+        el.obj.textContent = left < 7 ? 'قف هنا' : 'وصّل الراكب · ' + left + ' م';
       }
     } else { el.timer.classList.remove('on'); el.timer.classList.remove('warn'); }
     /* مسافة الراكب بتتحدّث كل فريم: الراكب بيمشي ناحية العربية، والرقم
        القديم كان بيتحسب مرة واحدة وقت ما المشوار يبدأ ويفضل ثابت */
     if (S.phase === 'pickup' && S.target) {
       var px2 = S.pass ? S.pass.x : S.target.x, pz2 = S.pass ? S.pass.z : S.target.z;
-      el.obj.textContent = 'روح للراكب · ' + Math.max(0, Math.round(Math.hypot(px2 - car.x, pz2 - car.z))) + ' م';
+      var dp2 = Math.max(0, Math.round(Math.hypot(px2 - car.x, pz2 - car.z)));
+      /* نفس شرط الالتقاط: أقل من ٧ متر وأقل من ٦.٥ م/ث — النص يقول اللي الكود بيعمله */
+      el.obj.textContent = dp2 < 7 ? 'قف عند الراكب' : 'روح للراكب · ' + dp2 + ' م';
     }
     /* سهم الهدف */
     if (S.target) {
@@ -2940,13 +2943,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r40';
+  var BUILD = 'r41';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '08:31';
+  var BUILT = '08:39';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
