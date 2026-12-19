@@ -3446,18 +3446,70 @@
     var keep = cullChunks(ch, cam.x, cam.z, FLAT_CULL);
     for (var i = 0; i < keep.length; i++) R.draw(ch[keep[i]].mesh, I, {});
   }
+  /* ظل المباني: سيلويت مطبوك مرة واحدة عند التحميل.
+     الشمس ثابتة والمدينة ثابتة، فظل كل مبنى هو مضلّع على الأرض: قاعدة المبنى
+     متحدة مع قاعدته المزاحة بطول الظل. المضلّع المحدّب (hull) بيتحسب مرة،
+     والدنيا كلها بتترسم في نداء واحد ببدائل مثلثات بدل ما نعيد رسم كل مبانٍ
+     المدينة كل فريم (كان ٧٤ إلى ٩٧ نداء في الفريم). */
+  var shadowStaticMesh = null;
+  function buildShadowSilhouette() {
+    var ax = 0.42 / 0.86, az = 0.29 / 0.86;
+    var mb = new MB();
+    var blds = city.buildings || [];
+    for (var i = 0; i < blds.length; i++) {
+      var b = blds[i];
+      if (!b || b.h < 2) continue;
+      var ox = b.h * ax, oz = b.h * az;
+      /* ٨ نقاط: قاعدة + قاعدة مزاحة */
+      var pts = [[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1],
+                 [b.x0 + ox, b.z0 + oz], [b.x1 + ox, b.z0 + oz], [b.x1 + ox, b.z1 + oz], [b.x0 + ox, b.z1 + oz]];
+      /* هال محدّب (Andrew monotone chain) */
+      pts.sort(function (p, q) { return p[0] - q[0] || p[1] - q[1]; });
+      function cross(o2, a2, b2) { return (a2[0] - o2[0]) * (b2[1] - o2[1]) - (a2[1] - o2[1]) * (b2[0] - o2[0]); }
+      var lower = [], upper = [], k;
+      for (k = 0; k < pts.length; k++) {
+        while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], pts[k]) <= 0) lower.pop();
+        lower.push(pts[k]);
+      }
+      for (k = pts.length - 1; k >= 0; k--) {
+        while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], pts[k]) <= 0) upper.pop();
+        upper.push(pts[k]);
+      }
+      var hull = lower.slice(0, -1).concat(upper.slice(0, -1));
+      if (hull.length < 3) continue;
+      /* مثلثات على الأرض (y = 0.03) */
+      for (k = 1; k < hull.length - 1; k++) {
+        var base = mb.v;
+        mb.vtx(hull[0][0], 0.03, hull[0][1], 0, 1, 0, 0, 0, [1, 1, 1]);
+        mb.vtx(hull[k][0], 0.03, hull[k][1], 0, 1, 0, 0, 0, [1, 1, 1]);
+        mb.vtx(hull[k + 1][0], 0.03, hull[k + 1][1], 0, 1, 0, 0, 0, [1, 1, 1]);
+        mb.i.push(base, base + 1, base + 2);
+      }
+    }
+    if (!mb.v) return null;
+    return CE.meshOf(R.gl, mb);
+  }
   function drawSunShadows() {
     var sh = { unlit: true, tint: [0.30, 0.28, 0.26], blend: true, alpha: 0.40, nofog: false };
     function sd(mesh, model) { R.draw(mesh, M.mul(FLAT, model), sh); }
     var I = M.model(0, 0, 0, 0, 0, 0, 1, 1, 1);
-    /* الأرض نفسها مش بترمي ظل على نفسها: الطريق والرصيف مش داخلين.
-       ولما مدينة الكيت شغالة، مبنرسمش مدينة الأوجه القديمة هنا خالص —
-       كانت بتترسم ٩٧ درا كل فريم وهي مش باينة أصلًا. */
+    /* ظل المباني: ميش واحد مطبوك. لو فشل البناء، بنرجع للطريقة القديمة. */
+    if (!Q.has('nobshadow')) {
+      if (!shadowStaticMesh) { try { shadowStaticMesh = buildShadowSilhouette(); } catch (e) { noteErr(e); shadowStaticMesh = null; } }
+      if (shadowStaticMesh) {
+        R.draw(shadowStaticMesh, I, sh);
+        if (S.car && !kitCarMesh) sd(meshes.taxi, M.model(S.car.x, 0, S.car.z, S.car.yaw, 0, 0, 1, 1, 1));
+        return drawTrafficShadows(sh);
+      }
+    }
     if (!kitCity) {
       for (var f = 0; f < cityMesh.fac.length; f++) sd(cityMesh.fac[f], I);
       sd(cityMesh.shop, I); sd(cityMesh.sign, I); sd(cityMesh.big, I);
       sd(staticMesh, I);
     }
+    drawTrafficShadows(sh);
+  }
+  function drawTrafficShadows(sh) {
     /* ظل عربيات المرور: كان نداء لكل عربية (٧٩ نداء في القياس). دلوقتي
        نداء واحد لكل نوع ميش بنفس مصفوفة الشمس. */
     if (R.drawInstanced && !Q.has('noinst')) {
@@ -3477,10 +3529,9 @@
       for (var i2 = 0; i2 < traffic.cars.length; i2++) {
         var t2 = traffic.cars[i2];
         if (Math.hypot(t2.x - cam.x, t2.z - cam.z) > 55) continue;
-        sd(meshOfKind(t2), M.model(t2.x, 0, t2.z, t2.yaw, 0, 0, 1, 1, 1));
+        R.draw(meshOfKind(t2), M.mul(FLAT, M.model(t2.x, 0, t2.z, t2.yaw, 0, 0, 1, 1, 1)), sh);
       }
     }
-    if (S.car && !kitCarMesh) sd(meshes.taxi, M.model(S.car.x, 0, S.car.z, S.car.yaw, 0, 0, 1, 1, 1));
   }
   function drawSun() {
     var fw = [cam.lx - cam.x, cam.ly - cam.y, cam.lz - cam.z];
@@ -4296,7 +4347,7 @@
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '5452c6';
+  var BUILT = '728f69';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
