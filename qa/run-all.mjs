@@ -307,6 +307,48 @@ if (City && ctx.CE && ctx.CEArt) {
     w2.err || `x=${w2.railX} من ${w.railX} (${Math.round(100 - 100 * w2.railX / Math.max(1, w.railX))}% اختفى)`);
 }
 
+
+/* --- كنس الـskip: كل علبة لازم تتشال منها الأوجه اللي مش محتاجة بس ---
+   العلة اللي اتكررت ٣ مرات: skip ثابت على علبة اتجاهها بيتغيّر، فالوش اللي
+   بيبص على الشارع بيتشال. الفحص بيمسك عيلتين (الرصيف والكرنيش) وبيعدّ
+   المثلثات في الاتجاهين. */
+if (City && ctx.CE && ctx.CEArt) {
+  const CE = ctx.CE;
+  function orientCounts() {
+    const caught = [];
+    const real = CE.meshOf;
+    CE.meshOf = function (gl, mb) { caught.push(mb); return { count: mb.i.length }; };
+    let err = null;
+    try { ctx.CEArt.buildCity(null, null, City.generate(3)); } catch (e) { err = e; }
+    CE.meshOf = real;
+    if (err) return { err: String(err.message).slice(0, 80) };
+    let flat = null;
+    for (const mb of caught) if (!flat || mb.i.length > flat.i.length) flat = mb;
+    const P = flat.p, I = flat.i, N = flat.n, C = flat.c;
+    const near = (c, r, g, b) => Math.abs(c[0] - r) < 0.03 && Math.abs(c[1] - g) < 0.03 && Math.abs(c[2] - b) < 0.03;
+    let curbX = 0, curbZ = 0, corX = 0, corZ = 0;
+    for (let t = 0; t + 2 < I.length; t += 3) {
+      const a = I[t] * 3, y = P[a + 1], c = [C[a], C[a + 1], C[a + 2]], n = [N[a], N[a + 1], N[a + 2]];
+      const ax = Math.abs(n[0]) > 0.5, az = Math.abs(n[2]) > 0.5;
+      if (y < 1 && near(c, 0.74, 0.72, 0.68)) { if (ax) curbX++; else if (az) curbZ++; }
+      if (y > 10 && near(c, 0.72, 0.69, 0.62)) { if (ax) corX++; else if (az) corZ++; }
+    }
+    return { curbX, curbZ, corX, corZ };
+  }
+  const o = orientCounts();
+  check('عدّ الأوجه اشتغل', !o.err, o.err || 'ok');
+  if (!o.err) {
+    check('الرصيف له أوجه في الاتجاهين', o.curbX > 100 && o.curbZ > 100, `x=${o.curbX} z=${o.curbZ}`);
+    check('الكرنيش له أوجه في الاتجاهين', o.corX > 100 && o.corZ > 100, `x=${o.corX} z=${o.corZ}`);
+  }
+  const realBox = CE.MB.prototype.box;
+  CE.MB.prototype.box = function (x, y, z, w2, h2, d2, col, oo) { oo = oo || {}; oo.skip = 'xy'; return realBox.call(this, x, y, z, w2, h2, d2, col, oo); };
+  const o2 = orientCounts();
+  CE.MB.prototype.box = realBox;
+  check('control: skip ثابت بيقتل اتجاه كامل', !o2.err && o2.curbX < o.curbX * 0.2 && o2.corX < o.corX * 0.2,
+    o2.err || `رصيف x=${o2.curbX} من ${o.curbX} · كرنيش x=${o2.corX} من ${o.corX}`);
+}
+
 /* --- الحمايات اللي اتكسرت قبل كده ومكنتش تبان --- */
 {
   check('وقفة عند الخروج من التطبيق موجودة', /visibilitychange/.test(src) && /pagehide/.test(src));
