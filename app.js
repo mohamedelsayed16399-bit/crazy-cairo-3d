@@ -2008,11 +2008,13 @@
   function clamp01(v) { v = +v || 0; return v < 0 ? 0 : (v > 1 ? 1 : v); }
   function readInput() {
     var k = keys;
-    if (SCRIPT_IN.active) {
-      input.steer = Math.max(-1, Math.min(1, +SCRIPT_IN.steer || 0));
-      input.throttle = clamp01(SCRIPT_IN.throttle);
-      input.brake = clamp01(SCRIPT_IN.brake);
-      input.hand = !!SCRIPT_IN.hand;
+    /* بنقرا g.__input كل فريم، مش مرجع محفوظ: السكربت ممكن يحط كائن جديد خالص */
+    var SI = g.__input || SCRIPT_IN;
+    if (SI && SI.active) {
+      input.steer = Math.max(-1, Math.min(1, +SI.steer || 0));
+      input.throttle = clamp01(SI.throttle);
+      input.brake = clamp01(SI.brake);
+      input.hand = !!SI.hand;
       return input;
     }
     if (k['arrowleft'] || k['a']) input.steer = -1;
@@ -2938,13 +2940,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r39';
+  var BUILD = 'r40';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '08:29';
+  var BUILT = '08:31';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
