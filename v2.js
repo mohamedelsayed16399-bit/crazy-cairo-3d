@@ -2191,6 +2191,7 @@
     mini.clearRect(0, 0, w, h);
     mini.fillStyle = '#1b2027'; mini.fillRect(0, 0, w, h);
     mini.save();
+    mini.beginPath(); mini.rect(1, 1, w - 2, h - 2); mini.clip();
     if (S.car) {
       /* player-up: قلب محور z (عشان +z يبقى فوق) ثم لف بحيث اتجاه العربية فوق */
       /* الترتيب مهم: canvas بيطبّق آخر تحويل الأول، فالقلب لازم يجي بعد اللف
@@ -2226,6 +2227,20 @@
       mini.lineWidth = mh ? lw * 1.3 : lw;
       mini.beginPath(); mini.moveTo(-w, pl[1]); mini.lineTo(w + w, pl[1]); mini.stroke();
     }
+    /* خط السكة: الشارع اللي انت فيه → الشارع اللي فيه الهدف → الهدف */
+    if (S.target && S.car) {
+      var dXc = Math.abs(cwx - Math.round(cwx / P) * P), dZc = Math.abs(cwz - Math.round(cwz / P) * P);
+      var onZst = dXc <= dZc;
+      var tzS = Math.round(S.target.z / P) * P, txS = Math.round(S.target.x / P) * P;
+      var rp = onZst ? [pt(cwx, cwz), pt(cwx, tzS), pt(txS, tzS), pt(S.target.x, S.target.z)]
+                     : [pt(cwx, cwz), pt(txS, cwz), pt(txS, tzS), pt(S.target.x, S.target.z)];
+      mini.lineCap = 'round'; mini.lineJoin = 'round';
+      mini.beginPath(); mini.moveTo(rp[0][0], rp[0][1]);
+      for (var r1 = 1; r1 < rp.length; r1++) mini.lineTo(rp[r1][0], rp[r1][1]);
+      mini.strokeStyle = 'rgba(16,11,3,0.6)'; mini.lineWidth = 8.5; mini.stroke();
+      mini.strokeStyle = S.target.kind === 'pickup' ? 'rgba(255,209,102,0.98)' : 'rgba(140,233,154,0.98)';
+      mini.lineWidth = 4.6; mini.stroke();
+    }
     mini.restore();
     /* نفس تحويل الـ canvas بالظبط: translate(p) · scale(1,-1) · rotate(-yaw) · translate(-p) */
     function rotP(q) {
@@ -2233,11 +2248,25 @@
       var dx = q[0] - pvx, dz = q[1] - pvy, c = Math.cos(S.car.yaw), s2 = Math.sin(S.car.yaw);
       return [pvx + dx * c - dz * s2, pvy - dx * s2 - dz * c];
     }
-    function clampP(p) {
-      return [Math.max(11, Math.min(w - 11, p[0])), Math.max(11, Math.min(h - 11, p[1]))];
+    function clampP(p, m) {
+      m = m || 11;
+      return [Math.max(m, Math.min(w - m, p[0])), Math.max(m, Math.min(h - m, p[1]))];
     }
+    var offMap = false;
     if (S.target) {
-      var p = clampP(rotP(pt(S.target.x, S.target.z)));
+      var pu = rotP(pt(S.target.x, S.target.z));
+      offMap = (pu[0] < 6 || pu[0] > w - 6 || pu[1] < 6 || pu[1] > h - 6);
+      if (offMap) {
+        /* الهدف برّه الخريطة: سهم على الحد بيقول الخريطة طالعة من أنهي ناحية */
+        var ang = Math.atan2(pu[1] - pvy, pu[0] - pvx), rr = Math.min(w, h) * 0.5 - 12;
+        mini.save();
+        mini.translate(pvx + Math.cos(ang) * rr, pvy + Math.sin(ang) * rr); mini.rotate(ang);
+        mini.fillStyle = S.target.kind === 'pickup' ? '#ffd166' : '#8ce99a';
+        mini.beginPath(); mini.moveTo(12, 0); mini.lineTo(-6, 8); mini.lineTo(-6, -8); mini.closePath(); mini.fill();
+        mini.strokeStyle = 'rgba(0,0,0,0.85)'; mini.lineWidth = 2; mini.stroke();
+        mini.restore();
+      }
+      var p = clampP(pu, offMap ? 27 : 11);
       mini.fillStyle = S.target.kind === 'pickup' ? '#ffd166' : '#8ce99a';
       mini.beginPath(); mini.arc(p[0], p[1], 7, 0, 7); mini.fill();
       mini.strokeStyle = '#000'; mini.lineWidth = 2.5; mini.beginPath(); mini.arc(p[0], p[1], 9.5, 0, 7); mini.stroke();
@@ -2642,7 +2671,7 @@
       }
       /* بافر الـWebGL بيتمسح لو مبلوكش نرسم، فبناخد صورة مرة واحدة ونعرضها كخلفية */
       try {
-        var snap = canvas.toDataURL('image/jpeg', 0.85);
+        var snap = canvas.toDataURL('image/jpeg', 0.95);
         if (snap && snap.length > 2000) {
           var bg = document.getElementById('menubg');
           if (bg) { bg.style.backgroundImage = 'url(' + snap + ')'; bg.style.display = 'block'; }
