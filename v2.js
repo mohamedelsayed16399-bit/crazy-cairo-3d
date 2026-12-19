@@ -1738,7 +1738,8 @@
     obj: document.getElementById('objective'), arrow: document.getElementById('arrow'), mini: document.getElementById('minimap'),
     toast: document.getElementById('toast'), start: document.getElementById('scr-start'), over: document.getElementById('scr-over'),
     pause: document.getElementById('scr-pause'), upg: document.getElementById('upgrades'), mp: document.getElementById('money-pause'),
-    bestS: document.getElementById('best-start'), bestO: document.getElementById('best-over'), overStats: document.getElementById('over-stats')
+    bestS: document.getElementById('best-start'), bestO: document.getElementById('best-over'), overStats: document.getElementById('over-stats'),
+    build: document.getElementById('build')
   };
   var mini = el.mini.getContext('2d');
 
@@ -2183,7 +2184,7 @@
     /* مقياس محلي: المينيماب بيعرض دايرة حوالين العربية، مش المدينة كلها —
        كده لما نلف الخريطة تفضل مليانة ومفيش رُكن فاضي */
     var RAD = 160, sc = w / (2 * RAD);
-    var off = city.roadW, P = city.pitch;
+    var P = city.pitch;
     var cwx = S.car ? S.car.x : city.size / 2, cwz = S.car ? S.car.z : city.size / 2;
     var pvx = w / 2, pvy = h / 2;
     function pt(x, z) { return [pvx + (x - cwx) * sc, pvy + (z - cwz) * sc]; }
@@ -2202,7 +2203,7 @@
     var stx = Math.round(cwx / P), stz = Math.round(cwz / P);
     var onV = Math.abs(cwx - stx * P) < city.roadW * 0.7, onH = Math.abs(cwz - stz * P) < city.roadW * 0.7;
     for (var j = 0; j < city.nb; j++) for (var i = 0; i < city.nb; i++) {
-      var q = pt(i * P + off + city.roadW * 0.5, j * P + off + city.roadW * 0.5);
+      var q = pt(i * P + city.roadW * 0.5, j * P + city.roadW * 0.5);
       if (q[0] < -mgn || q[0] > w + mgn || q[1] < -mgn || q[1] > h + mgn) continue;
       var tone = 14 + ((i * 7 + j * 13) % 6) * 5;
       mini.fillStyle = 'rgb(' + (tone + 10) + ',' + tone + ',' + Math.max(8, tone - 8) + ')';
@@ -2215,7 +2216,7 @@
       var main = (s % 2 === 0);
       var lw = Math.max(2, city.roadW * sc * (main ? 1.75 : 0.55));
       mini.lineCap = 'butt';
-      var pl = pt(s * P + off, 0);
+      var pl = pt(s * P, 0);
       /* ٣ مستويات: حواري غامقة، شوارع رئيسية أفتح، وشارعك انت الأسطع */
       var mv = (onV && s === stx), mh = (onH && s === stz);
       mini.strokeStyle = mv ? '#cfdaea' : (main ? '#79859a' : '#49515c');
@@ -2582,14 +2583,25 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var last = performance.now(), miniAcc = 0, menuT = 0;
+  var BUILD = 'r13';
+  try { console.log('[cc] build ' + BUILD); } catch (e) { }
+  var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
+  var fpsAcc = 0, fpsN = 0, fpsNow = 0;
   function frame(now) {
     requestAnimationFrame(frame);
     try { frameBody(now); } catch (e) { noteErr(e); }
   }
   function frameBody(now) {
-    var dt = Math.min(0.05, (now - last) / 1000);
+    var rawDt = (now - last) / 1000;
+    if (!(rawDt > 0)) rawDt = 0.016;
+    var dt = Math.min(0.05, rawDt);
     last = now;
+    fpsAcc += rawDt; fpsN++;
+    if (fpsAcc >= 0.5) {
+      fpsNow = Math.round(fpsN / fpsAcc);
+      fpsAcc = 0; fpsN = 0;
+      if (el.build) el.build.textContent = BUILD + ' · ' + fpsNow + ' fps';
+    }
     if (SIM) {
       if (simActive) { simStep(1 / 60); simStep(1 / 60); }
       render(dt);
@@ -2597,7 +2609,14 @@
       return;
     }
     if (S.mode === 'play') { stepGame(dt); }
+    if (S.mode !== 'menu' && menuDrawn) {
+      menuDrawn = false;
+      canvas.style.visibility = 'visible';
+      var bg0 = document.getElementById('menubg');
+      if (bg0) bg0.style.display = 'none';
+    }
     if (S.mode === 'menu') {
+      if (menuDrawn) return;
       menuT += dt;
       var a = menuT * 0.12, cx2 = city.size / 2, cz2 = city.size / 2;
       cam.x = cx2 + Math.cos(a) * 120; cam.z = cz2 + Math.sin(a) * 120; cam.y = 42;
@@ -2615,12 +2634,22 @@
       R.draw(cityMesh.sign, I, { tex: tex.sign });
     R.draw(cityMesh.big, I, { tex: tex.big });
       R.draw(staticMesh, I, { tex: tex.spr, cut: 0.45 });
+      traffic.step(dt, { x: -9999, z: -9999 }, true);
       for (var i2 = 0; i2 < traffic.cars.length; i2++) {
         var t2 = traffic.cars[i2];
-        traffic.step(dt, { x: -9999, z: -9999 }, true);
         var m2 = meshOfKind(t2);
         R.draw(m2, M.model(t2.x, 0, t2.z, t2.yaw, 0, 0, 1, 1, 1), {});
       }
+      /* بافر الـWebGL بيتمسح لو مبلوكش نرسم، فبناخد صورة مرة واحدة ونعرضها كخلفية */
+      try {
+        var snap = canvas.toDataURL('image/jpeg', 0.85);
+        if (snap && snap.length > 2000) {
+          var bg = document.getElementById('menubg');
+          if (bg) { bg.style.backgroundImage = 'url(' + snap + ')'; bg.style.display = 'block'; }
+          canvas.style.visibility = 'hidden';
+        }
+      } catch (e) { menuDrawn = false; }
+      menuDrawn = true;
       return;
     }
     render(dt);
@@ -2660,7 +2689,7 @@
         counts: { fac: cityMesh.fac.map(function (m) { return m.count; }), road: cityMesh.road.count,
           walk: cityMesh.walk.count, flat: cityMesh.flat.count, shop: cityMesh.shop.count,
           sign: cityMesh.sign.count, stat: staticMesh.count, taxi: meshes.taxi.count },
-        errs: ERRS, money: Math.round(S.money), trips: S.trips, hp: S.car ? Math.round(S.car.hp) : -1, phase: S.phase, started: !!S.started,
+        build: BUILD, fps: fpsNow, errs: ERRS, money: Math.round(S.money), trips: S.trips, hp: S.car ? Math.round(S.car.hp) : -1, phase: S.phase, started: !!S.started,
         nbuild: city.buildings.length, mode: S.mode
       });
     } };
