@@ -3629,13 +3629,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r74';
+  var BUILD = 'r75';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = 'a15f77';
+  var BUILT = 'a837ba';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
