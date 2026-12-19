@@ -997,6 +997,41 @@
   }
 
   /* ------- أشكال المدينة ------- */
+
+  /* تقسيم ميش ثابت لخلايا بالأرضية: كل مثلث بيروح للخلية اللي مركزه فيها،
+     والرؤوس بتتعاد فهرستها لكل خلية (الرأس المشترك يفضل مشترك جوه الخلية)
+     عشان الكارت يفضل يستفيد من الكاش. الهدف: نقدر نشيل الخلايا البعيدة
+     وقت الرسم — ٨٠٪ من مثلثات الأرضية بره ١٤٠ متر من الكاميرا.
+     المجموع لازم يفضل زي ما هو بالظبط: مفيش مثلث بيضيع ومفيش مثلث بيتكرر. */
+  function splitMesh(mb, cell) {
+    var MBx = CE.MB;
+    var map = {}, out = [];
+    for (var t = 0; t + 2 < mb.i.length; t += 3) {
+      var ia = mb.i[t], ib = mb.i[t + 1], ic = mb.i[t + 2];
+      var cx = (mb.p[ia * 3] + mb.p[ib * 3] + mb.p[ic * 3]) / 3;
+      var cz = (mb.p[ia * 3 + 2] + mb.p[ib * 3 + 2] + mb.p[ic * 3 + 2]) / 3;
+      var key = Math.floor(cx / cell) + '|' + Math.floor(cz / cell);
+      var ch = map[key];
+      if (!ch) { ch = map[key] = { mb: new MBx(), remap: {}, x0: 1e9, z0: 1e9, x1: -1e9, z1: -1e9 }; out.push(ch); }
+      var tri = [ia, ib, ic];
+      for (var k = 0; k < 3; k++) {
+        var old = tri[k], nw = ch.remap[old];
+        if (nw === undefined) {
+          nw = ch.mb.v;
+          ch.remap[old] = nw;
+          ch.mb.vtx(mb.p[old * 3], mb.p[old * 3 + 1], mb.p[old * 3 + 2],
+            mb.n[old * 3], mb.n[old * 3 + 1], mb.n[old * 3 + 2],
+            mb.uv[old * 2], mb.uv[old * 2 + 1],
+            [mb.c[old * 3], mb.c[old * 3 + 1], mb.c[old * 3 + 2]]);
+        }
+        ch.mb.i.push(nw);
+        var vx = mb.p[old * 3], vz = mb.p[old * 3 + 2];
+        if (vx < ch.x0) ch.x0 = vx; if (vx > ch.x1) ch.x1 = vx;
+        if (vz < ch.z0) ch.z0 = vz; if (vz > ch.z1) ch.z1 = vz;
+      }
+    }
+    return out;
+  }
   function buildCity(gl, r, city) {
     var MB = CE.MB;
     var fac = [new MB(), new MB(), new MB(), new MB(), new MB(), new MB()], shop = new MB(), sign = new MB(), big = new MB();
@@ -1334,12 +1369,19 @@
       big: CE.meshOf(gl, big),
       fac: fac.map(function (m) { return CE.meshOf(gl, m); }),
       shop: CE.meshOf(gl, shop), sign: CE.meshOf(gl, sign), road: CE.meshOf(gl, road),
-      walk: CE.meshOf(gl, walk), flat: CE.meshOf(gl, flat), spr: CE.meshOf(gl, spr)
+      walk: CE.meshOf(gl, walk), spr: CE.meshOf(gl, spr),
+      /* الأرضية بتتقسم خلايا وبتترسم بالمسافة؛ مفيش ميش واحد كامل عشان
+         مانحملش نفس الهندسة مرتين في الذاكرة */
+      flat: null,
+      flatChunks: splitMesh(flat, 64).map(function (c) {
+        return { mesh: CE.meshOf(gl, c.mb), x0: c.x0, z0: c.z0, x1: c.x1, z1: c.z1 };
+      })
     };
   }
   g.CEArt = { cv: cv, noise: noise, setImg: setImg, skyTex: skyTex, sunTex: sunTex, beamTex: beamTex, facadeTex: facadeTex, shopTex: shopTex, signAtlas: signAtlas,
     roadTex: roadTex, walkTex: walkTex, shadowTex: shadowTex, SIGN_WORDS: SIGN_WORDS, bigSignTex: bigSignTex };
   g.CEArt.buildCity = buildCity;
+  g.CEArt.splitMesh = splitMesh;
   g.CEArt.spriteAtlas = spriteAtlas;
 })(typeof window !== 'undefined' ? window : globalThis);
 /* كريزي كايرو — فيزياء العربية والتصادم (بيشتغل في المتصفح وفي نود) */
@@ -3103,6 +3145,28 @@
       0, 0.02, 0, 1
     ]);
   })();
+  /* الأرضية بالخلايا: بنرسم اللي جوه ١٥٠ متر من الكاميرا بس.
+     قبل كده كان ميش واحد فيه ١٣١ ألف مثلث بيتقدم كله كل فريم. */
+  var FLAT_CULL = 150;
+  /* قرار الرسم دالة نقية عشان يتختبر: بترجع فهارس الخلايا اللي هتترسم */
+  function cullChunks(ch, cx, cz, radius) {
+    var keep = [];
+    if (!ch) return keep;
+    for (var i = 0; i < ch.length; i++) {
+      var c = ch[i];
+      var dx = Math.max(c.x0 - cx, 0, cx - c.x1);
+      var dz = Math.max(c.z0 - cz, 0, cz - c.z1);
+      if (dx * dx + dz * dz <= radius * radius) keep.push(i);
+    }
+    return keep;
+  }
+  g.__cullChunks = cullChunks;
+  function drawFlat() {
+    var ch = cityMesh.flatChunks;
+    if (!ch) { if (cityMesh.flat) R.draw(cityMesh.flat, I, {}); return; }
+    var keep = cullChunks(ch, cam.x, cam.z, FLAT_CULL);
+    for (var i = 0; i < keep.length; i++) R.draw(ch[keep[i]].mesh, I, {});
+  }
   function drawSunShadows() {
     var sh = { unlit: true, tint: [0.30, 0.28, 0.26], blend: true, alpha: 0.40, nofog: false };
     function sd(mesh, model) { R.draw(mesh, M.mul(FLAT, model), sh); }
@@ -3193,7 +3257,7 @@
     R.draw(groundMB, M.model(cam.x, -0.06, cam.z, 0, 0, 0, 700, 1, 700), Q.has('gtest') ? { tint: [1, 0, 0] } : {});
     R.draw(cityMesh.road, I, { tex: tex.road });
     R.draw(cityMesh.walk, I, { tex: tex.walk });
-    R.draw(cityMesh.flat, I, {});
+    drawFlat();
     for (var f = 0; f < cityMesh.fac.length; f++) R.draw(cityMesh.fac[f], I, { tex: tex.fac[f] });
     R.draw(cityMesh.shop, I, { tex: tex.shop });
     R.draw(cityMesh.sign, I, { tex: tex.sign });
@@ -3791,13 +3855,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r81';
+  var BUILD = 'r82';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '3e2fff';
+  var BUILT = 'fe4955';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
@@ -3857,7 +3921,7 @@
       drawSky();
       R.draw(cityMesh.road, I, { tex: tex.road });
       R.draw(cityMesh.walk, I, { tex: tex.walk });
-      R.draw(cityMesh.flat, I, {});
+      drawFlat();
       for (var f = 0; f < cityMesh.fac.length; f++) R.draw(cityMesh.fac[f], I, { tex: tex.fac[f] });
       R.draw(cityMesh.shop, I, { tex: tex.shop });
       R.draw(cityMesh.sign, I, { tex: tex.sign });
@@ -3916,7 +3980,7 @@
         cam: [Math.round(cam.x), +cam.y.toFixed(1), Math.round(cam.z)],
         look: [Math.round(cam.lx), Math.round(cam.lz)],
         counts: { fac: cityMesh.fac.map(function (m) { return m.count; }), road: cityMesh.road.count,
-          walk: cityMesh.walk.count, flat: cityMesh.flat.count, shop: cityMesh.shop.count,
+          walk: cityMesh.walk.count, flat: cityMesh.flatChunks ? cityMesh.flatChunks.reduce(function (a, c) { return a + c.mesh.count; }, 0) : (cityMesh.flat ? cityMesh.flat.count : 0), shop: cityMesh.shop.count,
           sign: cityMesh.sign.count, stat: staticMesh.count, taxi: meshes.taxi.count },
         build: BUILD, fps: fpsNow, errs: ERRS, money: Math.round(S.money), trips: S.trips, hp: S.car ? Math.round(S.car.hp) : -1, phase: S.phase, started: !!S.started,
         passD: (S.pass && S.car) ? Math.round(Math.hypot(S.pass.x - S.car.x, S.pass.z - S.car.z)) : -1,
