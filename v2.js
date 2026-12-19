@@ -1525,20 +1525,33 @@
     var sp = Math.abs(vLong);
     /* مرجع ثابت للدركسيون: لو قسمنا على maxS، ترقية الموتور بترفع maxS
        فبتقلل زاوية الدركسيون — الترقية تبقى ضد نفسها (نفس داء حد الوقت). */
-    var steerScale = 1 - 0.42 * Math.min(1, sp / STEER_REF);
+    /* دركسيون مباشر: مفيش تقليل زاوية بالسرعة. التقليل القديم (0.42) كان بيخلي
+       العربية تلف أقل كل ما تجري، واللاعب عايز يلفها في أي سرعة. باقي 0.10 بس
+       عشان ما تبقاش عصبية على الآخر. */
+    var steerScale = 1 - 0.10 * Math.min(1, sp / STEER_REF);
     var target = (inp.steer || 0) * steerMax * steerScale;
-    car.steer += (target - car.steer) * Math.min(1, dt * 11);
+    car.steer += (target - car.steer) * Math.min(1, dt * 18);
     var wheelBase = 2.7;
     var yawTarget = 0;
     if (sp > 0.25) {
       yawTarget = (vLong / wheelBase) * Math.tan(car.steer) * (inp.hand ? 1.25 : 1);
-      var latCap = STATS.latMax * (1 + car.up.tire * 0.12) * (inp.hand ? 1.22 : 1) / Math.max(3.2, Math.abs(vLong));
+      /* سقف القوة الجانبية: القسمة على السرعة كانت بتخنق اللف على السرعات
+         العالية (تحت توجيه). أرضية 7 م/ث بدل 3.2 تخلي اللف حاد على 50 ك/س. */
+      var latCap = STATS.latMax * (1 + car.up.tire * 0.12) * (inp.hand ? 1.22 : 1) / Math.max(7.0, Math.abs(vLong));
       if (yawTarget > latCap) yawTarget = latCap;
       if (yawTarget < -latCap) yawTarget = -latCap;
     }
+    /* حد أدنى للدوران مستقل عن السرعة: العربية الثابتة أو البطيئة بتلف لو الزر
+       مضغوط. موديل الدرّاجة لوحده بيدي yaw ≈ صفر عند السرعة الصغيرة، واللاعب
+       بيلف أكتر ما بيحتاج بالظبط لما يكون مبطّي. */
+    if (Math.abs(car.steer) > 0.06) {
+      var yawFloor = (inp.hand ? 1.55 : 1.15) * Math.min(1, Math.abs(car.steer) / (steerMax * 0.85));
+      var dirS = (car.steer > 0 ? 1 : -1) * (vLong < -0.25 ? -1 : 1);
+      if (Math.abs(yawTarget) < yawFloor) yawTarget = dirS * yawFloor;
+    }
     var grip = gripOf(car) * (inp.hand ? 0.3 : 1);
     if (Math.abs(vLat) > 2) yawTarget += -Math.sign(vLat) * Math.min(0.9, Math.abs(vLat) * 0.09);
-    car.yawRate += (yawTarget - car.yawRate) * Math.min(1, dt * (inp.hand ? 7 : 11));
+    car.yawRate += (yawTarget - car.yawRate) * Math.min(1, dt * (inp.hand ? 9 : 14));
     car.yaw += car.yawRate * dt;
 
     vLat *= Math.exp(-grip * dt);
@@ -2581,14 +2594,18 @@
     /* نمرة مصر: أبيض بحروف غامقة */
     /* النمرة: الوش أبيض بيفضل أبيض حتى في الضل — قيم فوق ١ بتتغلب على
        الإضاءة (نفس حيلة الفوانيس). الحروف غامقة جدًا عشان التباين. */
+    /* تجويف النمرة: إطار غامق حواليها، فوش الشنطة بقى مستويين مش لوح واحد */
+    addBoxRot(mb, 0, 0.66, -2.185, 0.66, 0.26, 0.02, 0, [0.55, 0.44, 0.18]);
     addBoxRot(mb, 0, 0.66, -2.19, 0.54, 0.17, 0.02, 0, [2.60, 2.60, 2.50], { top: [2.2, 2.2, 2.1] });
+    /* خط ظل تحت الشنطة: بيفصل الوش العلوي عن السفلي */
+    addBoxRot(mb, 0, 0.52, -2.19, 1.62, 0.035, 0.02, 0, [0.42, 0.34, 0.12]);
     addBoxRot(mb, -0.15, 0.66, -2.205, 0.07, 0.11, 0.02, 0, [0.10, 0.10, 0.14]);
     addBoxRot(mb, 0.02, 0.66, -2.205, 0.07, 0.11, 0.02, 0, [0.10, 0.10, 0.14]);
     addBoxRot(mb, 0.17, 0.66, -2.205, 0.07, 0.11, 0.02, 0, [0.10, 0.10, 0.14]);
     /* إكصدام خلفي بارز بلون مختلف */
     /* الإكصدام: جوه عرض البدن شوية، وغامق — مش لوح فاتح على عرض العربية */
     addBoxRot(mb, 0, 0.33, -2.20, 1.80, 0.22, 0.14, 0, [0.13, 0.13, 0.15], { top: [0.20, 0.20, 0.22] });
-    addBoxRot(mb, 0, 0.44, -2.21, 1.74, 0.03, 0.12, 0, [0.55, 0.56, 0.58]);
+    addBoxRot(mb, 0, 0.44, -2.215, 1.70, 0.015, 0.10, 0, [0.30, 0.30, 0.32]);
     /* فوانيس بيلفّوا على الحرف: وش خلفي + قطعة على الجنب */
     [1, -1].forEach(function (s) {
       addBoxRot(mb, s * 0.66, 0.86, -2.18, 0.46, 0.22, 0.06, 0, [0.92, 0.14, 0.10]);
@@ -3958,13 +3975,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r86';
+  var BUILD = 'r88';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '6af99f';
+  var BUILT = '7a313f';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
