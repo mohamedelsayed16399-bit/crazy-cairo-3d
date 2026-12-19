@@ -574,6 +574,24 @@
     x.fillStyle = hz; x.fillRect(0, S * 0.395, S, S * 0.057);
     return c;
   }
+  function beamTex() {
+    var W = 64, H = 128, c = cv(W, H), x = c.getContext('2d');
+    var g = x.createLinearGradient(0, H, 0, 0);
+    g.addColorStop(0, 'rgba(255,236,170,0.95)');
+    g.addColorStop(0.35, 'rgba(255,214,110,0.55)');
+    g.addColorStop(0.75, 'rgba(255,200,90,0.18)');
+    g.addColorStop(1, 'rgba(255,200,90,0)');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    var hg = x.createLinearGradient(0, 0, W, 0);
+    hg.addColorStop(0, 'rgba(0,0,0,1)');
+    hg.addColorStop(0.22, 'rgba(0,0,0,0)');
+    hg.addColorStop(0.78, 'rgba(0,0,0,0)');
+    hg.addColorStop(1, 'rgba(0,0,0,1)');
+    x.globalCompositeOperation = 'destination-out';
+    x.fillStyle = hg; x.fillRect(0, 0, W, H);
+    x.globalCompositeOperation = 'source-over';
+    return c;
+  }
   function sunTex() {
     var S = 128, c = cv(S, S), x = c.getContext('2d');
     var g = x.createRadialGradient(64, 64, 4, 64, 64, 62);
@@ -883,7 +901,7 @@
       walk: CE.meshOf(gl, walk), flat: CE.meshOf(gl, flat), spr: CE.meshOf(gl, spr)
     };
   }
-  g.CEArt = { cv: cv, noise: noise, skyTex: skyTex, sunTex: sunTex, facadeTex: facadeTex, shopTex: shopTex, signAtlas: signAtlas,
+  g.CEArt = { cv: cv, noise: noise, skyTex: skyTex, sunTex: sunTex, beamTex: beamTex, facadeTex: facadeTex, shopTex: shopTex, signAtlas: signAtlas,
     roadTex: roadTex, walkTex: walkTex, shadowTex: shadowTex, SIGN_WORDS: SIGN_WORDS, bigSignTex: bigSignTex };
   g.CEArt.buildCity = buildCity;
   g.CEArt.spriteAtlas = spriteAtlas;
@@ -1197,8 +1215,7 @@
       }
       this.place(t);
       t.r = 1.3;
-      var dpx = t.x - player.x, dpz = t.z - player.z;
-      if (Math.hypot(dpx, dpz) < 16) this.respawnFar(t, player);
+      /* مفيش نقل مفاجئ: التصادم بيتحل في اللعبة */
     }
   };
 
@@ -1441,7 +1458,8 @@
     shadow: R.texture(Art.shadowTex(), false),
     big: R.texture(Art.bigSignTex(), false),
     sky: R.texture(Art.skyTex(), false, true),
-    sun: R.texture(Art.sunTex(), false, true)
+    sun: R.texture(Art.sunTex(), false, true),
+    beam: R.texture(Art.beamTex(), false, true)
   };
   var cityMesh = Art.buildCity(R.gl, R, city);
 
@@ -1853,10 +1871,7 @@
 
   var beaconMB = (function () {
     var mb = new MB();
-    for (var i = 0; i < 3; i++) {
-      var y = 0.4 + i * 2.6, r = 1.9 - i * 0.45;
-      mb.quad([-r, y, 0], [r, y, 0], [r, y + 2.2, 0], [-r, y + 2.2, 0], 0, 0, 1, [0, 0, 1, 0, 1, 1, 0, 1], [1, 0.85, 0.25]);
-    }
+    mb.quad([-1, 0, 0], [1, 0, 0], [1, 1, 0], [-1, 1, 0], 0, 0, 1, [0, 0, 1, 0, 1, 1, 0, 1], [1, 1, 1]);
     return CE.meshOf(R.gl, mb);
   })();
   var shadowMB = (function () {
@@ -2028,11 +2043,17 @@
 
     /* علامة الهدف */
     if (S.target && S.mode === 'play') {
-      var bob = Math.sin(performance.now() / 260) * 0.5;
-      var spin = performance.now() / 700;
-      R.draw(beaconMB, M.model(S.target.x, bob, S.target.z, spin, 0, 0, 1, 1, 1), { blend: true, alpha: 0.85, emissive: 1 });
-      var spin2 = spin + Math.PI / 2;
-      R.draw(beaconMB, M.model(S.target.x, bob, S.target.z, spin2, 0, 0, 1, 1, 1), { blend: true, alpha: 0.85, emissive: 1 });
+      var bob = Math.sin(performance.now() / 260) * 0.35;
+      var bfx = cam.lx - cam.x, bfz = cam.lz - cam.z;
+      var bfl = Math.hypot(bfx, bfz) || 1; bfx /= bfl; bfz /= bfl;
+      var brx = -bfz, brz = bfx;
+      var bw = 2.1, bh = 9.0;
+      var bm = new Float32Array([
+        brx * bw, 0, brz * bw, 0,
+        0, bh, 0, 0,
+        bfx, 0, bfz, 0,
+        S.target.x, 0.05 + bob, S.target.z, 1]);
+      R.draw(beaconMB, bm, { tex: tex.beam, blend: true, depthOff: true, tint: [1.2, 1.0, 0.55] });
     }
   }
 
@@ -2206,6 +2227,31 @@
     car.roll = Math.max(-0.14, Math.min(0.14, (car.yawRate || 0) * (car.speed || 0) * 0.006));
     keepOnRoad(car, dt);
     traffic.step(dt, car, true);
+    /* تصادم التاكسي مع عربيات المرور: دفع للخارج بدل ما يعدّوا جوه بعض */
+    for (var ti = 0; ti < traffic.cars.length; ti++) {
+      var tc = traffic.cars[ti];
+      var ddx = car.x - tc.x, ddz = car.z - tc.z;
+      var dd = Math.hypot(ddx, ddz);
+      var rad = 2.55;
+      if (dd > rad || dd < 0.0001) continue;
+      var nx = ddx / dd, nz = ddz / dd;
+      var push = rad - dd;
+      car.x += nx * push; car.z += nz * push;
+      var rel = (Math.sin(car.yaw) * (car.speed || 0) - Math.sin(tc.yaw) * tc.speed) * nx +
+                (Math.cos(car.yaw) * (car.speed || 0) - Math.cos(tc.yaw) * tc.speed) * nz;
+      if (rel < -2.5 && car.hitCool <= 0) {
+        var dmg2 = Math.min(26, Math.abs(rel) * 1.1);
+        car.hp = Math.max(0, car.hp - dmg2);
+        car.speed *= 0.55; car.hitCool = 0.55;
+        crash(Math.min(0.5, Math.abs(rel) * 0.03));
+        car.shake = 0.7;
+        if (S.mode === 'play') toast('خبطة عربية!', '-' + Math.round(dmg2) + ' صحة', 800);
+      } else {
+        car.speed *= 0.94;
+      }
+      tc.speed *= 0.5;
+    }
+    if (car.hitCool > 0) car.hitCool -= dt;
     seedTrafficNear(car, dt);
     for (var L = 0; L < city.lights.length; L++) city.lights[L].phase += dt * 0.5;
     S.dist += (car.speed || 0) * dt;
