@@ -1868,11 +1868,51 @@
     }
     return best;
   }
+  /* ---------- الراكب: حد واقف على الرصيف، بيمشي ناحية العربية ويركب ---------- */
+  function makePassenger(stop) {
+    var kx = stop.x, kz = stop.z;
+    if (stop.road === 'h') {
+      var zc = stop.street * city.pitch, sd = (stop.z - zc) >= 0 ? 1 : -1;
+      kz = zc + sd * (city.roadW / 2 + 1.9);
+    } else {
+      var xc = stop.street * city.pitch, sd2 = (stop.x - xc) >= 0 ? 1 : -1;
+      kx = xc + sd2 * (city.roadW / 2 + 1.9);
+    }
+    return { hx: kx, hz: kz, x: kx, z: kz, v: Math.floor(Math.random() * 4),
+      ph: Math.random() * 6.3, st: 'wait', t: 0 };
+  }
+  function stepPass(dt) {
+    var p = S.pass;
+    if (!p || !S.car) return;
+    var car = S.car;
+    var d = Math.hypot(car.x - p.x, car.z - p.z);
+    if (p.st === 'wait') {
+      p.ph += dt * 2.2;
+      if (d < 30) p.st = 'walk';
+    } else if (p.st === 'walk') {
+      p.ph += dt * 7;
+      /* باب العربية على جنب السواق */
+      var rx = Math.cos(car.yaw), rz = -Math.sin(car.yaw);
+      var tx = car.x + rx * 2.2, tz = car.z + rz * 2.2;
+      var dx = tx - p.x, dz = tz - p.z, dl = Math.hypot(dx, dz);
+      if (d > 34) { p.st = 'wait'; p.x = p.hx; p.z = p.hz; }
+      else if (dl > 0.4) {
+        var mv = Math.min(3.6 * dt, dl);
+        p.x += dx / dl * mv; p.z += dz / dl * mv;
+      }
+    } else if (p.st === 'in') {
+      p.t += dt;
+      p.x += (car.x - p.x) * Math.min(1, dt * 9);
+      p.z += (car.z - p.z) * Math.min(1, dt * 9);
+      if (p.t > 0.42) S.pass = null;
+    }
+  }
   function newTrip(first) {
     var from = { x: S.car.x, z: S.car.z };
     var pick = farStop(from, first ? 60 : 90, 420);
     S.target = { x: pick.stop.x, z: pick.stop.z, kind: 'pickup', len: pick.len };
     S.phase = 'pickup';
+    S.pass = makePassenger(pick.stop);
     el.obj.textContent = 'روح للراكب · ' + Math.round(pick.len) + ' م';
   }
   /* ---------- كارت نتيجة الرحلة ---------- */
@@ -1890,6 +1930,7 @@
     tripT = setTimeout(function () { c.classList.remove('show'); }, 2100);
   }
   function boardPassenger() {
+    if (S.pass) S.pass.st = 'in';
     var pick = farStop({ x: S.car.x, z: S.car.z }, 190, 620);
     S.target = { x: pick.stop.x, z: pick.stop.z, kind: 'dropoff', len: pick.len };
     S.phase = 'dropoff';
@@ -1901,6 +1942,7 @@
     try { beep(660, 0.12, 'sine', 0.18); setTimeout(function () { beep(880, 0.16, 'sine', 0.16); }, 120); } catch (e) { noteErr(e); }
   }
   function completeTrip() {
+    S.pass = null;
     var bonus = Math.round(S.timeLeft * 2.2);
     var pay = Math.round(25 + S.target.len * 0.32 + bonus);
     S.money += pay; S.trips++; S.runTrips++;
@@ -1912,6 +1954,7 @@
     cash();
   }
   function failTrip() {
+    S.pass = null;
     tripCard('الوقت خلص', 'الراكب نزل زعلان',
       'فاضل ' + Math.max(0, Math.round(Math.hypot(S.target.x - S.car.x, S.target.z - S.car.z))) + ' متر · حاول تاني', true);
     S.timeLeft = 0;
@@ -2047,6 +2090,41 @@
       R.draw(personMB[p.v], m, { tex: tex.spr, cut: 0.45 });
     }
   }
+  /* دايرة على الأرض تحت الراكب — مش مربع، عشان تقرا كعلامة مش كبقعة */
+  var passPadMB = (function () {
+    var mb = new MB(), N = 18;
+    for (var i = 0; i < N; i++) {
+      var a0 = i / N * Math.PI * 2, a1 = (i + 1) / N * Math.PI * 2;
+      var x0 = Math.cos(a0), z0 = Math.sin(a0), x1 = Math.cos(a1), z1 = Math.sin(a1);
+      var base = mb.v;
+      mb.vtx(0, 0, 0, 0, 1, 0, .5, .5, [1, 1, 1]);
+      mb.vtx(x0, 0, z0, 0, 1, 0, .5, .5, [1, 1, 1]);
+      mb.vtx(x1, 0, z1, 0, 1, 0, .5, .5, [1, 1, 1]);
+      mb.i.push(base, base + 1, base + 2, base, base + 2, base + 1);
+    }
+    return CE.meshOf(R.gl, mb);
+  })();
+  function drawPass() {
+    var p = S.pass;
+    if (!p) return;
+    var dx = p.x - cam.x, dz = p.z - cam.z;
+    if (dx * dx + dz * dz > 150 * 150) return;
+    /* لوحة ذهبية على الأرض تحت الراكب: تعرف من بعيد مين راكبك */
+    var pulse = 1 + Math.sin(p.ph * 1.1) * 0.1;
+    var rr = 0.82 * pulse;
+    R.draw(passPadMB, new Float32Array([rr, 0, 0, 0, 0, 1, 0, 0, 0, 0, rr, 0, p.x, 0.07, p.z, 1]),
+      { tint: [1.0, 0.80, 0.24], emissive: 0.05, alpha: 0.62 });
+    var fx = cam.lx - cam.x, fz = cam.lz - cam.z;
+    var fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+    var rx = -fz, rz = fx, w = 1.12, hh = 1.8;
+    var bob = Math.abs(Math.sin(p.ph)) * 0.05;
+    var m = new Float32Array([
+      rx * w, 0, rz * w, 0,
+      0, hh, 0, 0,
+      fx, 0, fz, 0,
+      p.x, hh + bob, p.z, 1]);
+    R.draw(personMB[p.v], m, { tex: tex.spr, cut: 0.45 });
+  }
   var sunMB = (function () {
     var mb = new MB();
     mb.quad([-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], 0, 0, 1, [0, 0, 1, 0, 1, 1, 0, 1], [1, 1, 1]);
@@ -2084,6 +2162,7 @@
   }
   function render(dt) {
     stepPeople(dt);
+    stepPass(dt);
     var car = S.car || { x: 0, z: 0, yaw: 0, speed: 0, flip: 0, shake: 0, vLat: 0, roll: 0, pitch: 0 };
     var sp = car.speed || 0;
     var back = 8.6 + sp * 0.10, high = 4.6 + sp * 0.05;
@@ -2139,6 +2218,7 @@
     }
     R.draw(staticMesh, I, { tex: tex.spr, cut: 0.45 });
     drawPeople();
+    drawPass();
 
     /* معاينة عربيات المرور (?showveh=1) */
     if (Q.has('showveh') && car) {
@@ -2171,13 +2251,16 @@
       var bfx = cam.lx - cam.x, bfz = cam.lz - cam.z;
       var bfl = Math.hypot(bfx, bfz) || 1; bfx /= bfl; bfz /= bfl;
       var brx = -bfz, brz = bfx;
-      var bw = 2.1, bh = 9.0;
+      /* الراكب نفسه هو العلامة في مرحلة اللمّ: عمود رفيع وشفاف بدل عمود ٩ متر يغطيه */
+      var pick = S.target.kind === 'pickup';
+      var bw = pick ? 1.15 : 2.1, bh = pick ? 7.0 : 9.0;
       var bm = new Float32Array([
         brx * bw, 0, brz * bw, 0,
         0, bh, 0, 0,
         bfx, 0, bfz, 0,
         S.target.x, 0.05 + bob, S.target.z, 1]);
-      R.draw(beaconMB, bm, { tex: tex.beam, blend: true, depthOff: true, cut: 0.01, tint: [1.2, 1.0, 0.55] });
+      R.draw(beaconMB, bm, { tex: tex.beam, blend: true, depthOff: true, cut: 0.01,
+        tint: pick ? [1.05, 0.92, 0.6] : [1.2, 1.0, 0.55], alpha: pick ? 0.42 : 1 });
     }
   }
 
@@ -2289,8 +2372,9 @@
     }
     if (S.car) {
       mini.save(); mini.translate(pvx, pvy); mini.rotate(0);
-      mini.fillStyle = '#ffd166'; mini.beginPath(); mini.moveTo(0, -11); mini.lineTo(7, 8); mini.lineTo(0, 4.5); mini.lineTo(-7, 8); mini.closePath(); mini.fill();
-      mini.strokeStyle = '#241700'; mini.lineWidth = 2; mini.stroke();
+      /* علامة العربية بلونها الخاص: أبيض بحرف غامق — مش ذهبي الطريق ولا أخضر التوصيل */
+      mini.fillStyle = '#eef5ff'; mini.beginPath(); mini.moveTo(0, -11); mini.lineTo(7, 8); mini.lineTo(0, 4.5); mini.lineTo(-7, 8); mini.closePath(); mini.fill();
+      mini.strokeStyle = '#101820'; mini.lineWidth = 2.4; mini.stroke();
       mini.restore();
     }
   }
@@ -2305,13 +2389,14 @@
     el.dmg.style.width = pct + '%';
     el.dmg.style.background = pct > 60 ? 'linear-gradient(90deg,#8ce99a,#ffd166)' : (pct > 30 ? 'linear-gradient(90deg,#ffd166,#ff9f43)' : 'linear-gradient(90deg,#ff6b6b,#ff2d2d)');
     if (S.phase === 'dropoff') {
-      el.timer.textContent = Math.max(0, Math.ceil(S.timeLeft)) + ' ث';
+      el.timer.innerHTML = '<i>باقي</i> ' + Math.max(0, Math.ceil(S.timeLeft)) + ' <i>ث</i>';
+      el.timer.classList.add('on');
       el.timer.classList.toggle('warn', S.timeLeft < 8);
       if (S.target) {
         var left = Math.max(0, Math.round(Math.hypot(S.target.x - car.x, S.target.z - car.z)));
         el.obj.textContent = 'وصّل الراكب · ' + left + ' م';
       }
-    } else { el.timer.textContent = '—'; el.timer.classList.remove('warn'); }
+    } else { el.timer.classList.remove('on'); el.timer.classList.remove('warn'); }
     /* سهم الهدف */
     if (S.target) {
       var dx = S.target.x - car.x, dz = S.target.z - car.z;
@@ -2629,7 +2714,7 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r16';
+  var BUILD = 'r17';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
@@ -2764,6 +2849,16 @@
     var br = S.car.yaw + Math.PI + off2;
     S.target = { x: S.car.x + Math.sin(br) * back, z: S.car.z + Math.cos(br) * back, kind: 'dropoff', len: back };
     S.phase = 'dropoff'; S.timeLeft = 99;
+    updateHud();
+  }, 260);
+  /* اختبار: راكب قدام العربية على طول — لتصوير لحظة الركوب */
+  if (Q.has('passtest')) setTimeout(function () {
+    if (!S.car) return;
+    var dd = parseFloat(Q.get('passtest')) || 14;
+    var px = S.car.x + Math.sin(S.car.yaw) * dd, pz = S.car.z + Math.cos(S.car.yaw) * dd;
+    S.target = { x: px, z: pz, kind: 'pickup', len: dd };
+    S.phase = 'pickup';
+    S.pass = { hx: px, hz: pz, x: px, z: pz, v: 1, ph: 0, st: 'wait', t: 0 };
     updateHud();
   }, 260);
   if (Q.has('bare')) { Array.prototype.forEach.call(document.querySelectorAll('.screen'), function (n) { n.classList.add('hidden'); }); }

@@ -30,8 +30,13 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 .card{background:rgba(14,11,8,.62);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:6px 10px;backdrop-filter:blur(6px)}
 .money{font-size:19px;font-weight:900;color:#8ce99a}
 .money small{font-size:11px;color:#cfe9d3;font-weight:600}
-.timer{font-size:22px;font-weight:900;color:#ffd166;min-width:78px;text-align:center}
-.timer.warn{color:#ff6b6b;animation:pulse .6s infinite alternate}
+#timer{position:absolute;top:calc(42px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  font-size:20px;font-weight:900;color:#ffd166;padding:3px 13px 4px;border-radius:999px;display:none;
+  border:1px solid rgba(255,209,102,.5);background:rgba(14,11,8,.72);white-space:nowrap;
+  font-variant-numeric:tabular-nums}
+#timer.on{display:block}
+#timer i{font-style:normal;font-size:11.5px;font-weight:700;color:#e9dcc2;letter-spacing:.5px}
+#timer.warn{color:#ff6b6b;border-color:rgba(255,107,107,.7);animation:pulse .6s infinite alternate}
 @keyframes pulse{to{transform:scale(1.09)}}
 .dmgwrap{width:86px;height:8px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:5px}
 #dmgbar{height:100%;width:100%;background:linear-gradient(90deg,#8ce99a,#ffd166);transition:width .2s,background .2s}
@@ -97,7 +102,7 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 <body>
 <canvas id="gl"></canvas>
 <div id="menubg"></div>
-<div id="build">r16</div>
+<div id="build">r17</div>
 
 <div id="tripcard"></div>
 <div id="hud" class="hidden">
@@ -106,13 +111,13 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
       <div class="money" id="money">0 <small>ج.م</small></div>
       <div class="dmgwrap"><div id="dmgbar"></div></div>
     </div>
-    <div class="card timer" id="timer">--</div>
     <div class="card" style="text-align:center">
       <div style="font-size:11px;color:#cbbda6">مشاوير</div>
       <div id="trips" style="font-size:17px;font-weight:900;color:#fff">0</div>
     </div>
   </div>
   <div id="objective">دور على الراكب</div>
+  <div id="timer"></div>
   <div id="topbtns">
     <div class="icon" id="btn-pause">⏸</div>
     <div class="icon" id="btn-sound">🔊</div>
