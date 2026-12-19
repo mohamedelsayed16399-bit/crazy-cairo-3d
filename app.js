@@ -2363,8 +2363,8 @@
       /* الراكب نفسه هو العلامة في مرحلة اللمّ: عمود رفيع وشفاف بدل عمود ٩ متر يغطيه */
       var pick = S.target.kind === 'pickup';
       /* العمود بيبدأ فوق راس الراكب مش على الأرض: مش بيغطيه وبيبان من بعيد */
-      var bw = pick ? 1.5 : 2.1, bh = pick ? 6.0 : 9.0;
-      var by = pick ? 2.0 : 0.05;
+      var bw = pick ? 1.2 : 2.1, bh = pick ? 12.0 : 9.0;
+      var by = pick ? 1.9 : 0.05;
       /* في مرحلة اللمّ العمود بيقف على الراكب نفسه، مش على نقطة الأسفلت */
       var bx = (pick && S.pass) ? S.pass.x : S.target.x;
       var bz = (pick && S.pass) ? S.pass.z : S.target.z;
@@ -2379,11 +2379,12 @@
       if (pdist > 13 && !Q.has('nobeam')) {
         /* العمود من غير تكستشر: تكستشر الشعاع بيطلع ألفا شبه صفر، فبيختفي
            مع البليند. بدله ٣ طبقات بلون ذهبي شفاف = عمود ناعم مضمون */
-        var lay = [[1.0, 0.55], [1.8, 0.30], [2.6, 0.16]];
+        var lay = Q.has('beamprobe') ? [[1.0, 1.0]] : [[0.10, 0.95], [0.45, 0.40], [1.0, 0.16]];
         for (var li = 0; li < lay.length; li++) {
           var bm2 = new Float32Array(bm);
           bm2[0] *= lay[li][0]; bm2[2] *= lay[li][0];
-          R.draw(beaconMB, bm2, { blend: true, depthOff: true, alpha: lay[li][1], tint: [1.0, 0.85, 0.45], emissive: 0.45 });
+          if (Q.has('beamprobe')) R.draw(beaconMB, bm2, { depthOff: true, tint: [1.0, 0.35, 0.9] });
+          else R.draw(beaconMB, bm2, { blend: true, depthOff: true, alpha: lay[li][1], tint: [1.0, 0.85, 0.45], emissive: 0.45 });
         }
       }
     }
@@ -2851,9 +2852,9 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r21';
+  var BUILD = 'r22';
   window.BUILD = BUILD;
-  var BUILT = '05:35';
+  var BUILT = '05:42';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
