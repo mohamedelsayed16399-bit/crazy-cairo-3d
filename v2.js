@@ -2171,35 +2171,33 @@
   /* ---------- مينيماب ---------- */
   var miniT = 0;
   function drawMini() {
-    var w = el.mini.width, h = el.mini.height, sc = w / (city.size + city.roadW * 2);
-    var off = city.roadW;
+    var w = el.mini.width, h = el.mini.height;
+    /* مقياس محلي: المينيماب بيعرض دايرة حوالين العربية، مش المدينة كلها —
+       كده لما نلف الخريطة تفضل مليانة ومفيش رُكن فاضي */
+    var RAD = 160, sc = w / (2 * RAD);
+    var off = city.roadW, P = city.pitch;
+    var cwx = S.car ? S.car.x : city.size / 2, cwz = S.car ? S.car.z : city.size / 2;
+    var pvx = w / 2, pvy = h / 2;
+    function pt(x, z) { return [pvx + (x - cwx) * sc, pvy + (z - cwz) * sc]; }
     mini.clearRect(0, 0, w, h);
-    /* أرضية = بلوكات المدينة */
     mini.fillStyle = '#1b2027'; mini.fillRect(0, 0, w, h);
-    var P = city.pitch;
-    /* --- تحويل للـ player-up: نلف حول نقطة اللاعب --- */
-    var pvx = 0, pvy = 0;
-    if (S.car) { var pv0 = [(S.car.x + off) * sc, (S.car.z + off) * sc]; pvx = pv0[0]; pvy = pv0[1]; }
     mini.save();
     if (S.car) {
       /* player-up: قلب محور z (عشان +z يبقى فوق) ثم لف بحيث اتجاه العربية فوق */
-      mini.translate(pvx, pvy); mini.scale(1, -1); mini.rotate(-S.car.yaw); mini.translate(-pvx, -pvy);
+      /* الترتيب مهم: canvas بيطبّق آخر تحويل الأول، فالقلب لازم يجي بعد اللف
+         (translate · rotate · scale) عشان اتجاه العربية يطلع لفوق بالظبط */
+      mini.translate(pvx, pvy); mini.rotate(-S.car.yaw); mini.scale(1, -1); mini.translate(-pvx, -pvy);
     }
-    var P = city.pitch;
+    /* بلوكات المدينة جوّه نفس التحويل، عشان تلف مع الشوارع */
+    var bw = (P - city.roadW) * sc, mgn = bw + 24;
     for (var j = 0; j < city.nb; j++) for (var i = 0; i < city.nb; i++) {
-      var bx = i * P + off + city.roadW * 0.5, bz = j * P + off + city.roadW * 0.5;
-      var bw = P - city.roadW, bh = P - city.roadW;
+      var q = pt(i * P + off + city.roadW * 0.5, j * P + off + city.roadW * 0.5);
+      if (q[0] < -mgn || q[0] > w + mgn || q[1] < -mgn || q[1] > h + mgn) continue;
       var tone = 20 + ((i * 7 + j * 13) % 6) * 9;
       mini.fillStyle = 'rgb(' + (tone + 10) + ',' + tone + ',' + Math.max(8, tone - 8) + ')';
-      mini.fillRect(bx * sc, bz * sc, bw * sc, bh * sc);
+      mini.fillRect(q[0], q[1], bw, bw);
       mini.strokeStyle = 'rgba(0,0,0,0.55)'; mini.lineWidth = 1;
-      mini.strokeRect(bx * sc, bz * sc, bw * sc, bh * sc);
-    }
-    function rotP(q) {
-      if (!S.car) return q;
-      var dx = q[0] - pvx, dz = q[1] - pvy;
-      var ca = Math.cos(S.car.yaw), sa = -Math.sin(S.car.yaw);
-      return [pvx + dx * ca + dz * sa, pvy + dx * sa - dz * ca];
+      mini.strokeRect(q[0], q[1], bw, bw);
     }
     /* شوارع: الرئيسية أعرض من الحواري */
     for (var s = 0; s <= city.nb; s++) {
@@ -2207,14 +2205,17 @@
       var lw = Math.max(2, city.roadW * sc * (main ? 1.75 : 0.55));
       mini.strokeStyle = main ? '#8b95a3' : '#39414b';
       mini.lineWidth = lw; mini.lineCap = 'butt';
-      var px = (s * P + off) * sc, pz = (s * P + off) * sc;
-      mini.beginPath(); mini.moveTo(px, 0); mini.lineTo(px, h); mini.stroke();
-      mini.beginPath(); mini.moveTo(0, pz); mini.lineTo(w, pz); mini.stroke();
+      var pl = pt(s * P + off, 0);
+      mini.beginPath(); mini.moveTo(pl[0], -w); mini.lineTo(pl[0], h + w); mini.stroke();
+      mini.beginPath(); mini.moveTo(-w, pl[1]); mini.lineTo(w + w, pl[1]); mini.stroke();
     }
     mini.restore();
-    /* حواف الشوارع الرئيسية */
-    mini.strokeStyle = 'rgba(255,214,110,0.16)'; mini.lineWidth = 1;
-    function pt(x, z) { return [(x + off) * sc, (z + off) * sc]; }
+    /* نفس تحويل الـ canvas بالظبط: translate(p) · scale(1,-1) · rotate(-yaw) · translate(-p) */
+    function rotP(q) {
+      if (!S.car) return q;
+      var dx = q[0] - pvx, dz = q[1] - pvy, c = Math.cos(S.car.yaw), s2 = Math.sin(S.car.yaw);
+      return [pvx + dx * c - dz * s2, pvy - dx * s2 - dz * c];
+    }
     function clampP(p) {
       return [Math.max(11, Math.min(w - 11, p[0])), Math.max(11, Math.min(h - 11, p[1]))];
     }
@@ -2226,8 +2227,7 @@
       mini.strokeStyle = '#fff'; mini.lineWidth = 1.6; mini.beginPath(); mini.arc(p[0], p[1], 9.5, 0, 7); mini.stroke();
     }
     if (S.car) {
-      var c2 = clampP(rotP(pt(S.car.x, S.car.z)));
-      mini.save(); mini.translate(c2[0], c2[1]); mini.rotate(0);
+      mini.save(); mini.translate(pvx, pvy); mini.rotate(0);
       mini.fillStyle = '#ffd166'; mini.beginPath(); mini.moveTo(0, -11); mini.lineTo(7, 8); mini.lineTo(0, 4.5); mini.lineTo(-7, 8); mini.closePath(); mini.fill();
       mini.strokeStyle = '#241700'; mini.lineWidth = 2; mini.stroke();
       mini.restore();
