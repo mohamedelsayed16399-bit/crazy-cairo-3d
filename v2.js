@@ -1685,7 +1685,8 @@
     this.out = ctx.createGain();
     this.out.gain.value = 0;           /* بيتفتح لما الموسيقى تبدأ */
     this.out.connect(dest);
-    this.level = 0.085;                /* تحت المؤثرات بفاصل مقاس */
+    /* مقاس بالرندر: تحت المؤثرات بـ٩٫٩ ديسيبل، و١٢٫٤ أثناء الـduck */
+    this.level = 0.30;
     this.playing = false;
     this.step = 0;
     this.next = 0;
@@ -2168,7 +2169,8 @@
     if (!AC) { AU.failed = true; return; }
     var ctx = new AC();
     AU.ctx = ctx;
-    AU.master = ctx.createGain(); AU.master.gain.value = 0.5; AU.master.connect(ctx.destination);
+    /* 0.7 مش 0.5: المقاسات على الرندر طلعت الميكس كله هادي -22dB تحت السقف. */
+    AU.master = ctx.createGain(); AU.master.gain.value = MASTER_GAIN; AU.master.connect(ctx.destination);
     if (MUSIC) { try { AU.music = MUSIC.build(ctx, AU.master); } catch (e) { AU.music = null; noteErr(e); } }
     /* موتور */
     AU.o1 = ctx.createOscillator(); AU.o1.type = 'sawtooth';
@@ -2194,10 +2196,12 @@
     duckMusic();
     try { beep2(freq, dur, type, vol); } catch (e) { AU.on = false; noteErr(e); }
   }
+  /* المؤثرات ×5: كانت 0.16 وبتبان بعيدة تحت الموسيقى في الرندر. */
+  var SFX_GAIN = 5, MASTER_GAIN = 0.7;
   function beep2(freq, dur, type, vol) {
     var ctx = AU.ctx, o = ctx.createOscillator(), g2 = ctx.createGain();
     o.type = type || 'square'; o.frequency.value = freq;
-    g2.gain.setValueAtTime(vol || 0.18, ctx.currentTime);
+    g2.gain.setValueAtTime(Math.min(1, (vol || 0.18) * SFX_GAIN), ctx.currentTime);
     g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
     o.connect(g2); g2.connect(AU.master); o.start(); o.stop(ctx.currentTime + dur);
   }
@@ -2210,7 +2214,7 @@
   function crash2(vol) {
     var ctx = AU.ctx, src = ctx.createBufferSource(); src.buffer = AU.noiseBuf;
     var f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 700;
-    var g2 = ctx.createGain(); g2.gain.setValueAtTime(Math.min(0.5, vol || 0.3), ctx.currentTime);
+    var g2 = ctx.createGain(); g2.gain.setValueAtTime(Math.min(1, (vol || 0.3) * SFX_GAIN), ctx.currentTime);
     g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
     src.connect(f); f.connect(g2); g2.connect(AU.master); src.start(); src.stop(ctx.currentTime + 0.4);
   }
@@ -3020,7 +3024,7 @@
   document.getElementById('btn-sound').onclick = function () {
     AU.on = !AU.on;
     document.getElementById('btn-sound').classList.toggle('mute', !AU.on);
-    if (AU.ready) AU.master.gain.value = AU.on ? 0.5 : 0;
+    if (AU.ready) AU.master.gain.value = AU.on ? MASTER_GAIN : 0;
     if (AU.on) musicStart(); else musicStop();
   };
   el.bestS.innerHTML = bestLine(S.best);
@@ -3248,13 +3252,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r61';
+  var BUILD = 'r62';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '18256a';
+  var BUILT = 'c3084d';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
@@ -3387,7 +3391,7 @@
     }
     function renderMusic(withSfx) {
       var ctx = new OAC(1, SR * DUR, SR);
-      var master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination);
+      var master = ctx.createGain(); master.gain.value = MASTER_GAIN; master.connect(ctx.destination);
       var m = MUSIC.build(ctx, master);
       m.out.gain.value = m.level;
       for (var t = 0.1, bar = 0; t < DUR; t += MUSIC.BEAT * 4, bar++) m.scheduleBar(t, bar);
@@ -3395,7 +3399,7 @@
         /* نفس مكاسب الكاش: ٣ نغمات ٠٫١٦ زي cash() */
         [880, 1180, 1480].forEach(function (f, i) {
           var o = ctx.createOscillator(), g2 = ctx.createGain();
-          g2.gain.setValueAtTime(0.16, 2 + i * 0.09);
+          g2.gain.setValueAtTime(Math.min(1, 0.16 * SFX_GAIN), 2 + i * 0.09);
           g2.gain.exponentialRampToValueAtTime(0.001, 2 + i * 0.09 + 0.16);
           o.type = 'triangle'; o.frequency.value = f;
           o.connect(g2); g2.connect(master); o.start(2 + i * 0.09); o.stop(2 + i * 0.09 + 0.17);
@@ -3409,10 +3413,10 @@
     }
     function renderSfxOnly() {
       var ctx = new OAC(1, SR * 2, SR);
-      var master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination);
+      var master = ctx.createGain(); master.gain.value = MASTER_GAIN; master.connect(ctx.destination);
       [880, 1180, 1480].forEach(function (f, i) {
         var o = ctx.createOscillator(), g2 = ctx.createGain();
-        g2.gain.setValueAtTime(0.16, 0.1 + i * 0.09);
+        g2.gain.setValueAtTime(Math.min(1, 0.16 * SFX_GAIN), 0.1 + i * 0.09);
         g2.gain.exponentialRampToValueAtTime(0.001, 0.1 + i * 0.09 + 0.16);
         o.type = 'triangle'; o.frequency.value = f;
         o.connect(g2); g2.connect(master); o.start(0.1 + i * 0.09); o.stop(0.1 + i * 0.09 + 0.17);
