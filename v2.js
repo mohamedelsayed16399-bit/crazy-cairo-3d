@@ -1786,11 +1786,16 @@
   /* ducking: المؤثر بيتقدّم، الموسيقى تتنحّى لجزء من الثانية */
   Music.prototype.duck = function (amount, ms) {
     if (!this.playing) return;
-    var ctx = this.ctx, now = ctx.currentTime, lv = this.level * (amount || 0.45);
+    var ctx = this.ctx, now = ctx.currentTime;
+    var lv = Math.max(0.0001, this.level * (amount || 0.45));
+    var hold = (ms || 300) / 1000;
+    /* نزول سريع، ثبات بالمدة، ورجوع متدرّج. setTargetAtTime لوحدها بترجّع
+       المستوى في ~١٠٠ms فالـduck بيبقى اسمه أكبر من أثره. */
     this.out.gain.cancelScheduledValues(now);
     this.out.gain.setValueAtTime(Math.max(0.0001, this.out.gain.value), now);
-    this.out.gain.linearRampToValueAtTime(Math.max(0.0001, lv), now + 0.04);
-    this.out.gain.setTargetAtTime(this.level, now + 0.04, (ms || 260) / 3000);
+    this.out.gain.linearRampToValueAtTime(lv, now + 0.03);
+    this.out.gain.setValueAtTime(lv, now + 0.03 + hold);
+    this.out.gain.linearRampToValueAtTime(this.level, now + 0.03 + hold + 0.18);
   };
 
   g.MUSIC = {
@@ -3252,13 +3257,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r62';
+  var BUILD = 'r63';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = 'c3084d';
+  var BUILT = '8a617a';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
@@ -3406,8 +3411,9 @@
         });
         /* والـducking اللي بيحصل وقت المؤثر */
         m.out.gain.setValueAtTime(m.level, 2.0);
-        m.out.gain.linearRampToValueAtTime(m.level * 0.45, 2.04);
-        m.out.gain.setTargetAtTime(m.level, 2.04, 0.1);
+        m.out.gain.linearRampToValueAtTime(m.level * 0.45, 2.03);
+        m.out.gain.setValueAtTime(m.level * 0.45, 2.33);
+        m.out.gain.linearRampToValueAtTime(m.level, 2.51);
       }
       return ctx.startRendering();
     }
@@ -3425,7 +3431,7 @@
     }
     return Promise.all([renderMusic(false), renderMusic(true), renderSfxOnly()]).then(function (r) {
       var musicOnly = stats(r[0], 1, 8), both = stats(r[1], 0, 8),
-          sfx = stats(r[2], 0.05, 0.6), musicDuring = stats(r[1], 2.0, 2.45);
+          sfx = stats(r[2], 0.05, 0.6), musicDuring = stats(r[1], 2.06, 2.32);
       return {
         musicRms: musicOnly.rms, musicPeak: musicOnly.peak,
         sfxRms: sfx.rms, sfxPeak: sfx.peak,
