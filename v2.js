@@ -2173,7 +2173,7 @@
     if (S.car) S.car.hp = 100;
     if (S.money > S.best) { S.best = S.money; try { localStorage.setItem('cc_best', String(S.best)); } catch (e) { } }
     var took = Math.round(S.timeLimit - S.timeLeft);
-    tripCard(num('+' + net) + ' ج.م', 'مشوار ناجح · ' + num(took) + ' ثانية',
+    tripCard(num('+' + net) + ' ج', 'مشوار ناجح · ' + num(took) + ' ثانية',
       'مكافأة وقت ' + num('+' + bonus) + ' · ' + num(Math.round(S.target.len)) + ' متر' +
       (repair > 0 ? ' · تصليح ' + num('-' + repair) : ''), false);
     trafficActive(60 + S.trips * 2);
@@ -2605,22 +2605,9 @@
       mini.beginPath(); mini.arc(p[0], p[1], 7, 0, 7); mini.fill();
       mini.strokeStyle = '#000'; mini.lineWidth = 2.5; mini.beginPath(); mini.arc(p[0], p[1], 9.5, 0, 7); mini.stroke();
       mini.strokeStyle = '#fff'; mini.lineWidth = 1.6; mini.beginPath(); mini.arc(p[0], p[1], 9.5, 0, 7); mini.stroke();
-      /* مسافة الهدف على الخريطة — «بعيد شوية على اليمين» مش ملاحة */
-      if (S.car) {
-        var dmet = Math.round(Math.hypot(S.target.x - S.car.x, S.target.z - S.car.z));
-        /* نفس اللي الـDOM بيعمله بالظبط: اتجاه الجملة RTL، فالرقم الأول (يمين)
-           والوحدة على شماله — زي البيل اللي فوق الخريطة.
-           مفيش LRM هنا: الكانفس بيتعامل معاه كجزء من الرن وبيقلب الترتيب. */
-        var txt = dmet + ' م';
-        mini.font = 'bold 19px "Noto Sans Arabic",Tahoma,Arial,sans-serif';
-        mini.direction = 'rtl';
-        mini.textAlign = 'center'; mini.textBaseline = 'middle';
-        var tx2 = Math.max(36, Math.min(w - 36, p[0]));
-        var ty2 = p[1] > 36 ? p[1] - 22 : Math.min(h - 18, p[1] + 22);
-        mini.lineWidth = 5; mini.strokeStyle = 'rgba(0,0,0,0.9)'; mini.strokeText(txt, tx2, ty2);
-        mini.fillStyle = '#fff3cf'; mini.fillText(txt, tx2, ty2);
-        mini.direction = 'ltr';
-      }
+      /* مسافة الهدف اتشالت من الخريطة: نفس الرقم موجود في البيل اللي فوق
+         (13px بخط الـDOM)، والنسخة اللي على الكانفس كانت بتطلع «م» بشكل «؟»
+         لأنها ~10px، وكانت بتفرق متر عن البيل (الراكب بيتحرك). الخريطة للاتجاه بس. */
     }
     if (S.car) {
       mini.save(); mini.translate(pvx, pvy); mini.rotate(0);
@@ -2728,7 +2715,7 @@
       var u = UPG[i], lv = S.up[u.k], cost = upgCost(lv);
       html += '<div class="row"><div><div class="nm">' + u.n + ' <span class="lv">Lv ' + num(lv + 1) + '</span></div>' +
         '<div class="ds">' + u.d + '</div></div>' +
-        '<button class="btn small" data-up="' + u.k + '" ' + (S.money < cost || lv >= 6 ? 'disabled style="opacity:.45"' : '') + '>' + (lv >= 6 ? 'ماكس' : num(cost) + ' ج.م') + '</button></div>';
+        '<button class="btn small" data-up="' + u.k + '" ' + (S.money < cost || lv >= 6 ? 'disabled style="opacity:.45"' : '') + '>' + (lv >= 6 ? 'ماكس' : num(cost) + ' ج') + '</button></div>';
     }
     el.upg.innerHTML = html;
     el.mp.textContent = num(Math.round(S.money)) + ' ج';
@@ -2767,7 +2754,7 @@
   }
   /* صفر مش رقم، ده حالة: اللاعب لسه ما ساقش */
   function bestLine(v) {
-    return v > 0 ? 'أفضل رصيد: <b>' + num(Math.round(v)) + '</b> ج.م' : 'لسه ما سواقتش';
+    return v > 0 ? 'أفضل رصيد: <b>' + num(Math.round(v)) + '</b> ج' : 'لسه ما سواقتش';
   }
   function gameOver() {
     S.mode = 'over';
@@ -2776,7 +2763,7 @@
     el.bestO.innerHTML = bestLine(S.best);
     el.overStats.innerHTML =
       '<div class="stat"><b>' + num(S.runTrips) + '</b><span>مشاوير</span></div>' +
-      '<div class="stat"><b>' + num(Math.round(S.money)) + '</b><span>ج.م</span></div>' +
+      '<div class="stat"><b>' + num(Math.round(S.money)) + '</b><span>ج</span></div>' +
       '<div class="stat"><b>' + num(Math.round(S.dist / 1000)) + '</b><span>كم</span></div>';
     if (S.money > S.best) { S.best = S.money; try { localStorage.setItem('cc_best', String(S.best)); } catch (e) { } }
   }
@@ -3015,13 +3002,16 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r55';
+  var BUILD = 'r56';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '14:26';
+  var BUILT = '14:41';
+  /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
+     شايفة النص القديم المكتوب في الـHTML */
+  if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
@@ -3115,7 +3105,7 @@
         } catch (e) { noteErr(e); }
       }, 300);
     }, 60);
-    if (Q.has('card')) setTimeout(function () { tripCard(num('+45') + ' ج.م', 'مشوار ناجح · ' + num(38) + ' ثانية', 'مكافأة وقت ' + num('+12') + ' · ' + num(240) + ' متر', false); }, 900);
+    if (Q.has('card')) setTimeout(function () { tripCard(num('+45') + ' ج', 'مشوار ناجح · ' + num(38) + ' ثانية', 'مكافأة وقت ' + num('+12') + ' · ' + num(240) + ' متر', false); }, 900);
     requestAnimationFrame(frame); }
   if (SIM) requestAnimationFrame(frame);
   g.__CC = { S: S, city: city, world: world, traffic: traffic, start: startGame, cam: cam, meshes: meshes, cityMesh: cityMesh,

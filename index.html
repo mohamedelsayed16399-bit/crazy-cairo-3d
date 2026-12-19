@@ -42,14 +42,14 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 #dmgbar{height:100%;width:100%;background:linear-gradient(90deg,#8ce99a,#ffd166);transition:width .2s,background .2s}
 #minimap{position:absolute;top:calc(108px + env(safe-area-inset-top));left:8px;width:116px;height:116px;
   border-radius:14px;border:2px solid rgba(255,209,102,.55);background:#0d1014;box-shadow:0 3px 10px rgba(0,0,0,.5)}
-#hpwrap{position:absolute;bottom:calc(158px + env(safe-area-inset-bottom));right:8px;width:84px;
-  display:flex;align-items:center;gap:6px;direction:rtl}
+#hudright{position:absolute;bottom:calc(96px + env(safe-area-inset-bottom));right:8px;direction:ltr;
+  display:flex;flex-direction:column;align-items:flex-end;gap:7px;z-index:4}
+#hpwrap{width:96px;display:flex;align-items:center;gap:6px;direction:rtl}
 #hpwrap span{font-size:12px;font-weight:800;color:#f6e9d2;text-shadow:0 2px 6px #000}
 #hpbar{flex:1;height:9px;border-radius:6px;background:rgba(255,255,255,.20);overflow:hidden}
 #hpfill{display:block;height:100%;width:100%;background:linear-gradient(90deg,#8ce99a,#ffd166);transition:width .18s,background .18s}
 #hpfill.low{background:linear-gradient(90deg,#ff6b6b,#ff2d2d)}
-#speedo{position:absolute;bottom:calc(96px + env(safe-area-inset-bottom));right:8px;
-  text-align:center;font-weight:900;background:rgba(14,11,8,.55);border-radius:12px;padding:4px 9px}
+#speedo{text-align:center;font-weight:900;background:rgba(14,11,8,.55);border-radius:12px;padding:4px 9px}
 #speedo b{font-size:22px;color:#fff;text-shadow:0 2px 8px #000}
 #speedo span{font-size:11px;color:#ffd166;display:block;letter-spacing:2px}
 #objective{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
@@ -81,14 +81,14 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 .panel{width:100%;max-width:420px;background:rgba(18,14,10,.92);border:1px solid rgba(255,255,255,.12);
   border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px;max-height:82vh;overflow:auto}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;
-  background:rgba(255,255,255,.05);border-radius:12px;padding:10px 12px;text-align:right}
+  background:rgba(0,0,0,.34);border-radius:12px;padding:10px 12px;text-align:right}
 .row .nm{font-size:15px;font-weight:800}
-.row .ds{font-size:11px;color:#c9b89c;margin-top:2px}
+.row .ds{font-size:12px;color:#dccdb0;margin-top:2px}
 .row .lv{font-size:12px;color:#ffd166;font-weight:800}
 .stats{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.stat{background:rgba(255,255,255,.06);border-radius:12px;padding:8px 12px;min-width:78px}
+.stat{background:rgba(0,0,0,.42);border-radius:12px;padding:8px 12px;min-width:78px}
 .stat b{display:block;font-size:19px;color:#ffd166}
-.stat span{font-size:11px;color:#cbbda6}
+.stat span{font-size:12px;color:#e0d2b6}
 .foot{position:fixed;bottom:8px;left:0;right:0;text-align:center;font-size:10px;color:rgba(255,255,255,.35);z-index:5}
 #menubg{position:fixed;inset:0;display:none;background-size:cover;background-position:center;z-index:1}
 #build{position:fixed;bottom:calc(86px + env(safe-area-inset-bottom));left:10px;font-size:9.5px;font-weight:700;
@@ -116,7 +116,7 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 <body>
 <canvas id="gl"></canvas>
 <div id="menubg"></div>
-<div id="build">r44</div>
+<div id="build">r56</div>
 
 <div id="tripcard"></div>
 <div id="hud" class="hidden">
@@ -136,8 +136,10 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
     <div class="icon" id="btn-sound"><svg class="snd-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2h3.2L12 5.4v13.2L7.2 14.8H4z" fill="#f6e9d2"/><path d="M15.2 8.4a5 5 0 0 1 0 7.2" fill="none" stroke="#f6e9d2" stroke-width="1.9" stroke-linecap="round"/><path d="M17.8 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="#f6e9d2" stroke-width="1.9" stroke-linecap="round"/></svg><svg class="snd-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.2h3.2L12 5.4v13.2L7.2 14.8H4z" fill="#f6e9d2"/><path d="M15.4 9.4l4.6 5.2M20 9.4l-4.6 5.2" fill="none" stroke="#f6e9d2" stroke-width="1.9" stroke-linecap="round"/></svg></div>
   </div>
   <canvas id="minimap" width="208" height="208"></canvas>
-  <div id="hpwrap"><span>بودي</span><div id="hpbar"><i id="hpfill"></i></div></div>
-  <div id="speedo"><b id="kmh">0</b><span>كم/س</span></div>
+  <div id="hudright">
+    <div id="hpwrap"><span>بودي</span><div id="hpbar"><i id="hpfill"></i></div></div>
+    <div id="speedo"><b id="kmh">0</b><span>كم/س</span></div>
+  </div>
   <svg id="arrow" viewBox="0 0 100 100"><path d="M16 66 L50 24 L84 66" fill="none" stroke="#151119" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 66 L50 24 L84 66" fill="none" stroke="#eef5ff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg>
   <div class="controls">
     <div class="pad left">
@@ -157,21 +159,21 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
   <h1 class="title">كريزي كايرو</h1>
   <div class="sub">تاكسي مجنون في وسط البلد<br>وصّل الركاب قبل الوقت واجمع الفلوس</div>
   <button class="btn" id="btn-start">يلا نبدأ</button>
-  <div class="sub" id="best-start-line" style="font-size:12px;opacity:.7">لسه ما سواقتش</div>
+  <div class="sub" id="best-start-line" style="font-size:12.5px;opacity:.92;text-shadow:0 1px 5px #000,0 0 12px rgba(0,0,0,.8)">لسه ما سواقتش</div>
 </div>
 
 <div id="scr-over" class="screen veil hidden">
   <h1 class="title" style="font-size:32px">خلصت الوردية</h1>
   <div class="stats" id="over-stats"></div>
   <button class="btn" id="btn-again">من الأول</button>
-  <div class="sub" id="best-over-line" style="font-size:12px;opacity:.7">لسه ما سواقتش</div>
+  <div class="sub" id="best-over-line" style="font-size:12.5px;opacity:.92;text-shadow:0 1px 5px #000,0 0 12px rgba(0,0,0,.8)">لسه ما سواقتش</div>
 </div>
 
 <div id="scr-pause" class="screen veil hidden">
   <div class="panel">
     <div style="display:flex;justify-content:space-between;align-items:center">
       <h1 class="title" style="font-size:24px">الجراج</h1>
-      <div class="money" id="money-pause">0 ج.م</div>
+      <div class="money" id="money-pause">0 ج</div>
     </div>
     <div id="upgrades"></div>
     <div style="display:flex;gap:8px;margin-top:4px">
