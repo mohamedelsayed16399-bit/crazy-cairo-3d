@@ -115,20 +115,35 @@
 
   var VS = [
     'attribute vec3 aPos;attribute vec3 aNrm;attribute vec2 aUV;attribute vec3 aCol;',
-    'uniform mat4 uProj,uView,uModel;uniform vec3 uFogColor,uSun,uEye;uniform float uFogDensity,uAlpha;',
-    'varying vec3 vCol;varying vec2 vUV;varying float vAlpha;varying vec3 vVP;',
-    'void main(){vec4 wp=uModel*vec4(aPos,1.0);vec3 n=normalize(mat3(uModel)*aNrm);',
-    'float d=max(dot(n,uSun),0.0);vCol=aCol*(0.55+0.62*d);vUV=aUV;vAlpha=uAlpha;',
-    'vVP=(uView*wp).xyz;',
-    'gl_Position=uProj*uView*wp;}'
+    'uniform mat4 uProj,uView,uModel;uniform vec3 uSun,uEye;uniform float uAlpha;',
+    'varying vec3 vCol;varying vec2 vUV;varying float vAlpha;varying vec3 vVP;varying vec3 vN;varying vec3 vW;',
+    'void main(){vec4 wp=uModel*vec4(aPos,1.0);',
+    /* الإضاءة بقت في الفراجمنت: لكل بكسل مش لكل رأس. الرأس بيسلّم النورمال
+       والموضع في العالم بس، والحساب كله تحت. */
+    'vN=normalize(mat3(uModel)*aNrm);vW=wp.xyz;vCol=aCol;vUV=aUV;vAlpha=uAlpha;',
+    'vVP=(uView*wp).xyz;gl_Position=uProj*uView*wp;}'
   ].join('\n');
   var FS = [
     'precision mediump float;varying vec3 vCol;varying vec2 vUV;varying float vAlpha;varying vec3 vVP;',
-    'uniform sampler2D uTex;uniform float uUseTex;uniform vec3 uFogColor,uTint;uniform float uEmissive,uCut,uFogDensity;',
-    'void main(){float dist=length(vVP);float vFog=1.0-exp(-uFogDensity*uFogDensity*dist*dist);vec4 tx=texture2D(uTex,vUV);',
+    'varying vec3 vN;varying vec3 vW;',
+    'uniform sampler2D uTex;uniform float uUseTex;uniform vec3 uFogColor,uTint,uSun,uEye,uSky,uGround;',
+    'uniform float uEmissive,uCut,uFogDensity,uUnlit;',
+    'void main(){float dist=length(vVP);float vFog=1.0-exp(-uFogDensity*uFogDensity*dist*dist);',
+    'vec4 tx=texture2D(uTex,vUV);',
     'vec3 t=mix(vec3(1.0),tx.rgb,uUseTex);float a=mix(1.0,tx.a,uUseTex);',
     'if(a<uCut)discard;',
-    'vec3 c=vCol*t*uTint;c=mix(c,vec3(1.0),uEmissive);',
+    'vec3 base=vCol*t*uTint;',
+    /* ambient نص-كرة: السما فوق والأرض تحت. ده اللي بيدّي الأسطح النازلة
+       والطلعة لونين مختلفين بدل ما كل حاجة تبقى نفس الدرجة. */
+    'vec3 n=normalize(vN);',
+    'vec3 amb=mix(uGround,uSky,0.5+0.5*n.y);',
+    'float ndl=max(dot(n,uSun),0.0);',
+    'float wrap=max((dot(n,uSun)+0.35)/1.35,0.0);',
+    'vec3 V=normalize(uEye-vW);vec3 H=normalize(uSun+V);',
+    'float spec=pow(max(dot(n,H),0.0),28.0)*0.22;',
+    'vec3 lit=base*(amb*0.62+vec3(1.0,0.96,0.88)*wrap*0.80)+vec3(1.0,0.95,0.86)*spec;',
+    'vec3 c=mix(lit,base,uUnlit);',
+    'c=mix(c,vec3(1.0),uEmissive);',
     'c=mix(c,uFogColor,clamp(vFog,0.0,0.99));gl_FragColor=vec4(c,vAlpha*a);}'
   ].join('\n');
 
@@ -150,7 +165,7 @@
     this.p = p;
     var self = this;
     this.u = {};
-    ['uProj', 'uView', 'uModel', 'uFogColor', 'uFogDensity', 'uSun', 'uAlpha', 'uUseTex', 'uTex', 'uTint', 'uEmissive', 'uCut', 'uEye'].forEach(function (n) {
+    ['uProj', 'uView', 'uModel', 'uFogColor', 'uFogDensity', 'uSun', 'uAlpha', 'uUseTex', 'uTex', 'uTint', 'uEmissive', 'uCut', 'uEye', 'uSky', 'uGround', 'uUnlit'].forEach(function (n) {
       self.u[n] = gl.getUniformLocation(p, n);
     });
     this.aPos = gl.getAttribLocation(p, 'aPos');
@@ -164,6 +179,10 @@
     this.identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
     gl.uniform1i(this.u.uTex, 0);
     gl.uniform3f(this.u.uSun, 0.42, 0.86, 0.29);
+    /* لون السما من فوق ولون الأرض من تحت — الـambient النص-كرة */
+    gl.uniform3f(this.u.uSky, 0.40, 0.50, 0.70);
+    gl.uniform3f(this.u.uGround, 0.30, 0.26, 0.20);
+    gl.uniform1f(this.u.uUnlit, 0);
     gl.uniform3f(this.u.uTint, 1, 1, 1);
     gl.uniform1f(this.u.uEmissive, 0);
     gl.uniform1f(this.u.uCut, 0);
@@ -203,6 +222,7 @@
     gl.uniform1f(this.u.uAlpha, o.alpha === undefined ? 1 : o.alpha);
     gl.uniform1f(this.u.uCut, o.cut === undefined ? 0 : o.cut);
     if (o.nofog) gl.uniform1f(this.u.uFogDensity, 0);
+    gl.uniform1f(this.u.uUnlit, o.unlit ? 1 : 0);
     if (o.depthOff) gl.disable(gl.DEPTH_TEST);
     if (o.blend) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }
     this.bind(mesh);
@@ -2608,7 +2628,7 @@
       0, s, 0, 0,
       fw[0], fw[1], fw[2], 0,
       cam.x + fw[0] * d + rxx * 96, cam.y + h, cam.z + fw[2] * d + rzz * 96, 1]);
-    R.draw(sunMB, m, { tex: tex.sun, nofog: true, depthOff: true, blend: true, cut: 0.01, tint: [0.86, 0.82, 0.74] });
+    R.draw(sunMB, m, { tex: tex.sun, nofog: true, depthOff: true, blend: true, cut: 0.01, unlit: true, tint: [0.86, 0.82, 0.74] });
   }
   function drawSky() {
     var fwd = [cam.lx - cam.x, cam.ly - cam.y, cam.lz - cam.z];
@@ -2624,7 +2644,7 @@
       upx * 320, upy * 320, upz * 320, 0,
       fwd[0], fwd[1], fwd[2], 0,
       cam.x + fwd[0] * 320, cam.y + fwd[1] * 320, cam.z + fwd[2] * 320, 1]);
-    R.draw(skyMB, m, { tex: tex.sky, nofog: true, depthOff: true, tint: [1.7, 1.7, 1.7] });
+    R.draw(skyMB, m, { tex: tex.sky, nofog: true, depthOff: true, unlit: true, tint: [1.7, 1.7, 1.7] });
   }
   function render(dt) {
     stepPeople(dt);
@@ -3257,13 +3277,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r63';
+  var BUILD = 'r64';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '8a617a';
+  var BUILT = 'a934cc';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
