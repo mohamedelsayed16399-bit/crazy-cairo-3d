@@ -470,48 +470,106 @@
   }
 
   /* واجهة عمارة: 256×256 = 3.4م × 3.4م */
+  /* واجهة عمارة: شباك غاطس بعتبة وبروز، ستارة، بلكونة ببلاطة وظل تحتها،
+     مكيف بقطرة وسخ تحته، وتنويع في الطوب/المحارة. ٥١٢ بدل ٢٥٦ عشان التفاصيل
+     تبان والعربية هي مرجع المقياس. */
   function facadeTex(variant) {
-    var S = 256, c = cv(S, S), x = c.getContext('2d');
+    var S = 512, c = cv(S, S), x = c.getContext('2d');
     var BASE = ['#c8694a', '#d8b877', '#7fa593', '#c98a82', '#8e97a4', '#d9c49a'];
-    x.fillStyle = BASE[variant % 6]; x.fillRect(0, 0, S, S);
-    for (var p = 0; p < 14; p++) { x.fillStyle = 'rgba(255,255,255,' + (0.03 + vrnd() * 0.06) + ')'; x.beginPath(); x.ellipse(vrnd() * S, vrnd() * S, 10 + vrnd() * 40, 6 + vrnd() * 24, vrnd() * 3, 0, 7); x.fill(); }
-    for (var q = 0; q < 10; q++) { x.fillStyle = 'rgba(60,45,30,' + (0.04 + vrnd() * 0.07) + ')'; x.beginPath(); x.ellipse(vrnd() * S, vrnd() * S, 12 + vrnd() * 34, 8 + vrnd() * 20, vrnd() * 3, 0, 7); x.fill(); }
-    var wx = 62, wy = 36, ww = 132, wh = 112;
-    x.fillStyle = 'rgba(40,32,24,0.35)'; x.fillRect(wx - 8, wy - 8, ww + 16, wh + 16);
+    var base = BASE[variant % 6];
+    x.fillStyle = base; x.fillRect(0, 0, S, S);
+
+    /* محارة: بقع فاتحة وغامقة + حبيبات */
+    noise(x, S, S, 16);
+    for (var p = 0; p < 26; p++) {
+      x.fillStyle = 'rgba(255,255,255,' + (0.03 + vrnd() * 0.07) + ')';
+      x.beginPath(); x.ellipse(vrnd() * S, vrnd() * S, 20 + vrnd() * 80, 12 + vrnd() * 48, vrnd() * 3, 0, 7); x.fill();
+    }
+    for (var q = 0; q < 20; q++) {
+      x.fillStyle = 'rgba(60,45,30,' + (0.04 + vrnd() * 0.08) + ')';
+      x.beginPath(); x.ellipse(vrnd() * S, vrnd() * S, 24 + vrnd() * 68, 16 + vrnd() * 40, vrnd() * 3, 0, 7); x.fill();
+    }
+    /* طوب باين تحت المحارة في حتت */
+    x.strokeStyle = 'rgba(120,80,60,0.12)'; x.lineWidth = 2;
+    for (var by = 0; by < S; by += 26) {
+      x.beginPath(); x.moveTo(0, by); x.lineTo(S, by); x.stroke();
+      for (var bx = (by / 26) % 2 ? 0 : 32; bx < S; bx += 64) {
+        x.beginPath(); x.moveTo(bx, by); x.lineTo(bx, by + 26); x.stroke();
+      }
+    }
+
+    /* الشباك: بروز حواليه، غاطس جوه */
+    var wx = 124, wy = 72, ww = 264, wh = 224;
+    x.fillStyle = 'rgba(255,255,255,0.10)'; x.fillRect(wx - 20, wy - 20, ww + 40, wh + 40);   /* بروز */
+    x.fillStyle = 'rgba(40,32,24,0.42)'; x.fillRect(wx - 14, wy - 14, ww + 28, wh + 28);      /* غاطس */
+    x.fillStyle = 'rgba(0,0,0,0.55)'; x.fillRect(wx - 6, wy - 6, ww + 12, wh + 12);
     var wg = x.createLinearGradient(wx, wy, wx + ww, wy + wh);
-    wg.addColorStop(0, '#2a333c'); wg.addColorStop(0.5, '#4a6474'); wg.addColorStop(1, '#1b2229');
+    wg.addColorStop(0, '#31414d'); wg.addColorStop(0.45, '#5b7a8c'); wg.addColorStop(1, '#1b2229');
     x.fillStyle = wg; x.fillRect(wx, wy, ww, wh);
-    x.strokeStyle = 'rgba(230,235,240,0.30)'; x.lineWidth = 3;
+    /* انعكاس السما في النص */
+    x.fillStyle = 'rgba(200,225,240,0.16)';
+    x.beginPath(); x.moveTo(wx, wy + wh * 0.2); x.lineTo(wx + ww * 0.62, wy); x.lineTo(wx + ww * 0.38, wy + wh * 0.5); x.closePath(); x.fill();
+    /* ضلفة وقضيب */
+    x.strokeStyle = 'rgba(235,240,245,0.42)'; x.lineWidth = 6;
     x.beginPath(); x.moveTo(wx + ww / 2, wy); x.lineTo(wx + ww / 2, wy + wh); x.stroke();
-    x.beginPath(); x.moveTo(wx, wy + wh * 0.45); x.lineTo(wx + ww, wy + wh * 0.45); x.stroke();
+    x.beginPath(); x.moveTo(wx, wy + wh * 0.44); x.lineTo(wx + ww, wy + wh * 0.44); x.stroke();
+    x.strokeStyle = 'rgba(20,24,28,0.55)'; x.lineWidth = 2;
+    x.strokeRect(wx, wy, ww, wh);
+
+    /* ستارة على الجنبين */
     var shc = variant % 2 ? '#59684a' : '#6b4a2e';
-    x.fillStyle = shc; x.fillRect(wx - 30, wy, 26, wh); x.fillRect(wx + ww + 4, wy, 26, wh);
-    x.strokeStyle = 'rgba(0,0,0,0.30)'; x.lineWidth = 2;
-    for (var l = 0; l < 9; l++) {
-      x.beginPath(); x.moveTo(wx - 30, wy + 10 + l * 12); x.lineTo(wx - 4, wy + 10 + l * 12); x.stroke();
-      x.beginPath(); x.moveTo(wx + ww + 4, wy + 10 + l * 12); x.lineTo(wx + ww + 30, wy + 10 + l * 12); x.stroke();
+    x.fillStyle = shc; x.fillRect(wx - 58, wy, 52, wh); x.fillRect(wx + ww + 6, wy, 52, wh);
+    x.strokeStyle = 'rgba(0,0,0,0.32)'; x.lineWidth = 3;
+    for (var l = 0; l < 12; l++) {
+      x.beginPath(); x.moveTo(wx - 58, wy + 18 + l * 18); x.lineTo(wx - 6, wy + 18 + l * 18); x.stroke();
+      x.beginPath(); x.moveTo(wx + ww + 6, wy + 18 + l * 18); x.lineTo(wx + ww + 58, wy + 18 + l * 18); x.stroke();
     }
-    x.fillStyle = 'rgba(30,28,26,0.92)'; x.fillRect(wx - 36, wy + wh + 8, ww + 72, 8);
-    x.strokeStyle = 'rgba(28,26,24,0.85)'; x.lineWidth = 4;
-    for (var b = 0; b < 11; b++) { x.beginPath(); x.moveTo(wx - 32 + b * 19, wy + wh + 8); x.lineTo(wx - 32 + b * 19, wy + wh + 44); x.stroke(); }
-    x.beginPath(); x.moveTo(wx - 36, wy + wh + 44); x.lineTo(wx + ww + 36, wy + wh + 44); x.stroke();
-    if (variant % 3 !== 2) { x.fillStyle = '#dcdad4'; x.fillRect(wx + ww + 34, wy + wh - 30, 28, 24); x.fillStyle = 'rgba(0,0,0,0.30)'; x.fillRect(wx + ww + 38, wy + wh - 26, 20, 15); }
+
+    /* العتبة: حجر فاتح فوقه ظل، والوسخ بينزل منها */
+    x.fillStyle = 'rgba(0,0,0,0.30)'; x.fillRect(wx - 24, wy + wh + 6, ww + 48, 10);
+    x.fillStyle = '#cfc7b6'; x.fillRect(wx - 30, wy + wh + 14, ww + 60, 18);
+    x.fillStyle = 'rgba(255,255,255,0.35)'; x.fillRect(wx - 30, wy + wh + 14, ww + 60, 4);
+    for (var st = 0; st < 7; st++) {
+      var sx2 = wx - 20 + vrnd() * (ww + 40);
+      x.fillStyle = 'rgba(70,58,44,' + (0.05 + vrnd() * 0.08) + ')';
+      x.fillRect(sx2, wy + wh + 32, 6 + vrnd() * 14, 20 + vrnd() * 60);
+    }
+
+    /* بلكونة: بلاطة + درابزين + ظل تحتها */
+    x.fillStyle = 'rgba(30,28,26,0.94)'; x.fillRect(wx - 70, wy + wh + 40, ww + 140, 12);
+    x.strokeStyle = 'rgba(28,26,24,0.88)'; x.lineWidth = 6;
+    for (var b = 0; b < 18; b++) { x.beginPath(); x.moveTo(wx - 64 + b * 23, wy + wh + 40); x.lineTo(wx - 64 + b * 23, wy + wh + 96); x.stroke(); }
+    x.beginPath(); x.moveTo(wx - 70, wy + wh + 96); x.lineTo(wx + ww + 70, wy + wh + 96); x.stroke();
+    x.fillStyle = 'rgba(0,0,0,0.22)'; x.fillRect(wx - 70, wy + wh + 100, ww + 140, 14);
+
+    /* مكيف: علبة بيضا بفتحة، وقطرة وسخ تحتها */
+    if (variant % 3 !== 2) {
+      x.fillStyle = '#e2e0da'; x.fillRect(wx + ww + 44, wy + wh - 58, 56, 46);
+      x.fillStyle = 'rgba(0,0,0,0.28)'; x.fillRect(wx + ww + 50, wy + wh - 52, 44, 28);
+      x.strokeStyle = 'rgba(0,0,0,0.25)'; x.lineWidth = 2; x.strokeRect(wx + ww + 44, wy + wh - 58, 56, 46);
+      x.fillStyle = 'rgba(70,60,46,0.20)'; x.fillRect(wx + ww + 56, wy + wh - 12, 30, 22);
+    }
+    /* حبل غسيل */
     if (variant % 2 === 0) {
-      x.strokeStyle = 'rgba(60,60,60,0.7)'; x.lineWidth = 2;
-      x.beginPath(); x.moveTo(wx - 36, wy + wh + 62); x.lineTo(wx + ww + 36, wy + wh + 60); x.stroke();
+      x.strokeStyle = 'rgba(60,60,60,0.7)'; x.lineWidth = 3;
+      x.beginPath(); x.moveTo(wx - 70, wy + wh + 122); x.lineTo(wx + ww + 70, wy + wh + 118); x.stroke();
       var CL = ['#d94f4f', '#4f7fd9', '#e8d24f', '#f0f0f0', '#63c07a'];
-      for (var cl = 0; cl < 5; cl++) { x.fillStyle = CL[cl]; x.fillRect(wx - 24 + cl * 32, wy + wh + 60, 17, 24); }
+      for (var cl = 0; cl < 5; cl++) { x.fillStyle = CL[cl]; x.fillRect(wx - 44 + cl * 62, wy + wh + 118, 30, 44); }
     }
-    /* خطوط الأدوار: بتدّي نسيج واضح للمباني البعيدة */
-    x.strokeStyle = 'rgba(0,0,0,0.16)'; x.lineWidth = 2;
-    for (var fy = 18; fy < S - 12; fy += 34) {
+    /* خطوط الأدوار */
+    x.strokeStyle = 'rgba(0,0,0,0.18)'; x.lineWidth = 3;
+    for (var fy = 34; fy < S - 24; fy += 68) {
       x.beginPath(); x.moveTo(0, fy); x.lineTo(S, fy); x.stroke();
-      x.fillStyle = 'rgba(0,0,0,0.05)'; x.fillRect(0, fy + 2, S, 9);
+      x.fillStyle = 'rgba(0,0,0,0.06)'; x.fillRect(0, fy + 3, S, 18);
     }
-    x.fillStyle = 'rgba(90,78,62,0.55)'; x.fillRect(0, S - 9, S, 7);
+    /* قاعدة العمارة: وسخ ورشح */
+    x.fillStyle = 'rgba(90,78,62,0.55)'; x.fillRect(0, S - 18, S, 14);
+    for (var gr = 0; gr < 12; gr++) {
+      x.fillStyle = 'rgba(60,50,40,' + (0.05 + vrnd() * 0.08) + ')';
+      x.fillRect(vrnd() * S, S - 60 - vrnd() * 40, 8 + vrnd() * 18, 60 + vrnd() * 40);
+    }
     return c;
   }
-
   function shopTex() {
     var S = 256, c = cv(S, S), x = c.getContext('2d');
     x.fillStyle = '#c9c0ae'; x.fillRect(0, 0, S, S);
@@ -3369,13 +3427,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r67';
+  var BUILD = 'r68';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = 'c53f74';
+  var BUILT = '4197ea';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
