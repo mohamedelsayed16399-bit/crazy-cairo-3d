@@ -136,6 +136,95 @@ if (ECON) {
   }
 }
 
+
+/* --- هندسة السطح: العلب اللي المفروض تعمل السيلويت لازم تطلع أوجه فعلية ---
+   كان فيها skip:'xyz' وده معناه صفر أوجه، فالسطح كان بيطلع مسطّح وعداد الرؤوس
+   ماكانش بيتحرك. الفحص بيعدّ المثلثات اللي فوق ١٠ متر وبيدي رقم، والـcontrol
+   السلبي بيثبت إن العدّاد بيقرا الهندسة اللي اتولدت مش النية في الكود. */
+if (City && ctx.CE && ctx.CEArt) {
+  const MB = ctx.CE.MB, CEArt = ctx.CEArt, CE = ctx.CE;
+  const m0 = new MB(); m0.box(0, 0, 0, 1, 1, 1, [1, 1, 1], { skip: 'xyz' });
+  check('skip:xyz مابيرسمش ولا وش (فخ الفشل الصامت)', m0.i.length === 0, 'indices=' + m0.i.length);
+
+  function roofShapes() {
+    const caught = [];
+    const real = CE.meshOf;
+    CE.meshOf = function (gl, mb) { caught.push(mb); return { count: mb.i.length }; };
+    let err = null;
+    try { CEArt.buildCity(null, null, City.generate(3)); } catch (e) { err = e; }
+    CE.meshOf = real;
+    if (err) return { err: String(err.message).slice(0, 80) };
+    let flat = null;
+    for (const mb of caught) if (!flat || mb.i.length > flat.i.length) flat = mb;
+    if (!flat) return { err: 'مفيش ميش' };
+    const P = flat.p, I = flat.i;
+    let parapet = 0, mast = 0, dish = 0;
+    for (let t = 0; t + 2 < I.length; t += 3) {
+      const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
+      const ys = [P[a + 1], P[b + 1], P[c + 1]], xs = [P[a], P[b], P[c]], zs = [P[a + 2], P[b + 2], P[c + 2]];
+      const minY = Math.min(ys[0], ys[1], ys[2]);
+      if (!(minY > 10)) continue;
+      const dy = Math.max(ys[0], ys[1], ys[2]) - minY;
+      const dx = Math.max(xs[0], xs[1], xs[2]) - Math.min(xs[0], xs[1], xs[2]);
+      const dz = Math.max(zs[0], zs[1], zs[2]) - Math.min(zs[0], zs[1], zs[2]);
+      if (Math.min(dx, dz) < 0.4 && Math.max(dx, dz) > 2 && dy > 0.4 && dy < 1.6) parapet++;
+      if (dx < 0.12 && dz < 0.12 && dy > 0.9) mast++;
+      if (dy > 0.8 && dy < 1.4 && Math.max(dx, dz) > 1.2 && Math.max(dx, dz) < 1.5 && Math.min(dx, dz) < 0.1) dish++;
+    }
+    return { parapet, mast, dish, tris: I.length / 3 };
+  }
+
+  const r = roofShapes();
+  check('ميش المدينة اتبنى للفحص', !r.err, r.err || `${r.tris} مثلث`);
+  if (!r.err) {
+    check('سور السطح له أوجه', r.parapet > 200, `${r.parapet} مثلث سور`);
+    check('هوائيات السطح لها أوجه', r.mast > 100, `${r.mast} مثلث ماست`);
+    check('خزانات السطح لها أوجه', r.dish > 100, `${r.dish} مثلث خزان`);
+  }
+  /* control سلبي: لو الأوجه اتشالت، العدّاد لازم يطلع صفر */
+  const realBox = MB.prototype.box;
+  MB.prototype.box = function (x, y, z, w, h, d, col, o) { o = o || {}; o.skip = 'xyz'; return realBox.call(this, x, y, z, w, h, d, col, o); };
+  const r2 = roofShapes();
+  MB.prototype.box = realBox;
+  check('العدّاد بيرجع صفر لما الأوجه تتشال (control)', !r2.err && r2.parapet === 0 && r2.mast === 0 && r2.dish === 0,
+    r2.err || `سور=${r2.parapet} ماست=${r2.mast} طبق=${r2.dish}`);
+}
+
+
+/* --- سيلويت المدينة: ارتفاعات متكسّرة + مفيش مبنى جوّه الشارع ---
+   الحيطة اللي في آخر الشارع كانت كلها في مدى ضيق فالسيلويت طلع خط مسطّح
+   وكل تفاصيل السطح اختفت فيه. الفحص بيقيس توزيع الارتفاعات نفسه. */
+if (City) {
+  const city = City.generate(3);
+  const hs = city.buildings.map(b => b.h);
+  const mn = Math.min(...hs), mx = Math.max(...hs);
+  check('أقصر وأطول مبنى في مدى واقعي', mn >= 8 && mx <= 50, `${mn.toFixed(1)}–${mx.toFixed(1)} م`);
+  const bands = {};
+  for (const h of hs) { const k = Math.floor(h / 8); bands[k] = (bands[k] || 0) + 1; }
+  const nBands = Object.keys(bands).length;
+  const maxShare = Math.max(...Object.values(bands)) / hs.length;
+  check('السيلويت مكسّر على ٥ طبقات ارتفاع على الأقل', nBands >= 5, `${nBands} طبقة`);
+  check('مفيش طبقة واحدة بتحكم الأفق', maxShare <= 0.45, `أكبر طبقة ${Math.round(maxShare * 100)}%`);
+
+
+  /* الكيرب: مبنى مايدخلش الشارع. القياس بالمساحة اللي بتتقاطع مش بالمركز —
+     مبنى ١٢ متر مركزه على ٦٫٥ داخل الشارع، ومبنى ٣ متر مركزه على ٦٫٥ لأ.
+     (العربيات الواقفة على الرصيف مش مباني ومسموح لها تلمس الحد.) */
+  let inRoad = 0, worst = 0;
+  for (const b of city.buildings) {
+    const bx = (b.x0 + b.x1) / 2, bz = (b.z0 + b.z1) / 2;
+    if (bx < 0 || bz < 0 || bx > city.size || bz > city.size) continue;
+    for (let k = 0; k <= city.nb; k++) {
+      const lo = k * city.pitch - city.roadW / 2, hi = k * city.pitch + city.roadW / 2;
+      const ox = Math.min(b.x1, hi) - Math.max(b.x0, lo);
+      const oz = Math.min(b.z1, hi) - Math.max(b.z0, lo);
+      if (ox > 0.001 || oz > 0.001) { inRoad++; worst = Math.max(worst, ox, oz); break; }
+    }
+  }
+  check('مفيش مبنى بيتقاطع مع الشارع (بالمساحة مش بالمركز)', inRoad === 0, `${inRoad} مبنى، أقصى تداخل ${worst.toFixed(2)} م`);
+  check('عداد الإطارات في لوحة التلات دقّات', /ftWin/.test(src) && /fpsP10/.test(src) && /p10 /.test(src));
+}
+
 /* --- الحمايات اللي اتكسرت قبل كده ومكنتش تبان --- */
 {
   check('وقفة عند الخروج من التطبيق موجودة', /visibilitychange/.test(src) && /pagehide/.test(src));
