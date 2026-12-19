@@ -90,7 +90,8 @@ if (ECON) {
 
 /* --- كل ميش واجهة مبني لازم يترسم (r71): كان بيترسم ٤ من ٦ --- */
 {
-  const variants = +(src.match(/variant:\s*Math\.floor\(R\(\)\s*\*\s*(\d+)\)/) || [])[1] || 0;
+  /* الـvariant ممكن يتحدد بالعشوائية أو من مكان المبنى — المهم الرقم اللي بيتاخد modulo */
+  const variants = +((src.match(/variant:\s*[^,\n]*?%\s*(\d+)/) || src.match(/variant:\s*Math\.floor\(R\(\)\s*\*\s*(\d+)\)/) || [])[1]) || 0;
   const facLine = (src.match(/var fac = \[([^\]]*)\]/) || [])[1] || '';
   const facMB = (facLine.match(/new MB\(\)/g) || []).length;
   const loops = src.match(/for \(var f = 0; f < [^;]+; f\+\+\)/g) || [];
