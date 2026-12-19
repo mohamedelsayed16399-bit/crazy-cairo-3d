@@ -3506,13 +3506,16 @@
     R.setCamera(proj, view, [cam.x + cam.shakeX, cam.y + cam.shakeY, cam.z]);
     R.begin();
     drawSky();
-    R.draw(groundMB, M.model(cam.x, -0.06, cam.z, 0, 0, 0, 700, 1, 700), Q.has('gtest') ? { tint: [1, 0, 0] } : {});
+    /* الأسفلت الأول وبعده الأرض: الاتنين كواد ٧٠٠ متر فوق بعض، والترتيب القديم
+       كان بيخلي الأرض تكتب ٧٠٠ متر بكسل وبعدين الأسفلت يكتب فوقها — تغطية مضاعفة
+       على كل الشاشة. بالعكس، الـdepth test بيرمي الأرض اللي تحت الأسفلت.
+       وطبقة الغبار (كواد ٧٠٠ متر بلند) اتشالت: طبقة كاملة على الشاشة من غير
+       مقابل بصري يستاهل. */
+    var groundM = M.model(cam.x, -0.06, cam.z, 0, 0, 0, 700, 1, 700);
     if (kitCity && kitTex) {
-      /* مدينة كيت: أسفلت + خلايا مباني مقصوصة بالمسافة */
       R.draw(roadMB, M.model(cam.x, 0, cam.z, 0, 0, 0, 700, 1, 700),
         { tex: kitRoadTex || tex.road, tint: kitRoadTex ? [1.16, 1.12, 1.06] : [1.34, 1.27, 1.18] });
-      if (kitGrimeTex) R.draw(grimeMB, M.model(cam.x, 0.02, cam.z, 0, 0, 0, 700, 1, 700),
-        { tex: kitGrimeTex, blend: true, alpha: 0.22 });
+      R.draw(groundMB, groundM, Q.has('gtest') ? { tint: [1, 0, 0] } : {});
       /* مدى الرسم: ٩٥ متر بدل ١٥٠. الفريم كان بيشيل ٥٣٧ ألف مثلث في ٣٠٠ درا،
          وده كتير على تليفون. اللي برّه ٩٥ متر مش باين في الضباب أصلًا. */
       var kd = 95, kd2 = 52;
@@ -3526,6 +3529,7 @@
         if (ce.mesh2 && kq < (kd2 + ce.r) * (kd2 + ce.r)) R.draw(ce.mesh2, I, { unlit: true });
       }
     } else {
+    R.draw(groundMB, groundM, Q.has('gtest') ? { tint: [1, 0, 0] } : {});
     R.draw(cityMesh.road, I, { tex: tex.road });
     R.draw(cityMesh.walk, I, { tex: tex.walk });
     drawFlat();
@@ -4183,7 +4187,7 @@
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '63c8e2';
+  var BUILT = '49bfe8';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
@@ -4194,7 +4198,7 @@
      بيحرّف المتوسط. بتظهر في لوحة الستامب (تلات دقّات) بس — مش على الشاشة. */
   var ftWin = [], fpsMed = 0, fpsP10 = 0;
   function ftStats() {
-    var a = ftWin.slice().sort(function (x, y) { return x - y; });
+    var a = ftWin.map(function (e) { return e[1]; }).sort(function (x, y) { return x - y; });
     if (!a.length) return;
     fpsMed = +(1000 / (a[Math.floor(a.length * 0.5)] || 1)).toFixed(0);
     fpsP10 = +(1000 / (a[Math.floor(a.length * 0.9)] || 1)).toFixed(0);
@@ -4215,7 +4219,11 @@
        زمن أول فريم حقيقي على الجهاز اللي بيلعب، مش قياس من عندنا. */
     if (!window.__ffMs) window.__ffMs = Math.round(performance.now());
     fpsAcc += rawDt; fpsN++;
-    ftWin.push(rawDt * 1000); if (ftWin.length > 240) ftWin.shift();
+    /* نافذة زمنية ٤ ثواني، مش ٢٤٠ فريم. على ٥ fps كانت ٢٤٠ فريم = ٤٨ ثانية،
+       فوسيط الـfps كان بيفضل شايل فريمات شاشة البداية (٦٠) واللعبة بتبقى ٥ —
+       وده اللي خلّى القراءة تقول ٦٠ والـp10 يقول ٥. */
+    ftWin.push([now, rawDt * 1000]);
+    while (ftWin.length > 2 && now - ftWin[0][0] > 4000) ftWin.shift();
     if (fpsAcc >= 0.5) {
       fpsNow = Math.round(fpsN / fpsAcc);
       fpsAcc = 0; fpsN = 0;
