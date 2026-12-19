@@ -970,6 +970,15 @@
   var STATS = {
     maxSpeed: 26.5, accel: 12.2, brakeDecel: 13.5, grip: 6.4, latMax: 9.2, mass: 1
   };
+  /* إعدادات التصادم — العربية ما تتزنقش: بتزحف على الحاجز وترجع لورا لو اتعصّرت */
+  var C = {
+    bounce: 1.35, damp: 0.72,      /* ارتداد الحاجز الثابت */
+    slideK: 0.9, slideMax: 9,      /* الزحف على المماس */
+    headYaw: 0.0,                  /* لفّة مساعدة عند الخبطة في الوش */
+    trLoss: 0.45, trDamp: 0.94,    /* عربيات المرور: بنزقها وبنمشي */
+    rev: 10.5, revDur: 0.45, turn: 3.4, blockT: 0.5, escSpd: 4.4,
+    win: 0.6, ddMin: 1.7, shove: 1
+  };
 
   function createCar(x, z, yaw, up) {
     up = up || {};
@@ -977,14 +986,56 @@
       x: x, z: z, yaw: yaw, vx: 0, vz: 0, yawRate: 0, steer: 0,
       hp: 100, maxHp: 100, flip: 0, flipDir: 1, bounce: 0, shake: 0,
       up: { eng: up.eng || 0, tire: up.tire || 0, brake: up.brake || 0, armor: up.armor || 0 },
-      lastImpact: 0, onWalk: false, air: 0, spin: 0, wheelTurn: 0
+      lastImpact: 0, onWalk: false, air: 0, spin: 0, wheelTurn: 0,
+      block: 0, unstick: 0, lastN: { x: 0, z: 0 }, lastDyn: 0
     };
   }
   function maxSpeedOf(car) { return STATS.maxSpeed + car.up.eng * 2.2; }
   function accelOf(car) { return STATS.accel + car.up.eng * 1.35; }
   function gripOf(car) { return STATS.grip + car.up.tire * 1.5; }
 
-  var tmpNear = [];
+  var tmpNear = [], tmpNear2 = [];
+  /* نقطة فاضية من المباني والعربيات الواقفة؟ */
+  function freeAt(world, x, z, rad) {
+    var near = world.near(x, z, rad + 2, tmpNear2);
+    for (var i = 0; i < near.length; i++) {
+      var c = world.city.colliders[near[i]];
+      var cx = Math.max(c.x0, Math.min(x, c.x1)), cz = Math.max(c.z0, Math.min(z, c.z1));
+      var dx = x - cx, dz = z - cz;
+      if (dx * dx + dz * dz < rad * rad) return false;
+    }
+    /* وعربيات المرور كمان: المخرج لازم يكون فاضي من الاتنين */
+    if (world.dyn) {
+      for (var q = 0; q < world.dyn.length; q++) {
+        var o = world.dyn[q];
+        if (o.self) continue;
+        var ox = x - o.x, oz = z - o.z, rr = 1.5 + o.r;
+        if (ox * ox + oz * oz < rr * rr) return false;
+      }
+    }
+    return true;
+  }
+  /* أوسع مخرج من المكان اللي العربية اتحشرت فيه */
+  function escapeDir(world, car, out) {
+    var best = -1, bx = 0, bz = 0;
+    var base = Math.atan2(car.lastN.x || -Math.sin(car.yaw), car.lastN.z || -Math.cos(car.yaw));
+    /* لو اللي سادّنا عربية مرور: الهروب لازم يكون على المماس —
+       الرجوع في نفس الاتجاه بيرجّعنا لنفس النقطة لأن التصادم بيثبّت المسافة */
+    if (car.lastDyn) base += Math.PI / 2;
+    for (var k = 0; k < 16; k++) {
+      var a = base + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.45;
+      var dx = Math.sin(a), dz = Math.cos(a), run = 0;
+      for (var d = 1.4; d <= 5.0; d += 1.2) {
+        if (!freeAt(world, car.x + dx * d, car.z + dz * d, 1.55)) break;
+        run = d;
+      }
+      if (run > best) { best = run; bx = dx; bz = dz; }
+      if (best >= 4.6) break;
+    }
+    out.x = bx; out.z = bz; out.run = best;
+    return out;
+  }
+  var tmpEsc = { x: 0, z: 0, run: 0 };
   /* خطوة فيزياء واحدة */
   function stepCar(car, inp, dt, world, onImpact) {
     var safe = { x: car.x, z: car.z, yaw: car.yaw, vx: car.vx, vz: car.vz, steer: car.steer, yawRate: car.yawRate };
@@ -1083,11 +1134,25 @@
       var nx = dx / d, nz = dz / d;
       if (d2 < 1e-6) { nx = -f.x; nz = -f.z; }
       car.x = cx + nx * rad; car.z = cz + nz * rad;
+      car.lastN.x = nx; car.lastN.z = nz; car.lastDyn = 0;
       var vn = car.vx * nx + car.vz * nz;
       if (vn < 0) {
         var imp = -vn;
-        car.vx -= (1.35) * vn * nx; car.vz -= (1.35) * vn * nz;
-        car.vx *= 0.72; car.vz *= 0.72;
+        car.vx -= (C.bounce) * vn * nx; car.vz -= (C.bounce) * vn * nz;
+        car.vx *= C.damp; car.vz *= C.damp;
+        /* مش بنرتد ونقف: بنزحف على الحاجز. لو الحاجز مش في وشنا بالظبط
+           بندفع العربية في اتجاه المماس، فبتعدّي بدل ما تتزنق */
+        var tdot = f.x * (-nz) + f.z * nx;
+        if (tdot < 0) tdot = -tdot;
+        if (tdot > 0.14 && thr > 0.1) {
+          var slide = Math.min(-vn * C.slideK, C.slideMax) * tdot;
+          var sgn = (f.x * (-nz) + f.z * nx) >= 0 ? 1 : -1;
+          car.vx += sgn * (-nz) * slide; car.vz += sgn * nx * slide;
+        } else if (thr > 0.1 && C.headYaw > 0) {
+          /* خبطة في الوش بالظبط: لفّ العربية شوية بدل ما تقف وتفضل تخبط */
+          var hd = Math.cos(car.yaw) * nx - Math.sin(car.yaw) * nz;
+          car.yaw += (hd > 0 ? 1 : -1) * C.headYaw * Math.min(1, -vn / 6) * dt * 6;
+        }
         if (imp > 1.2) {
           var dmg = Math.max(0, imp - 3) * 2.7 * (1 - car.up.armor * 0.12);
           car.hp = Math.max(0, car.hp - dmg);
@@ -1108,12 +1173,28 @@
         var dd2 = ddx * ddx + ddz * ddz;
         if (dd2 > rr * rr || dd2 < 1e-6) continue;
         var dd = Math.sqrt(dd2), nx2 = ddx / dd, nz2 = ddz / dd;
-        car.x = o.x + nx2 * rr * 0.9; car.z = o.z + nz2 * rr * 0.9;
+        /* التاكسي بيزق عربية المرور: بنحرّكها هي بدل ما نثبّت التاكسي،
+           وإلا الاتنين يتسدّوا في وش بعض للأبد */
+        var pen = rr * 0.9 - dd;
+        var cv = Math.hypot(car.vx, car.vz) || 1;
+        var ux = car.vx / cv, uz = car.vz / cv;
+        if (o.owner && pen > 0 && C.shove) {
+          var shove = Math.min(pen, 0.12);
+          o.owner.px = (o.owner.px || 0) + ux * shove;
+          o.owner.pz = (o.owner.pz || 0) + uz * shove;
+          var mag = Math.hypot(o.owner.px, o.owner.pz);
+          if (mag > 7) { o.owner.px *= 7 / mag; o.owner.pz *= 7 / mag; }
+          o.x += ux * shove; o.z += uz * shove;
+          car.x = o.x + nx2 * rr * 0.9; car.z = o.z + nz2 * rr * 0.9;
+        } else {
+          car.x = o.x + nx2 * rr * 0.9; car.z = o.z + nz2 * rr * 0.9;
+        }
+        car.lastN.x = nx2; car.lastN.z = nz2; car.lastDyn = 1;
         var vn2 = car.vx * nx2 + car.vz * nz2;
         if (vn2 < 0) {
           var imp2 = -vn2;
-          car.vx -= 0.45 * vn2 * nx2; car.vz -= 0.45 * vn2 * nz2;
-          car.vx *= 0.94; car.vz *= 0.94;
+          car.vx -= C.trLoss * vn2 * nx2; car.vz -= C.trLoss * vn2 * nz2;
+          car.vx *= C.trDamp; car.vz *= C.trDamp;
           if (imp2 > 2.5) {
             var dmg2 = Math.max(0, imp2 - 6) * 1.1 * (1 - car.up.armor * 0.12);
             car.hp = Math.max(0, car.hp - dmg2);
@@ -1124,6 +1205,34 @@
           }
         }
       }
+    }
+    /* لو العربية مزنوقة (دعس ومفيش تقدّم) نرجع لورا شوية ونلف بعيد عن الحاجز */
+    /* المقياس هو التقدّم في المكان مش السرعة، وبيتقاس على نافذة ٠.٣٥ ثانية
+       عشان الاهتزاز الصغير بتاع التصادم ما يتلخبطش مع المشي */
+    car.chkT = (car.chkT || 0) + dt;
+    if (car.chkT > C.win) {
+      var dd0 = Math.hypot(car.x - (car.chkX === undefined ? car.x : car.chkX), car.z - (car.chkZ === undefined ? car.z : car.chkZ));
+      if (thr > 0.15 && dd0 < C.ddMin) car.block += car.chkT;
+      else car.block = Math.max(0, car.block - car.chkT * 2);
+      car.chkX = car.x; car.chkZ = car.z; car.chkT = 0;
+    }
+    if (car.block > C.blockT && car.unstick <= 0) {
+      car.unstick = C.revDur; car.block = 0;
+      escapeDir(world, car, tmpEsc);
+      car.esc = { x: tmpEsc.x, z: tmpEsc.z, run: tmpEsc.run };
+    }
+    if (car.unstick > 0) {
+      car.unstick -= dt;
+      var e = car.esc || { x: -f.x, z: -f.z };
+      /* خروج مضمون: سرعة في اتجاه فاضي متأكدين منه، والعربية تلف ناحيته */
+      car.vx = e.x * C.escSpd; car.vz = e.z * C.escSpd;
+      car.yawRate *= 0.4;
+      var wantYaw = Math.atan2(e.x, e.z);
+      var dy = wantYaw - car.yaw;
+      while (dy > Math.PI) dy -= Math.PI * 2;
+      while (dy < -Math.PI) dy += Math.PI * 2;
+      car.yaw += Math.max(-C.turn * dt, Math.min(C.turn * dt, dy));
+      car.speed = C.escSpd;
     }
     car.shake *= Math.exp(-4.5 * dt);
     /* حماية: لو حصل أي رقم غير منطقي نرجّع العربية لحالتها قبل الخطوة */
@@ -1183,8 +1292,8 @@
     var l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
     var rx = -dz, rz = dx; /* يمين اتجاه السير */
     lane = (t.lane || lane);
-    t.x = ax + (bx - ax) * t.t + rx * lane;
-    t.z = az + (bz - az) * t.t + rz * lane;
+    t.x = ax + (bx - ax) * t.t + rx * lane + (t.px || 0);
+    t.z = az + (bz - az) * t.t + rz * lane + (t.pz || 0);
   };
   Traffic.prototype.step = function (dt, player, lightsOn) {
     var c = this.city, lane = 3.4;
@@ -1238,7 +1347,7 @@
         var nd = opts.length ? opts[Math.floor(this.R() * opts.length)] : (t.dir + 2) % 4;
         t.fi = t.ti; t.fj = t.tj;
         t.ti = t.fi + DIRS[nd][0]; t.tj = t.fj + DIRS[nd][1];
-        t.dir = nd; t.t = 0.02;
+        t.dir = nd; t.t = 0.02; t.px = 0; t.pz = 0;
         var nyaw = Math.atan2(DIRS[nd][0], DIRS[nd][1]);
         while (nyaw - t.yaw > Math.PI) nyaw -= Math.PI * 2;
         while (nyaw - t.yaw < -Math.PI) nyaw += Math.PI * 2;
@@ -2253,17 +2362,22 @@
       var brx = -bfz, brz = bfx;
       /* الراكب نفسه هو العلامة في مرحلة اللمّ: عمود رفيع وشفاف بدل عمود ٩ متر يغطيه */
       var pick = S.target.kind === 'pickup';
-      var bw = pick ? 1.15 : 2.1, bh = pick ? 7.0 : 9.0;
+      /* العمود بيبدأ فوق راس الراكب مش على الأرض: مش بيغطيه وبيبان من بعيد */
+      var bw = pick ? 1.5 : 2.1, bh = pick ? 5.0 : 9.0;
+      var by = pick ? 2.0 : 0.05;
       /* في مرحلة اللمّ العمود بيقف على الراكب نفسه، مش على نقطة الأسفلت */
       var bx = (pick && S.pass) ? S.pass.x : S.target.x;
       var bz = (pick && S.pass) ? S.pass.z : S.target.z;
+      /* قريب من الراكب: الدايرة الذهبية كفاية. العمود بيظهر من بعيد بس،
+         وإلا بيملأ الشاشة غبار ذهبي */
+      var pdist = (pick && S.pass) ? Math.hypot(S.pass.x - car.x, S.pass.z - car.z) : 99;
       var bm = new Float32Array([
         brx * bw, 0, brz * bw, 0,
         0, bh, 0, 0,
         bfx, 0, bfz, 0,
-        bx, 0.05 + bob, bz, 1]);
-      R.draw(beaconMB, bm, { tex: tex.beam, blend: true, depthOff: true, cut: 0.01,
-        tint: pick ? [1.05, 0.92, 0.6] : [1.2, 1.0, 0.55], alpha: pick ? 0.42 : 1 });
+        bx, by + bob, bz, 1]);
+      if (pdist > 13) R.draw(beaconMB, bm, { tex: tex.beam, blend: true, depthOff: true, cut: 0.01,
+        tint: [1.2, 1.0, 0.55], alpha: pick ? 0.92 : 1 });
     }
   }
 
@@ -2723,8 +2837,8 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r18';
-  var BUILT = '05:13';
+  var BUILD = 'r19';
+  var BUILT = '05:20';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
