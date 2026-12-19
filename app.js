@@ -2,8 +2,13 @@
 (function (g) {
   'use strict';
   /* تيار عشوائية للرسم بس، منفصل عن تيار اللعب */
-  var _vs = 20261219 >>> 0;
-  function vrnd() { _vs = (_vs * 1664525 + 1013904223) >>> 0; return _vs / 4294967296; }
+  var _vs = 20261219;
+  function vrnd() {
+    _vs = (_vs + 0x6D2B79F5) | 0;
+    var t = Math.imul(_vs ^ (_vs >>> 15), 1 | _vs);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
   g.vrnd = vrnd;
 
   /* ---------- رياضيات ---------- */
@@ -1513,7 +1518,9 @@
 
     /* تفادي العوائق القريبة */
     var fx = Math.sin(car.yaw), fz = Math.cos(car.yaw), rx = -fz, rz = fx;
-    for (var d2 = 3; d2 <= 10; d2 += 2.3) {
+    /* نظر السواق بيتطوّل مع السرعة: ٣–١٠ متر كانت ٠٫٢–٠٫٦٧ ثانية على ٥٤ كم/س، مش نظر */
+    var reach = Math.min(18, 4 + sp * 0.85);
+    for (var d2 = 3; d2 <= reach; d2 += 2.3) {
       var px = car.x + fx * d2, pz = car.z + fz * d2;
       var near = this.world ? this.world.near(px, pz, 2.6, this._near) : [];
       for (var q = 0; q < near.length; q++) {
@@ -2881,9 +2888,9 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r28';
+  var BUILD = 'r29';
   window.BUILD = BUILD;
-  var BUILT = '06:22';
+  var BUILT = '06:47';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
