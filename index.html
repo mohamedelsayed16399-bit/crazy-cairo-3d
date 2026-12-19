@@ -15,7 +15,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#12100e;color:#fff;
 .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:14px;padding:22px;text-align:center;z-index:40;transition:opacity .25s}
 .hidden{display:none!important}
-.veil{background:radial-gradient(circle at 50% 30%,rgba(38,26,16,.86),rgba(10,8,6,.96))}
+.veil{background:radial-gradient(circle at 50% 26%,rgba(30,20,12,.58),rgba(10,8,6,.86))}
 h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
   color:#ffd166;text-shadow:0 3px 0 #7a3f00,0 0 26px rgba(255,170,40,.45)}
 .sub{font-size:16px;color:#f3e2c4;opacity:.92;line-height:1.5}
@@ -44,8 +44,8 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 #objective{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
   font-size:13px;font-weight:700;color:#ffe9b8;background:rgba(14,11,8,.6);padding:6px 12px;border-radius:999px;
   white-space:nowrap;max-width:78vw;overflow:hidden;text-overflow:ellipsis}
-#arrow{position:absolute;width:42px;height:42px;margin:-21px 0 0 -21px;z-index:21;background:rgba(14,11,8,.55);border-radius:50%;padding:5px;box-sizing:border-box;
-  transition:opacity .2s;filter:drop-shadow(0 2px 6px #000)}
+#arrow{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;z-index:21;padding:0;box-sizing:border-box;
+  transition:opacity .2s;filter:drop-shadow(0 3px 7px rgba(0,0,0,.85))}
 .controls{position:absolute;inset:0;z-index:25}
 .pad{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:7px;pointer-events:auto}
 .pad.left{left:8px}
@@ -113,7 +113,7 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
   </div>
   <canvas id="minimap" width="208" height="208"></canvas>
   <div id="speedo"><b id="kmh">0</b><span>كم/س</span></div>
-  <svg id="arrow" viewBox="0 0 100 100"><path d="M50 4 L84 88 L50 70 L16 88 Z" fill="#ffd166" stroke="#3a2400" stroke-width="4"/></svg>
+  <svg id="arrow" viewBox="0 0 100 100"><path d="M50 3 L93 62 L64 62 L64 97 L36 97 L36 62 L7 62 Z" fill="#ffd54a" stroke="#2b1a00" stroke-width="7" stroke-linejoin="round"/></svg>
   <div class="controls">
     <div class="pad left">
       <div class="key" id="k-left">◀</div>

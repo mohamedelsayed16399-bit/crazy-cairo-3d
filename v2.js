@@ -120,7 +120,7 @@
     'vec3 t=mix(vec3(1.0),tx.rgb,uUseTex);float a=mix(1.0,tx.a,uUseTex);',
     'if(a<uCut)discard;',
     'vec3 c=vCol*t*uTint;c=mix(c,vec3(1.0),uEmissive);',
-    'c=mix(c,uFogColor,clamp(vFog,0.0,0.99));gl_FragColor=vec4(c,vAlpha);}'
+    'c=mix(c,uFogColor,clamp(vFog,0.0,0.99));gl_FragColor=vec4(c,vAlpha*a);}'
   ].join('\n');
 
   function Renderer(canvas) {
@@ -556,18 +556,17 @@
         x.fillStyle = cg; x.beginPath(); x.ellipse(cx2 + ox, cy2 + oy, r * 1.8, r * 0.6, 0, 0, 7); x.fill();
       }
     }
-    /* الشمس: قرص واضح + هالتين، والسما فاضلة زرقا حواليها */
-    var sx2 = S * 0.50, sy2 = S * 0.305;
-    var H = S * 0.055;
-    var sg = x.createRadialGradient(sx2, sy2, 3, sx2, sy2, H);
-    sg.addColorStop(0, 'rgba(255,255,255,1)');
-    sg.addColorStop(0.34, 'rgba(255,255,252,1)');
-    sg.addColorStop(0.40, 'rgba(255,250,232,0.92)');
-    sg.addColorStop(0.52, 'rgba(255,238,196,0.42)');
-    sg.addColorStop(0.70, 'rgba(255,230,178,0.16)');
-    sg.addColorStop(1, 'rgba(255,224,170,0)');
+    /* الشمس: قرص دافي صغير + هالة خفيفة */
+    var sx2 = S * 0.50, sy2 = S * 0.300;
+    var H = S * 0.032;
+    var sg = x.createRadialGradient(sx2, sy2, 2, sx2, sy2, H);
+    sg.addColorStop(0, 'rgba(255,240,190,1)');
+    sg.addColorStop(0.30, 'rgba(255,232,160,1)');
+    sg.addColorStop(0.46, 'rgba(255,214,120,0.75)');
+    sg.addColorStop(0.66, 'rgba(255,200,96,0.28)');
+    sg.addColorStop(1, 'rgba(255,196,90,0)');
     x.fillStyle = sg; x.beginPath(); x.arc(sx2, sy2, H, 0, 7); x.fill();
-    x.fillStyle = 'rgba(255,255,255,1)'; x.beginPath(); x.arc(sx2, sy2, S * 0.020, 0, 7); x.fill();
+    x.fillStyle = 'rgba(255,248,214,1)'; x.beginPath(); x.arc(sx2, sy2, S * 0.013, 0, 7); x.fill();
     var hz = x.createLinearGradient(0, S * 0.395, 0, S * 0.452);
     hz.addColorStop(0, 'rgba(255,214,158,0)');
     hz.addColorStop(1, 'rgba(255,200,130,0.6)');
@@ -1701,9 +1700,12 @@
   /* ---------- صوت (WebAudio، من غير ملفات) ---------- */
   var AU = { ctx: null, on: true, ready: false };
   function audioInit() {
-    if (AU.ready) return;
+    if (AU.ready || AU.failed) return;
+    try { audioBuild(); } catch (e) { AU.ready = false; AU.failed = true; AU.on = false; noteErr(e); }
+  }
+  function audioBuild() {
     var AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
+    if (!AC) { AU.failed = true; return; }
     var ctx = new AC();
     AU.ctx = ctx;
     AU.master = ctx.createGain(); AU.master.gain.value = 0.5; AU.master.connect(ctx.destination);
@@ -1727,6 +1729,9 @@
   }
   function beep(freq, dur, type, vol) {
     if (!AU.ready || !AU.on) return;
+    try { beep2(freq, dur, type, vol); } catch (e) { AU.on = false; noteErr(e); }
+  }
+  function beep2(freq, dur, type, vol) {
     var ctx = AU.ctx, o = ctx.createOscillator(), g2 = ctx.createGain();
     o.type = type || 'square'; o.frequency.value = freq;
     g2.gain.setValueAtTime(vol || 0.18, ctx.currentTime);
@@ -1736,15 +1741,21 @@
   function horn() { beep(420, 0.28, 'square', 0.2); setTimeout(function () { beep(330, 0.3, 'square', 0.18); }, 60); }
   function crash(vol) {
     if (!AU.ready || !AU.on) return;
+    try { crash2(vol); } catch (e) { AU.on = false; noteErr(e); }
+  }
+  function crash2(vol) {
     var ctx = AU.ctx, src = ctx.createBufferSource(); src.buffer = AU.noiseBuf;
     var f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 700;
     var g2 = ctx.createGain(); g2.gain.setValueAtTime(Math.min(0.5, vol || 0.3), ctx.currentTime);
     g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
     src.connect(f); f.connect(g2); g2.connect(AU.master); src.start(); src.stop(ctx.currentTime + 0.4);
   }
-  function cash() { [880, 1180, 1480].forEach(function (f, i) { setTimeout(function () { beep(f, 0.16, 'triangle', 0.16); }, i * 90); }); }
+  function cash() { try { [880, 1180, 1480].forEach(function (f, i) { setTimeout(function () { beep(f, 0.16, 'triangle', 0.16); }, i * 90); }); } catch (e) { noteErr(e); } }
   function engineUpdate(car) {
     if (!AU.ready || !AU.on) return;
+    try { engineUpdate2(car); } catch (e) { AU.on = false; noteErr(e); }
+  }
+  function engineUpdate2(car) {
     var sp = Math.min(1, (car.speed || 0) / 26);
     var rpm = 60 + sp * 210 + (car.flip > 0 ? 40 : 0);
     AU.o1.frequency.value = rpm; AU.o2.frequency.value = rpm * 0.5;
@@ -1833,7 +1844,7 @@
     S.timeLeft = S.timeLimit;
     el.obj.textContent = 'وصّل الراكب · ' + Math.round(pick.len) + ' م';
     toast('الراكب ركب', 'وصّله قبل ما الوقت يخلص', 1500);
-    beep(660, 0.12, 'sine', 0.18); setTimeout(function () { beep(880, 0.16, 'sine', 0.16); }, 120);
+    try { beep(660, 0.12, 'sine', 0.18); setTimeout(function () { beep(880, 0.16, 'sine', 0.16); }, 120); } catch (e) { noteErr(e); }
   }
   function completeTrip() {
     var bonus = Math.round(S.timeLeft * 2.2);
@@ -1843,15 +1854,15 @@
     var took = Math.round(S.timeLimit - S.timeLeft);
     tripCard('+' + pay + ' ج.م', 'مشوار ناجح · ' + took + ' ثانية',
       'مكافأة وقت +' + bonus + ' · ' + Math.round(S.target.len) + ' متر', false);
-    cash();
     newTrip();
+    cash();
   }
   function failTrip() {
     tripCard('الوقت خلص', 'الراكب نزل زعلان',
       'فاضل ' + Math.round(S.target.len) + ' متر · حاول تاني', true);
-    beep(220, 0.3, 'sawtooth', 0.16);
     S.timeLeft = 0;
     newTrip();
+    beep(220, 0.3, 'sawtooth', 0.16);
   }
 
   /* ---------- رسم ---------- */
@@ -1880,6 +1891,12 @@
     return CE.meshOf(R.gl, mb);
   })();
 
+  var groundMB = (function () {
+    var mb = new MB();
+    mb.quad([-1, 0, 1], [1, 0, 1], [1, 0, -1], [-1, 0, -1], 0, 1, 0,
+      [0, 0, 1, 0, 1, 1, 0, 1], [0.62, 0.60, 0.54]);
+    return CE.meshOf(R.gl, mb);
+  })();
   var skyMB = (function () {
     var mb = new MB();
     mb.quad([-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], 0, 0, 1, [0, 0, 1, 0, 1, 1, 0, 1], [1, 1, 1]);
@@ -1899,7 +1916,7 @@
   })();
   var people = (function () {
     var arr = [], rw = city.roadW, P2 = city.pitch;
-    for (var i = 0; i < 240; i++) {
+    for (var i = 0; i < 420; i++) {
       var horiz = Math.random() < 0.5;
       var k = Math.floor(Math.random() * (city.nb + 1));
       var side = Math.random() < 0.5 ? 1 : -1;
@@ -1957,7 +1974,7 @@
       0, s, 0, 0,
       fw[0], fw[1], fw[2], 0,
       cam.x + fw[0] * d + rxx * 30, cam.y + h, cam.z + fw[2] * d + rzz * 30, 1]);
-    R.draw(sunMB, m, { tex: tex.sun, nofog: true, depthOff: true, blend: true, tint: [1.25, 1.25, 1.25] });
+    R.draw(sunMB, m, { tex: tex.sun, nofog: true, depthOff: true, blend: true, cut: 0.01, tint: [1.25, 1.25, 1.25] });
   }
   function drawSky() {
     var fwd = [cam.lx - cam.x, cam.ly - cam.y, cam.lz - cam.z];
@@ -2012,10 +2029,11 @@
     cam.ly = 1.1;
     var proj = M.persp(cam.fov * Math.PI / 180, canvas.width / canvas.height, 0.5, 460);
     var view = M.lookAt(cam.x + cam.shakeX, cam.y + cam.shakeY, cam.z, cam.lx, cam.ly, cam.lz, 0, 1, 0);
-    R.setFog(0.855, 0.825, 0.745, Q.has('nofog') ? 0.00001 : 0.0015);
+    R.setFog(0.90, 0.87, 0.80, Q.has('nofog') ? 0.00001 : 0.0034);
     R.setCamera(proj, view, [cam.x + cam.shakeX, cam.y + cam.shakeY, cam.z]);
     R.begin();
     drawSky();
+    R.draw(groundMB, M.model(cam.x, -0.06, cam.z, 0, 0, 0, 700, 1, 700), Q.has('gtest') ? { tint: [1, 0, 0] } : {});
     R.draw(cityMesh.road, I, { tex: tex.road });
     R.draw(cityMesh.walk, I, { tex: tex.walk });
     R.draw(cityMesh.flat, I, {});
@@ -2053,7 +2071,7 @@
         0, bh, 0, 0,
         bfx, 0, bfz, 0,
         S.target.x, 0.05 + bob, S.target.z, 1]);
-      R.draw(beaconMB, bm, { tex: tex.beam, blend: true, depthOff: true, tint: [1.2, 1.0, 0.55] });
+      R.draw(beaconMB, bm, { tex: tex.beam, blend: true, depthOff: true, cut: 0.01, tint: [1.2, 1.0, 0.55] });
     }
   }
 
@@ -2138,8 +2156,8 @@
         if (S.money >= cost && lv < 6) {
           S.money -= cost; S.up[k] = lv + 1;
           if (S.car) S.car.up[k] = S.up[k];
-          beep(880, 0.1, 'sine', 0.15);
           renderUpgrades(); updateHud();
+          beep(880, 0.1, 'sine', 0.15);
         }
       };
     });
@@ -2147,8 +2165,6 @@
 
   /* ---------- تشغيل/إيقاف ---------- */
   function startGame() {
-    audioInit();
-    if (AU.ctx && AU.ctx.state === 'suspended') AU.ctx.resume();
     var mid = Math.floor(city.nb / 2);
     var st = { x: mid * city.pitch + city.roadW / 4, z: (mid + 0.5) * city.pitch };
     S.car = Car.createCar(st.x, st.z, 0, S.up);
@@ -2158,6 +2174,8 @@
     el.start.classList.add('hidden'); el.over.classList.add('hidden'); el.pause.classList.add('hidden');
     el.hud.classList.remove('hidden');
     newTrip(true);
+    audioInit();
+    try { if (AU.ctx && AU.ctx.state === 'suspended') AU.ctx.resume(); } catch (e) { noteErr(e); }
     updateHud();
   }
   function togglePause() {
@@ -2211,6 +2229,10 @@
   }
   function stepGame(dt) {
     var car = S.car;
+    if (S.driver && S.target && S.driver.__tgt !== S.target) {
+      S.driver.__tgt = S.target;
+      try { S.driver.setTarget(car, { x: S.target.x, z: S.target.z }); } catch (e) { noteErr(e); }
+    }
     var inp = S.driver ? S.driver.drive(car, dt) : readInput();
     world.dyn.length = 0;
     for (var i = 0; i < traffic.cars.length; i++) {
@@ -2357,10 +2379,32 @@
     }
   }
 
+  /* ---------- حماية: أي استثناء يتسجل ومش بيوقف اللعبة ---------- */
+  var ERRS = 0;
+  function noteErr(e) {
+    ERRS++;
+    try {
+      if (window.__errs) window.__errs.push(String(e && e.message || e));
+      var d = document.getElementById('errcount');
+      if (d) d.textContent = 'errs:' + ERRS + ' ' + String(e && e.message || e);
+      if (window.console && ERRS < 4) console.warn('[cc]', e);
+    } catch (e2) { }
+  }
+  window.onerror = function (m, s, l) { noteErr(new Error(m + ' @' + l)); return false; };
+  window.addEventListener('unhandledrejection', function (ev) { noteErr(ev.reason); });
+  /* وضع اختبار: AudioContext بيرمي استثناء من كل ميثود */
+  if (Q.has('audiofail')) {
+    var Boom = function () { throw new Error('AudioContext blocked'); };
+    window.AudioContext = Boom; window.webkitAudioContext = Boom;
+  }
+
   /* ---------- الحلقة ---------- */
   var last = performance.now(), miniAcc = 0, menuT = 0;
   function frame(now) {
     requestAnimationFrame(frame);
+    try { frameBody(now); } catch (e) { noteErr(e); }
+  }
+  function frameBody(now) {
     var dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     if (SIM) {
@@ -2406,7 +2450,20 @@
     while (simActive && guard < 120000) { simStep(1 / 60); guard++; }
     render(1 / 60);
   }
-  if (!SIM) { S.mode = 'menu'; if (Q.has('auto')) setTimeout(startGame, 60);
+  if (!SIM) { S.mode = 'menu'; if (Q.has('auto')) setTimeout(function () {
+      startGame();
+      if (Q.has('drive')) { try { S.driver = new AP.Driver(city, world); } catch (e) { noteErr(e); } }
+      if (Q.has('cardtest')) setTimeout(function () {
+        try {
+          S.target = { x: S.car.x + 240, z: S.car.z, kind: 'dropoff', len: 240 };
+          S.timeLeft = 18; S.timeLimit = 30;
+          completeTrip();
+          S.target = { x: S.car.x + 240, z: S.car.z, kind: 'dropoff', len: 240 };
+          S.timeLeft = 0; S.timeLimit = 30;
+          failTrip();
+        } catch (e) { noteErr(e); }
+      }, 300);
+    }, 60);
     if (Q.has('card')) setTimeout(function () { tripCard('+45 ج.م', 'مشوار ناجح · 38 ثانية', 'مكافأة وقت +12 · 240 متر', false); }, 900);
     requestAnimationFrame(frame); }
   if (SIM) requestAnimationFrame(frame);
@@ -2419,6 +2476,7 @@
         counts: { fac: cityMesh.fac.map(function (m) { return m.count; }), road: cityMesh.road.count,
           walk: cityMesh.walk.count, flat: cityMesh.flat.count, shop: cityMesh.shop.count,
           sign: cityMesh.sign.count, stat: staticMesh.count, taxi: meshes.taxi.count },
+        errs: ERRS, money: Math.round(S.money), trips: S.trips, hp: S.car ? Math.round(S.car.hp) : -1, phase: S.phase, started: !!S.started,
         nbuild: city.buildings.length, mode: S.mode
       });
     } };
