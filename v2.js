@@ -1510,7 +1510,7 @@
   var CAR_COLORS = [[0.92, 0.72, 0.12], [0.85, 0.85, 0.88], [0.16, 0.3, 0.55], [0.7, 0.16, 0.14], [0.2, 0.45, 0.3], [0.35, 0.35, 0.38], [0.9, 0.9, 0.92], [0.55, 0.2, 0.5]];
   function carMB(kind, ci) {
     var mb = new MB(), col = CAR_COLORS[ci % CAR_COLORS.length];
-    var glass = [0.16, 0.2, 0.26], dark = [0.1, 0.1, 0.11], light = [1, 0.95, 0.7], red = [0.85, 0.12, 0.1];
+    var glass = [0.16, 0.2, 0.26], glass2 = [0.10, 0.13, 0.18], dark = [0.1, 0.1, 0.11], light = [1, 0.95, 0.7], red = [0.85, 0.12, 0.1];
     if (kind === 'tuk') {
       var tukCol = [[0.2, 0.55, 0.35], [0.75, 0.2, 0.18], [0.85, 0.7, 0.15], [0.25, 0.35, 0.65]][ci % 4];
       addBoxRot(mb, 0, 0.16, 0, 1.1, 0.30, 2.0, 0, [0.18, 0.18, 0.2]);
@@ -1527,13 +1527,29 @@
       addBoxRot(mb, 0.56, 0.28, -0.6, 0.18, 0.5, 0.5, 0, dark);
       addBoxRot(mb, -0.56, 0.28, -0.6, 0.18, 0.5, 0.5, 0, dark);
     } else if (kind === 'micro') {
-      addBoxRot(mb, 0, 0.35, 0, 2.05, 1.35, 5.2, 0, [0.93, 0.93, 0.9], { top: [0.86, 0.86, 0.84] });
-      addBoxRot(mb, 0, 1.7, 0, 1.9, 0.5, 4.6, 0, [0.93, 0.93, 0.9]);
-      addBoxRot(mb, 0, 0.95, 0.9, 2.1, 0.55, 2.6, 0, [0.2, 0.35, 0.6]);
-      addBoxRot(mb, 0, 0.55, 2.55, 2.0, 0.35, 0.1, 0, [0.2, 0.3, 0.5]);
-      addBoxRot(mb, 0.75, 0.45, 2.6, 0.5, 0.2, 0.08, 0, light); addBoxRot(mb, -0.75, 0.45, 2.6, 0.5, 0.2, 0.08, 0, light);
-      addBoxRot(mb, 0.75, 0.45, -2.6, 0.5, 0.2, 0.08, 0, red); addBoxRot(mb, -0.75, 0.45, -2.6, 0.5, 0.2, 0.08, 0, red);
-      for (var w = 0; w < 4; w++) addBoxRot(mb, w % 2 ? 0.95 : -0.95, 0, w < 2 ? 1.7 : -1.7, 0.25, 0.62, 0.62, 0, dark);
+      var mcol = [[0.92, 0.91, 0.87], [0.24, 0.46, 0.68], [0.80, 0.36, 0.24]][ci % 3];
+      var mdk = [mcol[0] * 0.72, mcol[1] * 0.72, mcol[2] * 0.72];
+      /* بدن سفلي */
+      addBoxRot(mb, 0, 0.66, 0, 2.06, 1.32, 5.2, 0, mcol, { top: mdk });
+      /* شريط الإزاز: بارز عن البدن وممتد لآخره عشان يبان من قدام ومن ورا */
+      addBoxRot(mb, 0, 1.62, 0, 2.12, 0.60, 4.9, 0, glass);
+      /* سقف فوق الإزاز بحرف واضح */
+      addBoxRot(mb, 0, 1.97, 0, 2.02, 0.22, 4.7, 0, mcol, { top: [0.80, 0.80, 0.78] });
+      /* حرف السقف */
+      addBoxRot(mb, 0, 2.09, 0, 1.86, 0.06, 4.4, 0, [0.70, 0.70, 0.72]);
+      /* إزاز قدام وورا بارز */
+      addBoxRot(mb, 0, 1.62, 2.52, 1.96, 0.58, 0.16, 0, glass2);
+      addBoxRot(mb, 0, 1.62, -2.52, 1.96, 0.58, 0.16, 0, glass2);
+      /* شنب واكصدام */
+      addBoxRot(mb, 0, 0.22, 2.62, 2.02, 0.32, 0.14, 0, [0.24, 0.24, 0.26]);
+      addBoxRot(mb, 0, 0.22, -2.62, 2.02, 0.32, 0.14, 0, [0.24, 0.24, 0.26]);
+      /* أنوار */
+      addBoxRot(mb, 0.76, 0.86, 2.64, 0.44, 0.24, 0.12, 0, light); addBoxRot(mb, -0.76, 0.86, 2.64, 0.44, 0.24, 0.12, 0, light);
+      addBoxRot(mb, 0.76, 0.86, -2.64, 0.44, 0.24, 0.12, 0, red); addBoxRot(mb, -0.76, 0.86, -2.64, 0.44, 0.24, 0.12, 0, red);
+      /* خط كروم على الجنب */
+      addBoxRot(mb, 0.92, 1.28, 0, 0.22, 0.10, 4.9, 0, [0.78, 0.79, 0.80]);
+      addBoxRot(mb, -0.92, 1.28, 0, 0.22, 0.10, 4.9, 0, [0.78, 0.79, 0.80]);
+      for (var w = 0; w < 4; w++) addBoxRot(mb, w % 2 ? 0.96 : -0.96, 0.02, w < 2 ? 1.68 : -1.68, 0.26, 0.66, 0.66, 0, dark);
     } else if (kind === 'truck') {
       var tcol = [[0.72, 0.24, 0.18], [0.18, 0.40, 0.60], [0.85, 0.70, 0.16], [0.26, 0.48, 0.34]][ci % 4];
       addBoxRot(mb, 0, 0.4, 1.55, 2.05, 1.42, 2.1, 0, tcol);
@@ -1558,8 +1574,13 @@
     }
     return CE.meshOf(R.gl, mb);
   }
-  var meshes = { car: [], micro: carMB('micro', 0), truck: carMB('truck', 0), tuk: [carMB('tuk', 0), carMB('tuk', 1), carMB('tuk', 2), carMB('tuk', 3)], taxi: null };
-  function meshOfKind(t) { if (t.kind === 'tuk') return meshes.tuk[t.col % meshes.tuk.length]; return t.kind === 'micro' ? meshes.micro : (t.kind === 'truck' ? meshes.truck : meshes.car[t.col % meshes.car.length]); }
+  var meshes = { car: [], micro: [carMB('micro', 0), carMB('micro', 1), carMB('micro', 2)], truck: [carMB('truck', 0), carMB('truck', 1), carMB('truck', 2)], tuk: [carMB('tuk', 0), carMB('tuk', 1), carMB('tuk', 2), carMB('tuk', 3)], taxi: null };
+  function meshOfKind(t) {
+    if (t.kind === 'tuk') return meshes.tuk[t.col % meshes.tuk.length];
+    if (t.kind === 'micro') return meshes.micro[t.col % meshes.micro.length];
+    if (t.kind === 'truck') return meshes.truck[t.col % meshes.truck.length];
+    return meshes.car[t.col % meshes.car.length];
+  }
   for (var ci = 0; ci < CAR_COLORS.length; ci++) meshes.car.push(carMB('car', ci));
   /* التاكسي */
   function quadOut(mb, a, b, c, d, nx, ny, nz, col) {
@@ -2031,13 +2052,13 @@
     fw = [fw[0] / fl, fw[1] / fl, fw[2] / fl];
     var rxx = -fw[2], rzz = fw[0], rl = Math.hypot(rxx, rzz) || 1;
     rxx /= rl; rzz /= rl;
-    var d = 300, h = 118, s = 52;
+    var d = 300, h = 104, s = 58;
     var m = new Float32Array([
       rxx * s, 0, rzz * s, 0,
       0, s, 0, 0,
       fw[0], fw[1], fw[2], 0,
-      cam.x + fw[0] * d + rxx * 30, cam.y + h, cam.z + fw[2] * d + rzz * 30, 1]);
-    R.draw(sunMB, m, { tex: tex.sun, nofog: true, depthOff: true, blend: true, cut: 0.01, tint: [1.25, 1.25, 1.25] });
+      cam.x + fw[0] * d + rxx * 96, cam.y + h, cam.z + fw[2] * d + rzz * 96, 1]);
+    R.draw(sunMB, m, { tex: tex.sun, nofog: true, depthOff: true, blend: true, cut: 0.01, tint: [0.86, 0.82, 0.74] });
   }
   function drawSky() {
     var fwd = [cam.lx - cam.x, cam.ly - cam.y, cam.lz - cam.z];
@@ -2113,6 +2134,16 @@
     R.draw(staticMesh, I, { tex: tex.spr, cut: 0.45 });
     drawPeople();
 
+    /* معاينة عربيات المرور (?showveh=1) */
+    if (Q.has('showveh') && car) {
+      var sfx = Math.sin(car.yaw), sfz = Math.cos(car.yaw), spx = Math.cos(car.yaw), spz = -Math.sin(car.yaw);
+      var demo = [[meshes.micro[0], 12, -3.4], [meshes.micro[1], 12, 3.4], [meshes.truck[0], 24, -3.4], [meshes.car[1], 24, 3.4]];
+      for (var dd = 0; dd < demo.length; dd++) {
+        var dmx = car.x + sfx * demo[dd][1] + spx * demo[dd][2], dmz = car.z + sfz * demo[dd][1] + spz * demo[dd][2];
+        R.draw(demo[dd][0], M.model(dmx, 0, dmz, car.yaw + Math.PI, 0, 0, 1, 1, 1), {});
+        R.draw(shadowMB, M.model(dmx, 0.03, dmz, car.yaw + Math.PI, 0, 0, 1, 1, 1), { tex: tex.shadow, blend: true, alpha: 0.55 });
+      }
+    }
     /* عربيات المرور */
     for (var i = 0; i < traffic.cars.length; i++) {
       var t = traffic.cars[i];
@@ -2220,7 +2251,7 @@
       var cx = W2 / 2, cy = H2 * 0.62;
       /* العربية على الشاشة واخدة مستطيل في النص تحت — السهم ممنوع يدخله */
       var rx1 = cx - 104 - 30, rx2 = cx + 104 + 30, ry1 = H2 * 0.52 - 30, ry2 = H2 * 0.80 + 30;
-      var xlo = 30, xhi = W2 - 30, ylo = 112, yhi = H2 - 190;
+      var xlo = 58, xhi = W2 - 58, ylo = 118, yhi = H2 - 232;
       var devs = [0, 20, -20, 40, -40, 60, -60, 80, -80, 100, -100];
       var ax2 = cx, ay2 = cy - 200, found = false;
       for (var di = 0; di < devs.length && !found; di++) {
@@ -2351,7 +2382,7 @@
     var before = car.speed || 0;
     Car.stepCar(car, inp, dt, world, function (imp, dmg) {
       if (imp > 4) { crash(Math.min(0.45, imp * 0.03)); }
-      if (imp > 12) toast('خبطة جامدة!', '-' + Math.round(dmg) + ' صحة', 900);
+      if (imp > 12) toast('خبطة جامدة!', 'ناقص ' + Math.round(dmg) + ' صحة', 900);
     });
     /* حدود المدينة: ممنوع تخرج بره السور */
     var lim = city.size + 4, lo = -4;
@@ -2382,7 +2413,7 @@
         car.speed *= 0.55; car.hitCool = 0.55;
         crash(Math.min(0.5, Math.abs(rel) * 0.03));
         car.shake = 0.7;
-        if (S.mode === 'play') toast('خبطة عربية!', '-' + Math.round(dmg2) + ' صحة', 800);
+        if (S.mode === 'play') toast('خبطة عربية!', 'ناقص ' + Math.round(dmg2) + ' صحة', 800);
       } else {
         car.speed *= 0.94;
       }
@@ -2569,7 +2600,7 @@
   if (!SIM) { S.mode = 'menu'; if (Q.has('auto')) setTimeout(function () {
       startGame();
       if (Q.has('drive')) { try { S.driver = new AP.Driver(city, world); } catch (e) { noteErr(e); } }
-      if (Q.has('toasttest')) setTimeout(function () { toast('خبطة جامدة!', '-10 صحة', 9000); }, 500);
+      if (Q.has('toasttest')) setTimeout(function () { toast('خبطة جامدة!', 'ناقص 10 صحة', 9000); }, 500);
       if (Q.has('cardtest')) setTimeout(function () {
         try {
           S.target = { x: S.car.x + 240, z: S.car.z, kind: 'dropoff', len: 240 };
@@ -2604,6 +2635,15 @@
     render(1 / 60); updateHud();
   };
   if (Q.has('step')) setTimeout(function () { g.__CC.warp(parseInt(Q.get('step'), 10) || 120, { t: 1 }); }, 120);
+  /* اختبار: تنزيل العربية في مكان محدد ?at=x,z,yaw */
+  if (Q.has('at')) setTimeout(function () {
+    var pr = (Q.get('at') || '').split(','), ax = parseFloat(pr[0]), az = parseFloat(pr[1]), ay = parseFloat(pr[2] || '0');
+    if (!S.car || isNaN(ax) || isNaN(az)) return;
+    S.car.x = ax; S.car.z = az; S.car.yaw = ay; S.car.speed = 0; S.car.vy = 0;
+    cam.x = ax - Math.sin(ay) * 9; cam.z = az - Math.cos(ay) * 9; cam.y = 4.6;
+    cam.lx = ax + Math.sin(ay) * 7; cam.lz = az + Math.cos(ay) * 7;
+    updateHud();
+  }, 200);
   /* اختبار: هدف ورا العربية عشان يتشاف السهم على الحرف */
   if (Q.has('arrowtest')) setTimeout(function () {
     if (!S.car) return;
