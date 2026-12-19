@@ -635,7 +635,7 @@
     k = cell(3);
     x.fillStyle = '#4a5b3a'; x.fillRect(k.x + 44, k.y + 74, 40, 46);
     x.fillStyle = '#39482d'; x.fillRect(k.x + 40, k.y + 66, 48, 10);
-    var PCOL = [['#3a4a6b', '#e8e2d0'], ['#6b3a4a', '#d8c8a8'], ['#2f4a3a', '#c8b090'], ['#4a3a2a', '#d8d0c0']];
+    var PCOL = [['#f2f2ee', '#f8f6ee'], ['#3f7fd0', '#f0e6cc'], ['#e07b39', '#f6efdc'], ['#d94f7a', '#f8f2e4']];
     for (var p = 0; p < 4; p++) {
       var kk = cell(4 + p);
       x.fillStyle = PCOL[p][0]; x.fillRect(kk.x + 50, kk.y + 52, 28, 40);
@@ -1853,6 +1853,61 @@
     mb.quad([-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], 0, 0, 1, [0, 0, 1, 0, 1, 1, 0, 1], [1, 1, 1]);
     return CE.meshOf(R.gl, mb);
   })();
+  /* ---------- ناس ماشية على الرصيف ---------- */
+  var personMB = (function () {
+    var out = [];
+    for (var v = 0; v < 4; v++) {
+      var mb = new MB();
+      var x0 = ((4 + v) % 4) * 128, y0 = 128;
+      var u0 = x0 / 512, u1 = (x0 + 128) / 512, v1 = 1 - y0 / 512, v0 = 1 - (y0 + 128) / 512;
+      mb.quad([-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], 0, 0, 1, [u0, v0, u1, v0, u1, v1, u0, v1], [1, 1, 1]);
+      out.push(CE.meshOf(R.gl, mb));
+    }
+    return out;
+  })();
+  var people = (function () {
+    var arr = [], rw = city.roadW, P2 = city.pitch;
+    for (var i = 0; i < 240; i++) {
+      var horiz = Math.random() < 0.5;
+      var k = Math.floor(Math.random() * (city.nb + 1));
+      var side = Math.random() < 0.5 ? 1 : -1;
+      arr.push({
+        h: horiz, k: k, off: side * (rw / 2 + 1.7 + Math.random() * 1.3),
+        t: Math.random() * city.size, sp: 1.0 + Math.random() * 1.0,
+        dir: Math.random() < 0.5 ? 1 : -1, v: Math.floor(Math.random() * 4), ph: Math.random() * 6.3
+      });
+    }
+    return arr;
+  })();
+  function stepPeople(dt) {
+    for (var i = 0; i < people.length; i++) {
+      var p = people[i];
+      p.t += p.sp * p.dir * dt;
+      if (p.t > city.size) p.t -= city.size;
+      if (p.t < 0) p.t += city.size;
+      p.ph += dt * 7;
+    }
+  }
+  function drawPeople() {
+    var fx = cam.lx - cam.x, fz = cam.lz - cam.z;
+    var fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+    var rx = -fz, rz = fx;
+    var w = 1.08, hh = 1.72;
+    for (var i = 0; i < people.length; i++) {
+      var p = people[i];
+      var x = p.h ? p.t : p.k * city.pitch + p.off;
+      var z = p.h ? p.k * city.pitch + p.off : p.t;
+      var dx = x - cam.x, dz = z - cam.z;
+      if (dx * dx + dz * dz > 125 * 125) continue;
+      var bob = Math.abs(Math.sin(p.ph)) * 0.05;
+      var m = new Float32Array([
+        rx * w, 0, rz * w, 0,
+        0, hh, 0, 0,
+        fx, 0, fz, 0,
+        x, hh + bob, z, 1]);
+      R.draw(personMB[p.v], m, { tex: tex.spr, cut: 0.45 });
+    }
+  }
   var sunMB = (function () {
     var mb = new MB();
     mb.quad([-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], 0, 0, 1, [0, 0, 1, 0, 1, 1, 0, 1], [1, 1, 1]);
@@ -1889,6 +1944,7 @@
     R.draw(skyMB, m, { tex: tex.sky, nofog: true, depthOff: true, tint: [1.7, 1.7, 1.7] });
   }
   function render(dt) {
+    stepPeople(dt);
     var car = S.car || { x: 0, z: 0, yaw: 0, speed: 0, flip: 0, shake: 0, vLat: 0, roll: 0, pitch: 0 };
     var sp = car.speed || 0;
     var back = 8.6 + sp * 0.10, high = 4.6 + sp * 0.05;
@@ -1936,6 +1992,7 @@
     R.draw(cityMesh.sign, I, { tex: tex.sign });
     R.draw(cityMesh.big, I, { tex: tex.big });
     R.draw(staticMesh, I, { tex: tex.spr, cut: 0.45 });
+    drawPeople();
 
     /* عربيات المرور */
     for (var i = 0; i < traffic.cars.length; i++) {
