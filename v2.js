@@ -1000,8 +1000,8 @@
       walk.planeY((bk.x0 + bk.x1) / 2, (bk.z0 + bk.z1) / 2, w, d, 0.18, [1, 1, 1], 3.2);
       flat.box((bk.x0 + bk.x1) / 2, 0, bk.z0, w, 0.22, 0.45, [0.74, 0.72, 0.68], { skip: 'xy' });
       flat.box((bk.x0 + bk.x1) / 2, 0, bk.z1, w, 0.22, 0.45, [0.74, 0.72, 0.68], { skip: 'xy' });
-      flat.box(bk.x0, 0, (bk.z0 + bk.z1) / 2, 0.45, 0.22, d, [0.74, 0.72, 0.68], { skip: 'xy' });
-      flat.box(bk.x1, 0, (bk.z0 + bk.z1) / 2, 0.45, 0.22, d, [0.74, 0.72, 0.68], { skip: 'xy' });
+      flat.box(bk.x0, 0, (bk.z0 + bk.z1) / 2, 0.45, 0.22, d, [0.74, 0.72, 0.68], { skip: 'zy' });
+      flat.box(bk.x1, 0, (bk.z0 + bk.z1) / 2, 0.45, 0.22, d, [0.74, 0.72, 0.68], { skip: 'zy' });
     }
     /* خطوط الشوارع */
     var P = city.pitch, RW = city.roadW;
@@ -1044,6 +1044,9 @@
       if (vrnd() > 0.55) continue;
       var wx0 = i * P + RW / 2 + 3, wx1 = (i + 1) * P - RW / 2 - 3;
       var wy = 8 + vrnd() * 3;
+      /* أسلاك الكهربا: skip:'xyz' معناه صفر أوجه — مقصودة. سماكتها ٧ سم،
+         يعني أقل من بكسل واحد على ٣٦٠ من أي مسافة بتشوفها. مش بنرسمها بدل
+         ما ندفع ألف علبة مش هتترسم. */
       flat.box((wx0 + wx1) / 2, wy, j * P + (vrnd() - 0.5) * 3, wx1 - wx0, 0.07, 0.07, [0.10, 0.10, 0.12], { skip: 'xyz' });
     }
     for (i = 0; i <= city.nb; i++) for (j = 0; j < city.nb; j++) {
@@ -1064,12 +1067,12 @@
       /* كرانيش السطح */
       /* تفاصيل السطح بتختلف مع الواجهة: كرنيش / سور سطحي / حرف فاتح */
       if (b.variant % 3 === 0) {
-        flat.box(bcx, b.h + 0.18, bcz, bw + 0.5, 0.7, bd + 0.5, [0.72, 0.69, 0.62], { skip: 'xy' });
+        flat.box(bcx, b.h + 0.18, bcz, bw + 0.5, 0.7, bd + 0.5, [0.72, 0.69, 0.62], { skip: 'y', bottom: true });
       } else if (b.variant % 3 === 1) {
-        flat.box(bcx, b.h + 0.18, bcz, bw + 0.3, 1.15, bd + 0.3, [0.60, 0.56, 0.50], { skip: 'xy' });
-        flat.box(bcx, b.h + 1.33, bcz, bw + 0.42, 0.12, bd + 0.42, [0.78, 0.75, 0.68], { skip: 'xy' });
+        flat.box(bcx, b.h + 0.18, bcz, bw + 0.3, 1.15, bd + 0.3, [0.60, 0.56, 0.50], { skip: 'y', bottom: true });
+        flat.box(bcx, b.h + 1.33, bcz, bw + 0.42, 0.12, bd + 0.42, [0.78, 0.75, 0.68], { skip: 'y', bottom: true });
       } else {
-        flat.box(bcx, b.h + 0.62, bcz, bw + 0.62, 0.30, bd + 0.62, [0.87, 0.84, 0.77], { skip: 'xy' });
+        flat.box(bcx, b.h + 0.62, bcz, bw + 0.62, 0.30, bd + 0.62, [0.87, 0.84, 0.77], { skip: 'y', bottom: true });
       }
 
       /* ---------- سور السطح: السيلويت هو اللي بيتقري من بعيد ---------- */
@@ -1119,7 +1122,7 @@
         var upX = b.x0 + upW / 2 + vrnd() * Math.max(0.1, bw - upW);
         var upZ = b.z0 + upD / 2 + vrnd() * Math.max(0.1, bd - upD);
         fac[b.variant].box(upX, roofY, upZ, upW, upH, upD, tint, { tu: 3.4, tv: 3.4, top: [0.62, 0.6, 0.56] });
-        flat.box(upX, roofY + upH, upZ, upW + 0.35, 0.28, upD + 0.35, [0.80, 0.77, 0.70], { skip: 'xy' });
+        flat.box(upX, roofY + upH, upZ, upW + 0.35, 0.28, upD + 0.35, [0.80, 0.77, 0.70], { skip: 'y', bottom: true });
         if (vrnd() < 0.6) flat.box(upX + upW * 0.2, roofY + upH + 0.28, upZ, 1.0, 1.0, 1.0, [0.84, 0.82, 0.76]);
       }
       /* دور أرضي محلات + لافتة على الواجهات المطلة على الشارع */
@@ -1266,9 +1269,9 @@
       /* سطح: خزان ومروحة ودش */
       if (vrnd() < 0.7) {
         var tkx = b.x0 + 2 + vrnd() * (bw - 4), tkz = b.z0 + 2 + vrnd() * (bd - 4);
-        flat.box(tkx, b.h + 0.9, tkz, 1.4, 1.5, 1.4, [0.82, 0.8, 0.75], { skip: 'x' });
+        flat.box(tkx, b.h + 0.9, tkz, 1.4, 1.5, 1.4, [0.82, 0.8, 0.75], { skip: 'y' });
       }
-      if (vrnd() < 0.5) flat.box(b.x0 + 1.5, b.h + 0.9, b.z0 + 1.5, 0.7, 1.4, 0.7, [0.55, 0.55, 0.55], { skip: 'x' });
+      if (vrnd() < 0.5) flat.box(b.x0 + 1.5, b.h + 0.9, b.z0 + 1.5, 0.7, 1.4, 0.7, [0.55, 0.55, 0.55], { skip: 'y' });
     }
     /* معالم عالية في الأفق: مآذن وأبراج ومداخن */
     var lr = rngLike(city.seed || 7);
@@ -3770,13 +3773,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r79';
+  var BUILD = 'r80';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = 'f06490';
+  var BUILT = '6f6064';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
