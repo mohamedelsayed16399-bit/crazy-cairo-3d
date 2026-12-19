@@ -102,6 +102,30 @@ if (ECON) {
     `حلقات=${loops.length} ثابتة=${hardCoded.length} fac.length=${overLength.length}`);
 }
 
+/* --- ختم البيلد مش في وش اللاعب (r72) --- */
+{
+  const html = read('index.html');
+  check('ختم البيلد مخفي في اللود العادي', /#build\s*\{[^}]*display\s*:\s*none/.test(html),
+    /#build\{[^}]*display\s*:\s*none/.test(html) ? 'display:none' : 'ظاهر');
+  check('ختم البيلد بيتفتح بـ?debug أو تلات دقّات',
+    /Q\.has\('debug'\)/.test(src) && /el\.build/.test(src) && /pointerdown/.test(src));
+}
+
+/* --- تلميح الهاند: مرة واحدة في المشوار (r72) --- */
+{
+  const H = ctx.HINTS;
+  check('موديول التلميحات موجود', !!H);
+  if (H) {
+    const st = H.newRun();
+    check('الهاند: بيظهر أول مرة العربية تجري', H.hand(st, 20) === true);
+    check('الهاند: مش بيتكرر في نفس المشوار', H.hand(st, 24) === false);
+    const st2 = H.newRun();
+    check('الهاند: مش بيظهر بسرعة قليلة', H.hand(st2, 8) === false);
+    check('الهاند: مشوار جديد = تلميح جديد', H.hand(st2, 20) === true);
+    check('الهاند: السطر متوصل باللعبة', /HINTS\.hand\(S\.hints/.test(src) && /HINTS\.newRun\(\)/.test(src));
+  }
+}
+
 /* --- الحمايات اللي اتكسرت قبل كده ومكنتش تبان --- */
 {
   check('وقفة عند الخروج من التطبيق موجودة', /visibilitychange/.test(src) && /pagehide/.test(src));
