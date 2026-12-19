@@ -35,28 +35,27 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 @keyframes pulse{to{transform:scale(1.09)}}
 .dmgwrap{width:86px;height:8px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:5px}
 #dmgbar{height:100%;width:100%;background:linear-gradient(90deg,#8ce99a,#ffd166);transition:width .2s,background .2s}
-#minimap{position:absolute;top:calc(64px + env(safe-area-inset-top));left:8px;width:104px;height:104px;
-  border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(10,8,6,.55)}
-#speedo{position:absolute;bottom:calc(150px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
-  text-align:center;font-weight:900}
-#speedo b{font-size:30px;color:#fff;text-shadow:0 2px 8px #000}
+#minimap{position:absolute;top:calc(62px + env(safe-area-inset-top));left:8px;width:124px;height:124px;
+  border-radius:14px;border:2px solid rgba(255,209,102,.55);background:#0d1014;box-shadow:0 3px 10px rgba(0,0,0,.5)}
+#speedo{position:absolute;bottom:calc(96px + env(safe-area-inset-bottom));right:8px;
+  text-align:center;font-weight:900;background:rgba(14,11,8,.55);border-radius:12px;padding:4px 9px}
+#speedo b{font-size:22px;color:#fff;text-shadow:0 2px 8px #000}
 #speedo span{font-size:11px;color:#ffd166;display:block;letter-spacing:2px}
 #objective{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
   font-size:13px;font-weight:700;color:#ffe9b8;background:rgba(14,11,8,.6);padding:6px 12px;border-radius:999px;
   white-space:nowrap;max-width:78vw;overflow:hidden;text-overflow:ellipsis}
-#arrow{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;z-index:21;
+#arrow{position:absolute;width:42px;height:42px;margin:-21px 0 0 -21px;z-index:21;background:rgba(14,11,8,.55);border-radius:50%;padding:5px;box-sizing:border-box;
   transition:opacity .2s;filter:drop-shadow(0 2px 6px #000)}
 .controls{position:absolute;inset:0;z-index:25}
-.pad{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;pointer-events:auto}
-.pad.left{left:12px}
-.pad.right{right:12px}
-.key{width:74px;height:74px;border-radius:20px;display:flex;align-items:center;justify-content:center;
-  font-size:26px;font-weight:900;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);
+.pad{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:7px;pointer-events:auto}
+.pad.left{left:8px}
+.pad.right{right:8px}
+.key{width:62px;height:62px;border-radius:18px;display:flex;align-items:center;justify-content:center;
+  font-size:23px;font-weight:900;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);
   box-shadow:0 4px 0 rgba(0,0,0,.4);backdrop-filter:blur(4px)}
 .key:active,.key.on{background:rgba(255,209,102,.5);color:#1b1206;transform:translateY(2px)}
-.key.gas{background:rgba(60,200,110,.28);border-color:rgba(140,233,154,.5)}
-.key.brake{background:rgba(230,70,70,.28);border-color:rgba(255,120,120,.5)}
-.key.hb{width:60px;height:60px;font-size:14px;background:rgba(255,160,60,.24);align-self:flex-end}
+.key.gas,.key.brake{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.26)}
+.key.hb{width:52px;height:52px;font-size:12px;background:rgba(255,160,60,.24);align-self:flex-end}
 #topbtns{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
   display:flex;gap:6px;z-index:26;pointer-events:auto;margin-top:32px}
 .icon{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;
@@ -148,7 +147,7 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 
 <div class="toast" id="toast"><b></b><i></i></div>
 
-<script src="app.js"></script>
-<script>window.addEventListener("error",function(e){var d=document.getElementById("err")||document.createElement("div");d.id="err";d.style.cssText="position:fixed;top:0;left:0;z-index:999;color:#f66;font:10px monospace;background:#000;padding:3px;max-width:100vw";d.textContent=(d.textContent||"")+" ERR: "+e.message+" @"+(e.filename||"").split("/").pop()+":"+e.lineno;document.body.appendChild(d);});</script>
+<script src="v2.js"></script>
+
 </body>
 </html>
