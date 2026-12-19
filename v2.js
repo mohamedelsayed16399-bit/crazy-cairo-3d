@@ -1948,6 +1948,11 @@
       var z = p.h ? p.k * city.pitch + p.off : p.t;
       var dx = x - cam.x, dz = z - cam.z;
       if (dx * dx + dz * dz > 125 * 125) continue;
+      /* ما يترسمش حد قريب أوي من الكاميرا (بيطلع عملاق على ٣٦٠px) */
+      var cx3 = x - cam.x, cz3 = z - cam.z;
+      if (cx3 * cx3 + cz3 * cz3 < 13 * 13) continue;
+      var cdx = x - S.car.x, cdz = z - S.car.z;
+      if (cdx * cdx + cdz * cdz < 7 * 7) continue;
       var bob = Math.abs(Math.sin(p.ph)) * 0.05;
       var m = new Float32Array([
         rx * w, 0, rz * w, 0,
