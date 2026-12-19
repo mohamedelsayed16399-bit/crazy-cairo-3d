@@ -1618,9 +1618,19 @@
   g.grnd = GR;
 
   var city = City.generate(SEED);
+  var REPAIR_PER_HP = 1.2;   /* ج.م لكل نقطة ضرر — التصليح بعد كل مشوار */
   var world = new Car.World(city);
   world.dyn = [];
   var traffic = new Car.Traffic(city, 60, GR);
+
+  /* الزحمة بتزيد مع عدد المشاوير. كل العربيات بتتعمل عند الإقلاع،
+     واللي بيشتغل منها هو الأول بس — فكل اللوب اللي بيقرا traffic.cars بيتأثر لوحده. */
+  var trafficAll = null;
+  function trafficActive(n) {
+    if (!trafficAll) trafficAll = traffic.cars.slice();
+    var k = Math.max(20, Math.min(trafficAll.length, Math.round(n)));
+    traffic.cars = trafficAll.slice(0, k);
+  }
   /* خلّي فيه عربيات قريبة من اللاعب: ننقل أبعد عربية لمكان ورا الكاميرا */
   var DIRS2 = [[0, 1], [1, 0], [0, -1], [-1, 0]], seedT = 0;
   function seedTrafficNear(car, dt) {
@@ -2137,7 +2147,9 @@
     S.target = { x: pick.stop.x, z: pick.stop.z, kind: 'dropoff', len: pick.len };
     S.phase = 'dropoff';
     var maxS = Car.maxSpeedOf(S.car);
-    S.timeLimit = Math.round(pick.len / (maxS * 0.40) + 8);
+    /* الوقت بيضيق مع عدد المشاوير: نفس الطريق بيطلب منك أسرع كل مرة */
+    var ease = Math.min(0.50, 0.40 + S.trips * 0.006);
+    S.timeLimit = Math.round(pick.len / (maxS * ease) + 8);
     S.timeLeft = S.timeLimit;
     el.obj.textContent = 'وصّل الراكب · ' + Math.round(pick.len) + ' م';
     toast('الراكب ركب', 'وصّله قبل ما الوقت يخلص', 1500);
@@ -2147,11 +2159,19 @@
     S.pass = null;
     var bonus = Math.round(S.timeLeft * 2.2);
     var pay = Math.round(25 + S.target.len * 0.32 + bonus);
-    S.money += pay; S.trips++; S.runTrips++;
+    /* التصليح: الخبطة بتاكل من الأجرة بالرقم مش بالحياة.
+       الضرر اللي في المشوار بيتصلّح وبيتخصم من الفلوس، والعربية بترجع كاملة. */
+    var dmgTaken = Math.max(0, 100 - (S.car ? S.car.hp : 100));
+    var repair = Math.round(dmgTaken * REPAIR_PER_HP);
+    var net = Math.max(0, pay - repair);
+    S.money += net; S.trips++; S.runTrips++;
+    if (S.car) S.car.hp = 100;
     if (S.money > S.best) { S.best = S.money; try { localStorage.setItem('cc_best', String(S.best)); } catch (e) { } }
     var took = Math.round(S.timeLimit - S.timeLeft);
-    tripCard(num('+' + pay) + ' ج.م', 'مشوار ناجح · ' + num(took) + ' ثانية',
-      'مكافأة وقت ' + num('+' + bonus) + ' · ' + num(Math.round(S.target.len)) + ' متر', false);
+    tripCard(num('+' + net) + ' ج.م', 'مشوار ناجح · ' + num(took) + ' ثانية',
+      'مكافأة وقت ' + num('+' + bonus) + ' · ' + num(Math.round(S.target.len)) + ' متر' +
+      (repair > 0 ? ' · تصليح ' + num('-' + repair) : ''), false);
+    trafficActive(60 + S.trips * 2);
     newTrip();
     cash();
   }
@@ -2729,6 +2749,7 @@
     cam.x = S.car.x; cam.z = S.car.z; cam.y = 6;
     el.start.classList.add('hidden'); el.over.classList.add('hidden'); el.pause.classList.add('hidden');
     el.hud.classList.remove('hidden');
+    trafficActive(60);
     newTrip(true);
     audioInit();
     try { if (AU.ctx && AU.ctx.state === 'suspended') AU.ctx.resume(); } catch (e) { noteErr(e); }
@@ -2988,13 +3009,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r48';
+  var BUILD = 'r49';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '13:41';
+  var BUILT = '13:48';
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
   var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
