@@ -548,32 +548,78 @@
     return c;
   }
 
+  /* الأسفلت المصري: حصى، رقع إصلاح، خيوط قطران، وشقوق. مفيش علامات طريق هنا —
+     العلامات هندسة في المشهد، والتكستشر بيلف على كل الطريق. */
   function roadTex() {
-    var S = 256, c = cv(S, S), x = c.getContext('2d');
-    x.fillStyle = '#4c4a46'; x.fillRect(0, 0, S, S);
-    noise(x, S, S, 26);
-    for (var i = 0; i < 30; i++) {
-      x.fillStyle = 'rgba(18,18,18,' + (0.10 + vrnd() * 0.22) + ')';
-      x.beginPath(); x.ellipse(vrnd() * S, vrnd() * S, 6 + vrnd() * 30, 4 + vrnd() * 16, vrnd() * 3, 0, 7); x.fill();
+    var S = 512, c = cv(S, S), x = c.getContext('2d');
+    x.fillStyle = '#4a4845'; x.fillRect(0, 0, S, S);
+    noise(x, S, S, 30);
+    /* حصى: نقط فاتحة وغامقة بمقاسات مختلفة */
+    for (var g = 0; g < 2600; g++) {
+      var gv = vrnd();
+      x.fillStyle = gv > 0.5 ? 'rgba(150,146,138,' + (0.05 + vrnd() * 0.16) + ')'
+                             : 'rgba(28,27,25,' + (0.06 + vrnd() * 0.20) + ')';
+      var gr = 0.6 + vrnd() * 2.2;
+      x.beginPath(); x.arc(vrnd() * S, vrnd() * S, gr, 0, 7); x.fill();
     }
-    for (var j = 0; j < 10; j++) {
-      x.strokeStyle = 'rgba(180,172,160,0.22)'; x.lineWidth = 1 + vrnd() * 2.5;
-      x.beginPath(); x.moveTo(vrnd() * S, vrnd() * S); x.lineTo(vrnd() * S, vrnd() * S); x.stroke();
+    /* رقع إصلاح: مستطيلات أغمق بحدود مستقيمة — دي اللي بتقول «شارع متصلّح» */
+    for (var pch = 0; pch < 7; pch++) {
+      var px = vrnd() * S, py = vrnd() * S, pw = 40 + vrnd() * 120, ph = 26 + vrnd() * 90;
+      x.fillStyle = 'rgba(30,30,30,' + (0.14 + vrnd() * 0.14) + ')';
+      x.fillRect(px, py, pw, ph);
+      x.strokeStyle = 'rgba(16,16,16,0.45)'; x.lineWidth = 2;
+      x.strokeRect(px, py, pw, ph);
+    }
+    /* خيوط قطران: خطوط سودا منحنية زي اللي بتترش على الشقوق */
+    for (var j = 0; j < 14; j++) {
+      var sx = vrnd() * S, sy = vrnd() * S;
+      x.strokeStyle = 'rgba(14,14,14,' + (0.25 + vrnd() * 0.3) + ')';
+      x.lineWidth = 1.5 + vrnd() * 3;
+      x.beginPath(); x.moveTo(sx, sy);
+      for (var k = 0; k < 4; k++) { sx += (vrnd() - 0.5) * 90; sy += (vrnd() - 0.5) * 90; x.lineTo(sx, sy); }
+      x.stroke();
+    }
+    /* شقوق رفيعة */
+    for (var cr = 0; cr < 24; cr++) {
+      var cx2 = vrnd() * S, cy2 = vrnd() * S;
+      x.strokeStyle = 'rgba(10,10,10,' + (0.2 + vrnd() * 0.25) + ')';
+      x.lineWidth = 0.7 + vrnd() * 1.1;
+      x.beginPath(); x.moveTo(cx2, cy2);
+      for (var c2 = 0; c2 < 5; c2++) { cx2 += (vrnd() - 0.5) * 46; cy2 += (vrnd() - 0.5) * 46; x.lineTo(cx2, cy2); }
+      x.stroke();
+    }
+    /* بقع زيت وغبار */
+    for (var i = 0; i < 26; i++) {
+      x.fillStyle = 'rgba(12,12,12,' + (0.08 + vrnd() * 0.16) + ')';
+      x.beginPath(); x.ellipse(vrnd() * S, vrnd() * S, 8 + vrnd() * 44, 5 + vrnd() * 22, vrnd() * 3, 0, 7); x.fill();
     }
     return c;
   }
+  /* الرصيف: بلاط بحدود واضحة، وحواف مكسورة، ووسخ في الأركان */
   function walkTex() {
-    var S = 256, c = cv(S, S), x = c.getContext('2d');
-    x.fillStyle = '#b9b2a4'; x.fillRect(0, 0, S, S);
-    noise(x, S, S, 18);
-    x.strokeStyle = 'rgba(90,84,74,0.45)'; x.lineWidth = 3;
-    for (var i = 0; i <= 4; i++) {
-      x.beginPath(); x.moveTo(i * 64, 0); x.lineTo(i * 64, S); x.stroke();
-      x.beginPath(); x.moveTo(0, i * 64); x.lineTo(S, i * 64); x.stroke();
-    }
-    for (var k = 0; k < 18; k++) {
-      x.fillStyle = 'rgba(70,60,50,' + (0.03 + vrnd() * 0.06) + ')';
-      x.fillRect(vrnd() * S, vrnd() * S, 20 + vrnd() * 40, 16 + vrnd() * 30);
+    var S = 512, c = cv(S, S), x = c.getContext('2d');
+    x.fillStyle = '#b6afa1'; x.fillRect(0, 0, S, S);
+    noise(x, S, S, 22);
+    var T = 128;
+    for (var ty = 0; ty < S; ty += T) for (var tx = 0; tx < S; tx += T) {
+      var sh = 0.90 + vrnd() * 0.10;
+      x.fillStyle = 'rgba(' + Math.round(182 * sh) + ',' + Math.round(175 * sh) + ',' + Math.round(161 * sh) + ',0.55)';
+      x.fillRect(tx + 3, ty + 3, T - 6, T - 6);
+      /* حدود غاطة: خط غامق فوق وخط فاتح تحته = إحساس بعمق البلاطة */
+      x.strokeStyle = 'rgba(92,86,76,0.55)'; x.lineWidth = 3;
+      x.strokeRect(tx + 2, ty + 2, T - 4, T - 4);
+      x.strokeStyle = 'rgba(226,220,208,0.35)'; x.lineWidth = 1.5;
+      x.strokeRect(tx + 5, ty + 5, T - 10, T - 10);
+      /* كسر في الحرف */
+      if (vrnd() < 0.35) {
+        x.strokeStyle = 'rgba(70,64,56,0.5)'; x.lineWidth = 1.4;
+        x.beginPath(); x.moveTo(tx + vrnd() * T, ty + 2); x.lineTo(tx + vrnd() * T, ty + 2 + vrnd() * 22); x.stroke();
+      }
+      /* وسخ في الأركان */
+      for (var d = 0; d < 3; d++) {
+        x.fillStyle = 'rgba(74,66,56,' + (0.04 + vrnd() * 0.07) + ')';
+        x.beginPath(); x.arc(tx + vrnd() * T, ty + vrnd() * T, 4 + vrnd() * 14, 0, 7); x.fill();
+      }
     }
     return c;
   }
@@ -2455,6 +2501,24 @@
   var dprCap = 1.35;
   var dpr = Q.has('dpr') ? Math.max(0.8, Math.min(2, parseFloat(Q.get('dpr')) || dprCap))
                          : Math.min(window.devicePixelRatio || 1, dprCap);
+  /* dpr متكيّف: الإطار محدود بالـfill (٥١ms ثابت + ٠٫١٦٨ms لكل ١٠٠٠ بكسل في القياس)،
+     فأول حاجة تتظبط لو الإطار بطيء هي الدقة — قبل أي تأثير يتشال.
+     نزول درجة لما الإطار يعدّي ٢٢ms، وطلوع لما ينزل تحت ١٣ms، وقرار كل ٢٫٥ ثانية. */
+  var DPR_STEPS = [0.75, 1.0, 1.2, 1.35];
+  var dprIdx = DPR_STEPS.length - 1;
+  (function () { for (var i = 0; i < DPR_STEPS.length; i++) if (dpr <= DPR_STEPS[i] + 0.001) { dprIdx = i; break; } })();
+  var ftEMA = 16.7, adaptT = 0;
+  function applyDpr() { dpr = DPR_STEPS[dprIdx]; resize(); }
+  function adaptFrame(raw) {
+    if (Q.has('dpr')) return;                 /* ?dpr= معناه قياس ثابت: متلمسش */
+    if (document.hidden || S.mode !== 'play') { adaptT = 0; return; }
+    ftEMA = ftEMA * 0.88 + Math.min(250, raw * 1000) * 0.12;
+    adaptT += raw;
+    if (adaptT < 2.5) return;
+    adaptT = 0;
+    if (ftEMA > 22 && dprIdx > 0) { dprIdx--; applyDpr(); }
+    else if (ftEMA < 13 && dprIdx < DPR_STEPS.length - 1) { dprIdx++; applyDpr(); }
+  }
   function resize() {
     var w = Math.round(window.innerWidth * dpr), h = Math.round(window.innerHeight * dpr);
     canvas.width = w; canvas.height = h;
@@ -3277,13 +3341,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r65';
+  var BUILD = 'r66';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '957592';
+  var BUILT = '3b3985';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
@@ -3299,6 +3363,7 @@
     if (!(rawDt > 0)) rawDt = 0.016;
     var dt = Math.min(0.05, rawDt);
     last = now;
+    adaptFrame(rawDt);
     fpsAcc += rawDt; fpsN++;
     if (fpsAcc >= 0.5) {
       fpsNow = Math.round(fpsN / fpsAcc);
