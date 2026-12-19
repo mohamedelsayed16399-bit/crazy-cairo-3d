@@ -3512,10 +3512,17 @@
        وطبقة الغبار (كواد ٧٠٠ متر بلند) اتشالت: طبقة كاملة على الشاشة من غير
        مقابل بصري يستاهل. */
     var groundM = M.model(cam.x, -0.06, cam.z, 0, 0, 0, 700, 1, 700);
+    /* مفاتيح للمقارنة في نفس الجلسة: ?grime=1 بيرجّع طبقة الغبار،
+       ?oldorder=1 بيرجّع الأرض قبل الأسفلت. القياس قبل/بعد لازم يبقى في نفس
+       الجلسة على نفس الجهاز — البول بيدّي أجهزة مختلفة تحت نفس الاسم. */
+    var optGrime = Q.has('grime'), optOld = Q.has('oldorder');
     if (kitCity && kitTex) {
+      if (optOld) R.draw(groundMB, groundM, Q.has('gtest') ? { tint: [1, 0, 0] } : {});
       R.draw(roadMB, M.model(cam.x, 0, cam.z, 0, 0, 0, 700, 1, 700),
         { tex: kitRoadTex || tex.road, tint: kitRoadTex ? [1.16, 1.12, 1.06] : [1.34, 1.27, 1.18] });
-      R.draw(groundMB, groundM, Q.has('gtest') ? { tint: [1, 0, 0] } : {});
+      if (!optOld) R.draw(groundMB, groundM, Q.has('gtest') ? { tint: [1, 0, 0] } : {});
+      if (optGrime && kitGrimeTex) R.draw(grimeMB, M.model(cam.x, 0.02, cam.z, 0, 0, 0, 700, 1, 700),
+        { tex: kitGrimeTex, blend: true, alpha: 0.22 });
       /* مدى الرسم: ٩٥ متر بدل ١٥٠. الفريم كان بيشيل ٥٣٧ ألف مثلث في ٣٠٠ درا،
          وده كتير على تليفون. اللي برّه ٩٥ متر مش باين في الضباب أصلًا. */
       var kd = 95, kd2 = 52;
@@ -4187,7 +4194,7 @@
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '49bfe8';
+  var BUILT = '6c6e40';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
