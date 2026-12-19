@@ -97,7 +97,8 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 .stat span{font-size:12px;color:#e0d2b6}
 .foot{position:fixed;bottom:8px;left:0;right:0;text-align:center;font-size:12px;color:rgba(255,255,255,.35);z-index:5}
 #menubg{position:fixed;inset:0;display:none;background-size:cover;background-position:center;z-index:1}
-#build{position:fixed;bottom:calc(86px + env(safe-area-inset-bottom));left:10px;font-size:12px;font-weight:700;
+/* ختم البيلد للمطوّر بس: مخفي في اللود العادي، بيظهر بـ?debug=1 أو تلات دقّات على الركن الأعلى يمين */
+#build{display:none;position:fixed;bottom:calc(86px + env(safe-area-inset-bottom));left:10px;font-size:12px;font-weight:700;
   letter-spacing:.4px;color:rgba(255,255,255,.32);z-index:6;pointer-events:none;direction:ltr}
 #tripcard{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%) scale(.8);z-index:35;
   min-width:210px;max-width:88vw;padding:14px 20px;border-radius:20px;text-align:center;
@@ -123,7 +124,7 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 <body>
 <canvas id="gl"></canvas>
 <div id="menubg"></div>
-<div id="build">r71 · fdcc54</div>
+<div id="build">r72 · 46a655</div>
 
 <div id="tripcard"></div>
 <div id="hud" class="hidden">

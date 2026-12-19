@@ -1995,6 +1995,21 @@
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.MUSIC;
 })(typeof window !== 'undefined' ? window : globalThis);
+/* كريزي كايرو — تلميحات الميكانيكا.
+   قاعدة: كل ميكانيكا بتتعلّم مرة واحدة في المشوار، وبعد كده ما بتتكررش.
+   الحالة هنا مش في game.js عشان تتفحص من غير DOM. */
+(function (g) {
+  'use strict';
+  var HAND_SPEED = 15;   /* أول ما العربية تجري كفاية إن اللف بالهاند يفيد */
+  function newRun() { return { hand: 0 }; }
+  function hand(st, speed) {
+    if (!st || st.hand) return false;
+    if (!(speed >= HAND_SPEED)) return false;
+    st.hand = 1;
+    return true;
+  }
+  g.HINTS = { newRun: newRun, hand: hand, HAND_SPEED: HAND_SPEED };
+})(typeof window !== 'undefined' ? window : globalThis);
 /* كريزي كايرو — اللعبة نفسها */
 (function (g) {
   'use strict';
@@ -2354,6 +2369,24 @@
   };
   var mini = el.mini.getContext('2d');
 
+  /* ختم البيلد: أداة تطوير، مش حاجة اللاعب يشوفها.
+     مخفي افتراضيًا؛ بيظهر مع ?debug=1 أو بتلات دقّات على الركن الأعلى يمين. */
+  (function () {
+    if (!el.build) return;
+    function show(v) { el.build.style.display = v ? 'block' : 'none'; }
+    var on = Q.has('debug');
+    show(on);
+    if (on) return;
+    var taps = 0, t0 = 0;
+    document.addEventListener('pointerdown', function (e) {
+      if (!(e.clientX > window.innerWidth - 80 && e.clientY < 80)) return;
+      var now = Date.now();
+      if (now - t0 > 800) taps = 0;
+      t0 = now;
+      if (++taps >= 3) { taps = 0; show(el.build.style.display !== 'block'); }
+    }, true);
+  })();
+
   function toast(title, sub, ms) {
     el.toast.querySelector('b').textContent = title;
     el.toast.querySelector('i').textContent = sub || '';
@@ -2438,6 +2471,8 @@
   }
 
   /* ---------- إدخال ---------- */
+  /* تلميحات الميكانيكا (بتتفحص من بره عن طريق HINTS) */
+  var HINTS = g.HINTS || { newRun: function () { return {}; }, hand: function () { return false; } };
   var input = { throttle: 0, brake: 0, steer: 0, hand: false };
   var keys = {};
   document.addEventListener('keydown', function (e) {
@@ -2584,6 +2619,7 @@
        المرجع سرعة ثابتة في الكود، والصعوبة بتيجي من عدد المشاوير بس. */
     S.timeLimit = ECON.timeLimitFor(pick.len, S.trips);
     S.timeLeft = S.timeLimit;
+    S.hints = HINTS.newRun();
     el.obj.textContent = 'وصّل الراكب · ' + Math.round(pick.len) + ' م · من ' + num(S.minPay) + ' ج';
     toast('الراكب ركب', 'وصّله قبل ما الوقت يخلص', 1500);
     try { beep(660, 0.12, 'sine', 0.18); setTimeout(function () { beep(880, 0.16, 'sine', 0.16); }, 120); } catch (e) { noteErr(e); }
@@ -3313,6 +3349,7 @@
       var t = traffic.cars[i];
       world.dyn.push({ x: t.x, z: t.z, r: 1.5, owner: t, speed: t.speed });
     }
+    if (HINTS.hand(S.hints, Math.abs(car.speed || 0))) toast('هاند = لفة سريعة', 'امسك هاند وانت بتلف', 2600);
     var before = car.speed || 0;
     Car.stepCar(car, inp, dt, world, function (imp, dmg) {
       if (imp > 4) { crash(Math.min(0.45, imp * 0.03)); }
@@ -3502,13 +3539,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r71';
+  var BUILD = 'r72';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = 'fdcc54';
+  var BUILT = '46a655';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
