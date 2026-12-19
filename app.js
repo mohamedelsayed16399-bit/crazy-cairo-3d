@@ -1479,8 +1479,7 @@
 
     var sp = car.speed || 0;
     var last = this.path[this.path.length - 1];
-    /* الوصول بيتقاس عند الهدف نفسه، مش ٦ متر قبله: البوت كان بيقف ويستنى لحد ما الوقت يخلص */
-    if (dist(last, car) < 4) this.arrived = true;
+    if (dist(last, car) < 6) this.arrived = true;
 
     /* نقطة النظر */
     var look = Math.max(7, Math.min(16, 6 + sp * 0.5));
