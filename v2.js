@@ -1196,6 +1196,30 @@
       flat.box(bk.x0, 0, (bk.z0 + bk.z1) / 2, 0.45, 0.22, d, [0.74, 0.72, 0.68], { skip: 'zy' });
       flat.box(bk.x1, 0, (bk.z0 + bk.z1) / 2, 0.45, 0.22, d, [0.74, 0.72, 0.68], { skip: 'zy' });
     }
+    /* ---------- حياة على الرصيف ----------
+       الكاميرا واطية وبتشوف الرصيف قبل أي حاجة على السطح: صناديق وبسطات
+       وأكشاك صغيرة على حرف الرصيف، في ميش التفاصيل (بيتقص على ٥٥ متر). */
+    for (i = 0; i < city.blocks.length; i++) {
+      var bk2 = city.blocks[i];
+      var CRATE = [[0.62, 0.44, 0.26], [0.72, 0.52, 0.30], [0.44, 0.52, 0.40], [0.70, 0.32, 0.26], [0.58, 0.58, 0.56]];
+      for (var cs = bk2.x0 + 3; cs < bk2.x1 - 3; cs += 7 + vrnd() * 6) {
+        if (vrnd() < 0.55) continue;
+        var side2 = vrnd() < 0.5 ? 1 : -1;
+        var cz2 = side2 > 0 ? bk2.z0 + 1.1 : bk2.z1 - 1.1;
+        var nb2 = 1 + Math.floor(vrnd() * 3);
+        for (var cq = 0; cq < nb2; cq++) {
+          var bw2 = 0.45 + vrnd() * 0.5, bh2 = 0.35 + vrnd() * 0.55, bd2 = 0.45 + vrnd() * 0.45;
+          flat.box(cs + (vrnd() - 0.5) * 1.6, 0.24, cz2 + (vrnd() - 0.5) * 0.7, bw2, bh2, bd2,
+            CRATE[Math.floor(vrnd() * CRATE.length)], {});
+        }
+        /* بسطة: طاولة قصيرة + مظلة صغيرة فوقها */
+        if (vrnd() < 0.3) {
+          var tX = cs + (vrnd() - 0.5) * 2.0;
+          flat.box(tX, 0.24, cz2, 1.5, 0.72, 0.8, [0.52, 0.36, 0.22], {});
+          flat.box(tX, 1.0, cz2, 2.0, 0.10, 1.2, [0.78, 0.30, 0.24], { top: [0.86, 0.36, 0.28] });
+        }
+      }
+    }
     /* خطوط الشوارع */
     var P = city.pitch, RW = city.roadW;
     for (j = 0; j <= city.nb; j++) {
@@ -1505,17 +1529,55 @@
         fac[lm % 6].box(lx, ch - 6, lz, 3.6, 2.2, 3.6, [0.80, 0.30, 0.24], { tu: 3.4, tv: 3.4, top: [0.62, 0.60, 0.56] });
       }
     }
-    /* جامع التحرير: مأذنة + قبة ثابتة في الميدان */
+    /* جامع التحرير: مأذنة عالية + قبة، في آخر الشارع اللي الكاميرا بتبص فيه.
+       قبل كده كان جانبي في البلوك اللي جنب نقطة البداية، فمكانش بيبان في الكادر
+       خالص. المأذنة ٦٢ متر: بترتفع فوق خط السطوح فبتقرا كآخر الشارع. */
     (function () {
-      var mx = 3.5 * P, mz = 3.5 * P;
-      fac[lm % 6].box(mx - 9, 0, mz + 9, 16, 13, 16, [0.90, 0.86, 0.76], { tu: 3.4, tv: 3.4, top: [0.62, 0.60, 0.56] });
-      fac[lm % 6].box(mx - 9, 13, mz + 9, 18, 1.0, 18, [0.84, 0.80, 0.70], { tu: 3.4, tv: 3.4, top: [0.62, 0.60, 0.56] });
-      fac[lm % 6].box(mx - 9, 14, mz + 9, 9, 7, 9, [0.42, 0.62, 0.52], { tu: 3.4, tv: 3.4, top: [0.62, 0.60, 0.56] });
-      fac[lm % 6].box(mx - 9, 21, mz + 9, 2.4, 3.0, 2.4, [0.46, 0.66, 0.56], { tu: 3.4, tv: 3.4, top: [0.62, 0.60, 0.56] });
-      fac[lm % 6].box(mx + 12, 0, mz + 12, 3.2, 34, 3.2, [0.92, 0.88, 0.78], { tu: 3.4, tv: 3.4, top: [0.62, 0.60, 0.56] });
-      fac[lm % 6].box(mx + 12, 34, mz + 12, 4.6, 1.4, 4.6, [0.90, 0.86, 0.76], { tu: 3.4, tv: 3.4, top: [0.62, 0.60, 0.56] });
-      fac[lm % 6].box(mx + 12, 35.4, mz + 12, 2.6, 6.0, 2.6, [0.92, 0.88, 0.78], { tu: 3.4, tv: 3.4, top: [0.62, 0.60, 0.56] });
-      fac[lm % 6].box(mx + 12, 41.4, mz + 12, 3.2, 2.6, 3.2, [0.42, 0.62, 0.52], { tu: 3.4, tv: 3.4, top: [0.62, 0.60, 0.56] });
+      /* على حرف الشارع بالظبط: الشارع ضيّق والكاميرا واطية، فأي مبنى جوّه
+         البلوك بيتحجب باللي قدامه. المأذنة لازم تكون في الممر نفسه. */
+      var mx = 206, mz = 436;
+      /* صحن الجامع */
+      fac[lm % 6].box(mx, 0, mz, 13, 11, 16, [0.92, 0.88, 0.78], { tu: 3.4, tv: 3.4, top: [0.62, 0.60, 0.56] });
+      fac[lm % 6].box(mx, 11, mz, 14.5, 1.0, 17.5, [0.84, 0.80, 0.70], { tu: 3.4, tv: 3.4, top: [0.62, 0.60, 0.56] });
+      /* أسطوانة القبة + القبة نفسها (حلقات) */
+      fac[lm % 6].box(mx, 12, mz, 8, 3.0, 8, [0.86, 0.84, 0.76], { tu: 3.4, tv: 3.4, top: [0.62, 0.60, 0.56] });
+      var domeCol = [0.36, 0.58, 0.50], SEG = 14, R0 = 4.4, H0 = 5.4, y0 = 15.0;
+      for (var dring = 0; dring < 4; dring++) {
+        var t0 = dring / 4, t1 = (dring + 1) / 4;
+        var r0 = R0 * Math.cos(t0 * Math.PI / 2), r1 = R0 * Math.cos(t1 * Math.PI / 2);
+        var ya = y0 + Math.sin(t0 * Math.PI / 2) * H0, yb = y0 + Math.sin(t1 * Math.PI / 2) * H0;
+        for (var dg = 0; dg < SEG; dg++) {
+          var a0 = dg / SEG * Math.PI * 2, a1 = (dg + 1) / SEG * Math.PI * 2;
+          var p0 = [mx + Math.cos(a0) * r0, ya, mz + Math.sin(a0) * r0];
+          var p1 = [mx + Math.cos(a1) * r0, ya, mz + Math.sin(a1) * r0];
+          var p2 = [mx + Math.cos(a1) * r1, yb, mz + Math.sin(a1) * r1];
+          var p3 = [mx + Math.cos(a0) * r1, yb, mz + Math.sin(a0) * r1];
+          var am = (a0 + a1) / 2;
+          fac[lm % 6].quad(p0, p1, p2, p3, Math.cos(am), 0.35, Math.sin(am), [0, 0, 1, 0, 1, 1, 0, 1], domeCol);
+        }
+      }
+      /* المأذنة: بدن + شرفة + بدن تاني + قبة بصلية خضرا + عمود النهاية.
+         القبة على قمّتها هي اللي بتخليها مأذنة مش مدخنة. */
+      var mX = 201, mZ = 430, ivory = [1.02, 0.95, 0.82], green = [0.28, 0.60, 0.46];
+      fac[lm % 6].box(mX, 0, mZ, 5.4, 50, 5.4, ivory, { tu: 3.4, tv: 3.4, top: [0.62, 0.60, 0.56] });
+      fac[lm % 6].box(mX, 50, mZ, 7.4, 1.5, 7.4, [0.90, 0.84, 0.72], { tu: 3.4, tv: 3.4, top: [0.62, 0.60, 0.56] });
+      fac[lm % 6].box(mX, 51.5, mZ, 3.8, 8.0, 3.8, ivory, { tu: 3.4, tv: 3.4, top: [0.62, 0.60, 0.56] });
+      fac[lm % 6].box(mX, 59.5, mZ, 4.8, 1.0, 4.8, [0.90, 0.84, 0.72], { tu: 3.4, tv: 3.4, top: [0.62, 0.60, 0.56] });
+      for (var mring = 0; mring < 3; mring++) {
+        var mt0 = mring / 3, mt1 = (mring + 1) / 3;
+        var mr0 = 3.4 * Math.cos(mt0 * Math.PI / 2.2), mr1 = 3.4 * Math.cos(mt1 * Math.PI / 2.2);
+        var mya = 60.5 + Math.sin(mt0 * Math.PI / 2.2) * 5.2, myb = 60.5 + Math.sin(mt1 * Math.PI / 2.2) * 5.2;
+        for (var mg = 0; mg < 12; mg++) {
+          var ma0 = mg / 12 * Math.PI * 2, ma1 = (mg + 1) / 12 * Math.PI * 2;
+          fac[lm % 6].quad([mX + Math.cos(ma0) * mr0, mya, mZ + Math.sin(ma0) * mr0],
+                    [mX + Math.cos(ma1) * mr0, mya, mZ + Math.sin(ma1) * mr0],
+                    [mX + Math.cos(ma1) * mr1, myb, mZ + Math.sin(ma1) * mr1],
+                    [mX + Math.cos(ma0) * mr1, myb, mZ + Math.sin(ma0) * mr1],
+                    Math.cos((ma0 + ma1) / 2), 0.4, Math.sin((ma0 + ma1) / 2), [0, 0, 1, 0, 1, 1, 0, 1], green);
+        }
+      }
+      fac[lm % 6].box(mX, 65.4, mZ, 0.4, 3.0, 0.4, [0.86, 0.74, 0.34], { skip: 'y' });
+      fac[lm % 6].box(mX, 67.2, mZ, 1.5, 0.35, 0.35, [0.86, 0.74, 0.34], { skip: 'y' });
     })();
     return {
       big: CE.meshOf(gl, big),
@@ -3456,6 +3518,70 @@
     }
     return CE.meshOf(R.gl, mb);
   })();
+  /* ---------- عربيات واقفة على الكرب ----------
+     الكاميرا واطية، فده اللي بيشوفه اللاعب فعلًا: صف عربيات على جنب الشارع.
+     ميش بسيط (٥ علب) وبيترسم instanced: نداء لكل لون. */
+  function parkedCarMB() {
+    var mb = new MB();
+    var body = [1, 1, 1], dark = [0.13, 0.13, 0.15], glass = [0.22, 0.26, 0.32], tyre = [0.06, 0.06, 0.07];
+    mb.box(0, 0.34, 0, 1.78, 0.62, 4.10, body, { top: [1, 1, 1] });
+    mb.box(0, 0.96, -0.16, 1.62, 0.56, 2.10, body, { top: [1, 1, 1] });
+    mb.box(0, 1.02, -0.16, 1.66, 0.40, 1.90, glass, { skip: 'y' });
+    mb.box(0, 0.30, 2.02, 1.70, 0.18, 0.18, dark);
+    mb.box(0, 0.30, -2.02, 1.70, 0.18, 0.18, dark);
+    for (var sx = -1; sx <= 1; sx += 2) for (var sz = -1; sz <= 1; sz += 2) {
+      mb.box(sx * 0.86, 0.00, sz * 1.42, 0.24, 0.62, 0.62, tyre);
+    }
+    return CE.meshOf(R.gl, mb);
+  }
+  var parkedMB = null;
+  var PARKED = (function () {
+    var out = [], r = 99991;
+    function rr() { r = (r * 1103515245 + 12345) & 0x7fffffff; return r / 0x7fffffff; }
+    var P = city.pitch, RW = city.roadW;
+    /* العربية بتقف على الحرف نفسه (على الرصيف شوية) مش في حارة السير،
+       ومفيش حاجة بتقف على تقاطع أو معبر. */
+    var OFF = RW / 2 + 1.25, CLEAR = 13;
+    function nearJunction(t) { var k = Math.round(t / P); return Math.abs(t - k * P) < CLEAR; }
+    for (var k = 0; k <= city.nb; k++) {
+      var rc = k * P;
+      if (rc < 8 || rc > city.size - 8) continue;
+      for (var t = 16; t < city.size - 16; t += 7.5 + rr() * 5) {
+        if (rr() < 0.22 || nearJunction(t)) continue;
+        var side = rr() < 0.5 ? 1 : -1;
+        out.push({ x: rc + side * OFF, z: t, yaw: side > 0 ? 0 : Math.PI, c: Math.floor(rr() * 4) });
+      }
+    }
+    for (var k2 = 0; k2 <= city.nb; k2++) {
+      var rc2 = k2 * P;
+      if (rc2 < 8 || rc2 > city.size - 8) continue;
+      for (var t2 = 16; t2 < city.size - 16; t2 += 7.5 + rr() * 5) {
+        if (rr() < 0.22 || nearJunction(t2)) continue;
+        var side2 = rr() < 0.5 ? 1 : -1;
+        out.push({ x: t2, z: rc2 + side2 * OFF, yaw: Math.PI / 2 * (side2 > 0 ? 1 : -1), c: Math.floor(rr() * 4) });
+      }
+    }
+    return out;
+  })();
+  /* ألوان كريمي/أبيض/أحمر/أزرق — أي حاجة أغمق من كده في ضوء المغرب بتقرا
+     خردة مش عربية. */
+  var PARKED_TINTS = [[1.10, 1.02, 0.86], [0.98, 0.98, 0.96], [0.92, 0.34, 0.28], [0.58, 0.68, 0.86]];
+  function drawParked() {
+    if (!parkedMB) parkedMB = parkedCarMB();
+    var arr = [[], [], [], []];
+    for (var i = 0; i < PARKED.length; i++) {
+      var p = PARKED[i];
+      var dx = p.x - cam.x, dz = p.z - cam.z;
+      if (dx * dx + dz * dz > 78 * 78) continue;
+      var m = M.modelIn(M.tmp(), p.x, 0, p.z, p.yaw, 0, 0, 1, 1, 1);
+      var a = arr[p.c];
+      for (var q = 0; q < 16; q++) a.push(m[q]);
+    }
+    for (var c2 = 0; c2 < 4; c2++) {
+      if (!arr[c2].length) continue;
+      R.drawInstanced(parkedMB, instMats(arr[c2], arr[c2].length / 16), arr[c2].length / 16, { tint: PARKED_TINTS[c2] });
+    }
+  }
   var groundMB = (function () {
     var mb = new MB();
     mb.quad([-1, 0, 1], [1, 0, 1], [1, 0, -1], [-1, 0, -1], 0, 1, 0,
@@ -3702,7 +3828,7 @@
   function drawSunShadows() {
     /* ظل المغرب: أغمق وأبرد من الأسفلت — الظل في الشمس الواطية هو اللي
        بيقول إن فيه شمس أصلًا. */
-    var sh = { unlit: true, tint: [0.16, 0.17, 0.24], blend: true, alpha: 0.62, nofog: false };
+    var sh = { unlit: true, tint: [0.30, 0.32, 0.52], blend: true, alpha: 0.46, nofog: false };
     function sd(mesh, model) { R.draw(mesh, M.mulIn(tmpM(), FLAT, model), sh); }
     var I = _shId || (_shId = M.model(0, 0, 0, 0, 0, 0, 1, 1, 1));
     /* ظل المباني: ميش واحد مطبوك. لو فشل البناء، بنرجع للطريقة القديمة. */
@@ -3878,7 +4004,9 @@
       }
     } else {
     R.draw(groundMB, groundM, Q.has('gtest') ? { tint: [1, 0, 0] } : {});
-    R.draw(cityMesh.road, I, { tex: tex.road });
+    /* الأسفلت اللي فيه شمس: دافي (أمبر). الظل فوقه أزرق-بنفسجي، والتباين
+       بين الاتنين هو اللي بيقول مغرب — مش تغميق الظل لوحده. */
+    R.draw(cityMesh.road, I, { tex: tex.road, tint: [1.18, 1.09, 0.96] });
     R.draw(cityMesh.walk, I, { tex: tex.walk });
     drawFlat();
     for (var f = 0; f < cityMesh.fac.length; f++) R.draw(cityMesh.fac[f], I, { tex: tex.fac[f] });
@@ -3886,6 +4014,7 @@
     R.draw(cityMesh.sign, I, { tex: tex.sign });
     R.draw(cityMesh.big, I, { tex: tex.big, emissive: 0.20 });
     }
+    drawParked();
     R.draw(neonMB, I, { emissive: 0.45 });
     /* في عالم الكيت النخل بقى موديل 3D في kitcity — السبرايت المسطّح ده
        كان بيبان كقصاصة ورق على الرصيف، فمش بنرسمه في وضع الكيت. */
@@ -4560,13 +4689,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r93';
+  var BUILD = 'r94';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '0a5348';
+  var BUILT = '84eb66';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
