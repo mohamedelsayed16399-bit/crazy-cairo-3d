@@ -255,7 +255,10 @@ window.CC.buttons = function () {
   return { vw: window.innerWidth, vh: window.innerHeight, dpr: window.devicePixelRatio || 1, all: out };
 };
 </script>
-<script src="v2.js"></script>
+<!-- r95: كل ملف بيتحمّل لوحده بياخد ?v=<build>. جيت هاب بيبعت
+     cache-control: max-age=600، فمن غير رقم نسخة اللاعب ممكن ياخد index.html
+     جديد مع v2.js قديم عشر دقايق — اللعبة بتشتغل وبتغلط وبدون أي رسالة. -->
+<script src="v2.js?v=49267f"></script>
 <script>
 (function () {
   var done = false;
@@ -266,8 +269,8 @@ window.CC.buttons = function () {
   }
   function go() {
     if (done) return; done = true;
-    load('kits.js', function () {
-      load('kitcity.js', function () {
+    load('kits.js?v=49267f', function () {
+      load('kitcity.js?v=49267f', function () {
         try { if (window.__CC && window.__CC.initKit) window.__CC.initKit(); } catch (e) {}
         document.documentElement.className += ' world-ready';
         window.__worldAt = Math.round(performance.now());
