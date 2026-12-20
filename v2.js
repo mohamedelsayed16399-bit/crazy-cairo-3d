@@ -232,7 +232,7 @@
     'float wrap=max((dot(n,uSun)+0.35)/1.35,0.0);',
     'vec3 V=normalize(uEye-vW);vec3 H=normalize(uSun+V);',
     'float spec=pow(max(dot(n,H),0.0),28.0)*0.22;',
-    'vec3 lit=base*(amb*0.62+vec3(1.0,0.96,0.88)*wrap*0.80)+vec3(1.0,0.95,0.86)*spec;',
+    'vec3 lit=base*(amb*0.74+vec3(1.0,0.90,0.74)*wrap*0.95)+vec3(1.0,0.90,0.76)*spec;',
     'vec3 c=mix(lit,base,uUnlit);',
     'c=mix(c,vec3(1.0),uEmissive);',
     'c=mix(c,uFogColor,clamp(vFog,0.0,0.99));gl_FragColor=vec4(c,vAlpha*a);}'
@@ -273,10 +273,11 @@
     gl.clearColor(0.79, 0.84, 0.88, 1);
     this.identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
     gl.uniform1i(this.u.uTex, 0);
-    gl.uniform3f(this.u.uSun, 0.42, 0.86, 0.29);
+    /* شمس المغرب: واطية (٠٫٤٨ فوق) فظلالها طويلة على الأسفلت */
+    gl.uniform3f(this.u.uSun, 0.79, 0.48, 0.37);
     /* لون السما من فوق ولون الأرض من تحت — الـambient النص-كرة */
-    gl.uniform3f(this.u.uSky, 0.40, 0.50, 0.70);
-    gl.uniform3f(this.u.uGround, 0.30, 0.26, 0.20);
+    gl.uniform3f(this.u.uSky, 0.26, 0.30, 0.46);
+    gl.uniform3f(this.u.uGround, 0.34, 0.24, 0.18);
     gl.uniform1f(this.u.uUnlit, 0);
     gl.uniform3f(this.u.uTint, 1, 1, 1);
     gl.uniform1f(this.u.uEmissive, 0);
@@ -414,12 +415,14 @@
   /* ألوان حوائط وسط البلد: أوكر، وردي مترب، أخضر باهت، كريمي، طوبي،
      أسمنت رمادي، رملي، تركواز باهت. كل لون بثلاث درجات إضاءة —
      اللون لوحده مش كفاية: صف كله بنفس الإضاءة بيقرا مادة واحدة. */
+  /* بالِت القاهرة: أوكر باهت، وردي مغبّر، أخضر فاتح، كريمي، أزرق سماوي باهت،
+     طوب محروق. الألوان دي هي اللي بتخلي الشارع يقرا مصر مش مدينة موديلز. */
   var WALLS = [
-    [1.00, 0.78, 0.52], [0.96, 0.72, 0.62], [0.72, 0.80, 0.66], [0.97, 0.92, 0.78],
-    [0.86, 0.50, 0.38], [0.70, 0.70, 0.68], [0.90, 0.80, 0.58], [0.62, 0.74, 0.72],
-    [0.82, 0.62, 0.44], [0.94, 0.86, 0.70], [0.66, 0.56, 0.46], [0.80, 0.74, 0.62]
+    [1.00, 0.82, 0.55], [0.97, 0.74, 0.70], [0.76, 0.86, 0.74], [1.00, 0.95, 0.82],
+    [0.88, 0.52, 0.40], [0.74, 0.82, 0.90], [0.94, 0.86, 0.60], [0.70, 0.80, 0.78],
+    [0.86, 0.64, 0.46], [0.98, 0.90, 0.74], [0.68, 0.58, 0.48], [0.84, 0.76, 0.64]
   ];
-  var WALL_V = [1.00, 0.84, 1.10];
+  var WALL_V = [1.00, 0.86, 1.10];
   /* التوزيع بالموقع مش بالعشوائية: الجيران لازم يختلفوا. اللون بيتحرك ٣
      خطوات والدرجة خطوة كل مبنى، فمبنى جنب مبنى عمره ما يطلع نفس اللون. */
   function tintFor(i) {
@@ -673,7 +676,10 @@
      تبان والعربية هي مرجع المقياس. */
   function facadeTex(variant) {
     var S = 512, c = cv(S, S), x = c.getContext('2d');
-    var BASE = ['#c8694a', '#d8b877', '#7fa593', '#c98a82', '#8e97a4', '#d9c49a'];
+    /* البلاستر بقى محايد: اللون بييجي من tint المبنى (بالِت القاهرة)،
+       فالجار يقدر يبقى أخضر باهت واللي جنبه وردي محروق. قبل كده كل
+       واجهة كانت شايلة لونها من التكستشر فالشارع كله طلع بني واحد. */
+    var BASE = ['#d9cfc0', '#d6cbbd', '#dcd3c6', '#d4c9ba', '#d8cec2', '#d7ccc0'];
     var base = BASE[variant % 6];
     x.fillStyle = base; x.fillRect(0, 0, S, S);
     /* لو فيه بلاستر حقيقي: بيتحط كأساس وبيتلوّن بلون الواجهة، والمحارة والشبابيك بتترسم فوقه */
@@ -932,20 +938,22 @@
   function skyTex() {
     var S = 512, c = cv(S, S), x = c.getContext('2d');
     var g2 = x.createLinearGradient(0, 0, 0, S);
-    g2.addColorStop(0.00, '#143f80');
-    g2.addColorStop(0.09, '#1c4c90');
-    g2.addColorStop(0.19, '#285fa4');
-    g2.addColorStop(0.29, '#3d76b4');
-    g2.addColorStop(0.375, '#6a9cc8');
-    g2.addColorStop(0.435, '#aec8dd');
-    g2.addColorStop(0.470, '#ccd2d8');
-    g2.addColorStop(0.487, '#ddd8cb');
-    g2.addColorStop(0.500, '#e1d8c4');
+    /* مغرب: أزرق غامق فوق، ورمادي بنفسجي في النص، وبرتقالي ترابي عند الأفق.
+       الخط الفاصل (0.5) هو الأفق، وتحته لون الأرض البعيد. */
+    g2.addColorStop(0.00, '#0d1c3e');
+    g2.addColorStop(0.10, '#142a52');
+    g2.addColorStop(0.22, '#22406b');
+    g2.addColorStop(0.32, '#2f4a7c');
+    g2.addColorStop(0.395, '#4e5b88');
+    g2.addColorStop(0.445, '#8f6e7c');
+    g2.addColorStop(0.478, '#d29a6e');
+    g2.addColorStop(0.497, '#e8ab6a');
+    g2.addColorStop(0.500, '#d99a5e');
     /* الطرف اللي بيتشال في آخر الشارع كان كريمي فاتح، فالشارع كان بيخلص في نور.
        درجتين أغمق وأبرد عند الأفق: الشارع بيخلص في عمارة، والسما فوق لسه زرقا. */
-    g2.addColorStop(0.560, '#cfc9bb');
-    g2.addColorStop(0.720, '#b9b7ac');
-    g2.addColorStop(1.000, '#a7a69d');
+    g2.addColorStop(0.560, '#a87a52');
+    g2.addColorStop(0.720, '#8a6446');
+    g2.addColorStop(1.000, '#6d5138');
     x.fillStyle = g2; x.fillRect(0, 0, S, S);
     /* سحاب: بقع ناعمة بتدرّج طويل. العين بتقرا المنطقة اللي قيمتها ثابتة
        كخرم في السما مش كسحابة، فمفيش هنا أي بقعة بلون واحد — كل بقعة بتتحرك
@@ -978,6 +986,13 @@
       puff(S * (0.02 + vrnd() * 0.96), S * (0.20 + vrnd() * 0.26),
         70 + vrnd() * 130, 18 + vrnd() * 28, 0.30 + vrnd() * 0.13);
     }
+    /* وهج الشمس الواطية على ناحية الشمس (يمين الأفق) — ده اللي بيقول «مغرب» */
+    var sg = x.createRadialGradient(S * 0.78, S * 0.49, 1, S * 0.78, S * 0.49, S * 0.55);
+    sg.addColorStop(0.00, 'rgba(255,196,120,0.55)');
+    sg.addColorStop(0.35, 'rgba(255,166,92,0.26)');
+    sg.addColorStop(0.70, 'rgba(240,140,80,0.08)');
+    sg.addColorStop(1.00, 'rgba(240,140,80,0)');
+    x.fillStyle = sg; x.fillRect(0, 0, S, S * 0.5);
     /* دِثر خفيف يمنع الشرايط (banding) على ٣٦٠px */
     noise(x, S, S, 5);
     return c;
@@ -1281,8 +1296,9 @@
         flat.box(tkx2 + 0.25, tkY, tkz2 + 0.25, 1.35, 1.15, 1.35, [0.86, 0.84, 0.78], { top: [0.62, 0.60, 0.55] });
       }
       /* دش + ماست هوائي */
-      if (vrnd() < 0.7) {
-        var dx2 = b.x1 - 1.5 - vrnd() * 1.6, dz2 = b.z1 - 1.5 - vrnd() * 1.6;
+      var nDish = vrnd() < 0.45 ? 2 : 1;
+      for (var di = 0; di < nDish; di++) {
+        var dx2 = b.x1 - 1.2 - vrnd() * 1.9, dz2 = b.z1 - 1.2 - vrnd() * 1.9;
         flat.box(dx2, roofY, dz2, 0.12, 1.1, 0.12, [0.30, 0.30, 0.32], { skip: 'y' });
         flat.box(dx2, roofY + 1.05, dz2, 1.15, 0.10, 1.15, [0.90, 0.90, 0.88], { skip: 'y', bottom: true });
       }
@@ -1407,6 +1423,17 @@
                  بـx مكانش بيترسم خالص — الشرفة كانت بتطلع بلاطة لوحدها. */
               flat.box(fc.x + fc.nx * 0.74 + tx * off, by + 0.16, fc.z + fc.nz * 0.74 + tz * off,
                 fc.nx !== 0 ? 0.1 : segW, 0.62, fc.nx !== 0 ? segW : 0.1, [0.44, 0.42, 0.39], { skip: fc.nx !== 0 ? 'zy' : 'xy' });
+              /* غسيل معلّق تحت الشرفة: قماش بلون على سلك — أرخص حاجة
+                 بتقول «ناس ساكنة هنا» */
+              if (vrnd() < 0.35) {
+                var lc3 = [[0.95, 0.42, 0.38], [0.55, 0.70, 0.86], [0.97, 0.94, 0.86], [0.86, 0.72, 0.30]][Math.floor(vrnd() * 4)];
+                var lw3 = segW * (0.35 + vrnd() * 0.35);
+                flat.quad([fc.x + fc.nx * 0.30 + tx * (off - lw3 / 2), by + 0.30, fc.z + fc.nz * 0.30 + tz * (off - lw3 / 2)],
+                          [fc.x + fc.nx * 0.30 + tx * (off + lw3 / 2), by + 0.30, fc.z + fc.nz * 0.30 + tz * (off + lw3 / 2)],
+                          [fc.x + fc.nx * 0.30 + tx * (off + lw3 / 2), by + 0.02, fc.z + fc.nz * 0.30 + tz * (off + lw3 / 2)],
+                          [fc.x + fc.nx * 0.30 + tx * (off - lw3 / 2), by + 0.02, fc.z + fc.nz * 0.30 + tz * (off - lw3 / 2)],
+                          fc.nx, 0, fc.nz, [0, 0, 1, 0, 1, 1, 0, 1], lc3);
+              }
               /* ظل الشرفة على الحيطة: ٣ خطوات بتغمق تحت البلاطة — ده اللي
                  بيخلي الحيطة تبان مجسّمة بدل ما الشرفة تبان ستيكر */
               (function () {
@@ -2497,8 +2524,9 @@
   })();
   /* المحرك بيعلن uSky/uGround ومابيظبطهمش، فالإضاءة المحيطة كانت صفر.
      سماوية دافية + انعكاس أرضي ترابي. */
-  if (R.u && R.u.uSky) R.gl.uniform3f(R.u.uSky, 0.58, 0.64, 0.74);
-  if (R.u && R.u.uGround) R.gl.uniform3f(R.u.uGround, 0.40, 0.34, 0.27);
+  /* ضوء المغرب: سما غامقة زرقا من فوق، وانعكاس ترابي دافي من تحت */
+  if (R.u && R.u.uSky) R.gl.uniform3f(R.u.uSky, 0.44, 0.46, 0.62);
+  if (R.u && R.u.uGround) R.gl.uniform3f(R.u.uGround, 0.50, 0.36, 0.27);
   var MB = CE.MB;
   var Q = new URLSearchParams(location.search);
   var SIM = Q.has('sim') ? parseInt(Q.get('sim') || '1', 10) : 0;
@@ -2772,7 +2800,7 @@
   function buildTaxi() {
     var mb = new MB();
     var yellow = [0.99, 0.78, 0.08], yellowD = [0.90, 0.68, 0.06], black = [0.08, 0.08, 0.10],
-        white = [0.96, 0.96, 0.93], glass = [0.13, 0.17, 0.22], glass2 = [0.20, 0.26, 0.32],
+        white = [0.96, 0.96, 0.93], glass = [0.30, 0.36, 0.46], glass2 = [0.44, 0.52, 0.62],
         tyre = [0.05, 0.05, 0.06], hub = [0.44, 0.45, 0.48], chrome = [0.82, 0.83, 0.85],
         lamp = [1, 0.96, 0.76], red = [0.86, 0.10, 0.08], amber = [0.95, 0.55, 0.08];
     function wheel(z, side) {
@@ -2833,7 +2861,8 @@
     addBoxRot(mb, 0, 0.04, -0.05, 1.76, 0.34, 3.90, 0, [0.055, 0.055, 0.062], { top: false });
     /* ---------- الخلف: ده اللي اللاعب بيشوفه ١٠٠٪ من الوقت ---------- */
     /* إزاز خلفي مايل للأمام من خط السطح، مش حيطة واقفة */
-    addPrism(mb, 1.02, 1.66, 0.80, 0.30, 0.66, 0.16, -1.30, glass, { top: yellow, front: glass2, back: glass2 });
+    addPrism(mb, 1.02, 1.56, 0.80, 0.30, 0.68, 0.18, -1.30, glass, { top: yellow, front: glass2, back: glass2 });
+    addBoxRot(mb, 0, 1.56, -1.24, 1.44, 0.10, 0.30, 0, yellow, { top: yellow });
     /* غطا الشنطة: مستوى لوحده تحت الإزاز، وفاصل غامق على الحرف */
     addBoxRot(mb, 0, 0.94, -1.80, 1.86, 0.05, 0.72, 0, yellowD, { top: yellow });
     addBoxRot(mb, 0, 0.965, -1.44, 1.80, 0.02, 0.05, 0, [0.30, 0.26, 0.10]);
@@ -2859,7 +2888,8 @@
       addBoxRot(mb, s * 0.66, 0.74, -2.19, 0.30, 0.06, 0.05, 0, [0.99, 0.55, 0.10]);
     });
     /* لافتة التاكسي على السطح: أعلى حاجة، وبتتقري من ورا */
-    addBoxRot(mb, 0, 1.82, -0.30, 0.62, 0.26, 0.28, 0, [1.0, 0.86, 0.22], { top: [1.0, 0.93, 0.45] });
+    addBoxRot(mb, 0, 1.86, -0.30, 0.66, 0.30, 0.30, 0, [1.05, 0.90, 0.24], { top: [1.05, 0.98, 0.50] });
+    addBoxRot(mb, 0, 1.94, -0.30, 0.68, 0.05, 0.32, 0, [0.20, 0.16, 0.10]);
     addBoxRot(mb, 0, 1.82, -0.44, 0.56, 0.20, 0.03, 0, [1.0, 0.98, 0.80]);
     /* مرايات */
     addBoxRot(mb, 0.99, 1.02, 0.92, 0.22, 0.14, 0.10, 0, black);
@@ -3632,7 +3662,8 @@
      المدينة كل فريم (كان ٧٤ إلى ٩٧ نداء في الفريم). */
   var shadowStaticMesh = null, _shId = null;
   function buildShadowSilhouette() {
-    var ax = 0.42 / 0.86, az = 0.29 / 0.86;
+    /* نفس اتجاه الشمس الجديد (0.79,0.48,0.37): طول الظل = x/y و z/y */
+    var ax = 0.79 / 0.48, az = 0.37 / 0.48;
     var mb = new MB();
     var blds = city.buildings || [];
     for (var i = 0; i < blds.length; i++) {
@@ -3669,7 +3700,9 @@
     return CE.meshOf(R.gl, mb);
   }
   function drawSunShadows() {
-    var sh = { unlit: true, tint: [0.30, 0.28, 0.26], blend: true, alpha: 0.40, nofog: false };
+    /* ظل المغرب: أغمق وأبرد من الأسفلت — الظل في الشمس الواطية هو اللي
+       بيقول إن فيه شمس أصلًا. */
+    var sh = { unlit: true, tint: [0.16, 0.17, 0.24], blend: true, alpha: 0.62, nofog: false };
     function sd(mesh, model) { R.draw(mesh, M.mulIn(tmpM(), FLAT, model), sh); }
     var I = _shId || (_shId = M.model(0, 0, 0, 0, 0, 0, 1, 1, 1));
     /* ظل المباني: ميش واحد مطبوك. لو فشل البناء، بنرجع للطريقة القديمة. */
@@ -3720,7 +3753,7 @@
     fw = [fw[0] / fl, fw[1] / fl, fw[2] / fl];
     var rxx = -fw[2], rzz = fw[0], rl = Math.hypot(rxx, rzz) || 1;
     rxx /= rl; rzz /= rl;
-    var d = 300, h = 104, s = 34;
+    var d = 300, h = 46, s = 46;
     var m = _sunM || (_sunM = new Float32Array(16));
     m[0] = rxx * s; m[1] = 0; m[2] = rzz * s; m[3] = 0;
     m.set([
@@ -3728,7 +3761,7 @@
       0, s, 0, 0,
       fw[0], fw[1], fw[2], 0,
       cam.x + fw[0] * d + rxx * 96, cam.y + h, cam.z + fw[2] * d + rzz * 96, 1]);
-    R.draw(sunMB, m, { tex: tex.sun, nofog: true, depthOff: true, blend: true, cut: 0.01, unlit: true, tint: [0.86, 0.82, 0.74] });
+    R.draw(sunMB, m, { tex: tex.sun, nofog: true, depthOff: true, blend: true, cut: 0.01, unlit: true, tint: [1.05, 0.72, 0.40] });
   }
   function drawSky() {
     var fwd = [cam.lx - cam.x, cam.ly - cam.y, cam.lz - cam.z];
@@ -3803,7 +3836,8 @@
     cam.ly = 0.95;
     var proj = M.persp(cam.fov * Math.PI / 180, canvas.width / canvas.height, 0.5, 460);
     var view = M.lookAt(cam.x + cam.shakeX, cam.y + cam.shakeY, cam.z, cam.lx, cam.ly, cam.lz, 0, 1, 0);
-    R.setFog(0.74, 0.75, 0.74, Q.has('nofog') ? 0.00001 : 0.0007);
+    /* ضباب المغرب: دافي ومغمق بدل الرمادي الفاتح */
+    R.setFog(0.62, 0.50, 0.46, Q.has('nofog') ? 0.00001 : 0.0008);
     R.setCamera(proj, view, [cam.x + cam.shakeX, cam.y + cam.shakeY, cam.z]);
     R.begin();
     drawSky();
@@ -3850,7 +3884,7 @@
     for (var f = 0; f < cityMesh.fac.length; f++) R.draw(cityMesh.fac[f], I, { tex: tex.fac[f] });
     R.draw(cityMesh.shop, I, { tex: tex.shop });
     R.draw(cityMesh.sign, I, { tex: tex.sign });
-    R.draw(cityMesh.big, I, { tex: tex.big });
+    R.draw(cityMesh.big, I, { tex: tex.big, emissive: 0.20 });
     }
     R.draw(neonMB, I, { emissive: 0.45 });
     /* في عالم الكيت النخل بقى موديل 3D في kitcity — السبرايت المسطّح ده
@@ -3925,8 +3959,9 @@
     if (car.flip > 0) { roll += (1 - car.flip) * Math.PI * (car.flipDir || 1); }
     var carY = car.bounce ? Math.sin(car.bounce * 22) * 0.12 : 0;
     if (!Q.has('cockpit')) {
-      if (kitCarMesh && kitCarTex) R.draw(kitCarMesh, M.modelIn(M.tmp(), car.x, carY, car.z, car.yaw + Math.PI, pitch, roll, 1.6, 1.6, 1.6), { tex: kitCarTex, tint: [0.84, 0.84, 0.84] });
-      else R.draw(meshes.taxi, M.modelIn(M.tmp(), car.x, carY, car.z, car.yaw, pitch, roll, 1, 1, 1), {});
+      /* تاكسي اليد مش موديل الكيت: الكيت كان علبة صفرا، وده عنده إزاز مايل
+         وعجل حقيقية ولوحة أرقام وشريط الشطرنج. الكيت فضل للزحمة بس. */
+      R.draw(meshes.taxi, M.modelIn(M.tmp(), car.x, carY, car.z, car.yaw, pitch, roll, 1, 1, 1), {});
     }
     R.draw(shadowMB, M.modelIn(M.tmp(), car.x, 0.04, car.z, car.yaw, 0, 0, 1, 1, 1), { tex: tex.shadow, blend: true, alpha: 0.45 });
 
@@ -4525,13 +4560,13 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r92';
+  var BUILD = 'r93';
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = 'aff9ff';
+  var BUILT = '0a5348';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
@@ -4599,7 +4634,7 @@
       cam.x = cx2 + Math.cos(a) * 120; cam.z = cz2 + Math.sin(a) * 120; cam.y = 42;
       cam.lx = cx2; cam.lz = cz2; cam.ly = 6;
       var proj = M.persp(58 * Math.PI / 180, canvas.width / canvas.height, 0.5, 500);
-      R.setFog(0.80, 0.835, 0.865, 0.0032);
+      R.setFog(0.70, 0.58, 0.50, 0.0032);
       R.setCamera(proj, M.lookAt(cam.x, cam.y, cam.z, cam.lx, cam.ly, cam.lz, 0, 1, 0), [cam.x, cam.y, cam.z]);
       R.begin();
       drawSky();
@@ -4607,8 +4642,8 @@
       R.draw(cityMesh.walk, I, { tex: tex.walk });
       drawFlat();
       for (var f = 0; f < cityMesh.fac.length; f++) R.draw(cityMesh.fac[f], I, { tex: tex.fac[f] });
-      R.draw(cityMesh.shop, I, { tex: tex.shop });
-      R.draw(cityMesh.sign, I, { tex: tex.sign });
+      R.draw(cityMesh.shop, I, { tex: tex.shop, emissive: 0.12 });
+      R.draw(cityMesh.sign, I, { tex: tex.sign, emissive: 0.32 });
     R.draw(cityMesh.big, I, { tex: tex.big });
       R.draw(staticMesh, I, { tex: tex.spr, cut: 0.45 });
       traffic.step(dt, { x: -9999, z: -9999 }, true);
