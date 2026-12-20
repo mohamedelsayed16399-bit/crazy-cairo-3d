@@ -4882,7 +4882,7 @@
       return;
     }
     var pT2 = PROF.on ? performance.now() : 0;
-    if (S.mode === 'play') { stepGame(dt); }
+    if (S.mode === 'play') { physAcc += rawDt; if (physAcc > 0.25) physAcc = 0.25; var steps = 0; while (physAcc >= 1 / 60 && steps < 4) { stepGame(1 / 60); physAcc -= 1 / 60; steps++; } if (steps === 4) physAcc = 0; }
     if (PROF.on) PROF.acc.step += performance.now() - pT2;
     if (S.mode !== 'menu' && menuDrawn) {
       menuDrawn = false;
