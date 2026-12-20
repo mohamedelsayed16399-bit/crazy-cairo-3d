@@ -57,6 +57,13 @@ check('موديول الموسيقى موجود', !!MUSIC, MUSIC ? 'ok' : 'مف�
   check('الختم ٦ حروف hex', !!stamp, stamp || 'مفقود');
   const html = read('index.html');
   check('الختم في HTML مطابق للباندل', html.includes(round + ' · ' + stamp), `${round} · ${stamp}`);
+  /* r95: جيت هاب بيبعت cache-control: max-age=600 على كل ملف. من غير ?v= اللاعب
+     ممكن ياخد index.html جديد مع v2.js قديم عشر دقايق. */
+  const bust = [...html.matchAll(/(?:src|load\()\s*['"]([a-z0-9]+\.js)\?v=([0-9a-f]+)['"]/g)].map(m => m[2]);
+  const ext = ['v2.js', 'kits.js', 'kitcity.js'].filter(f => html.includes(f));
+  check('كل ملف خارجي بياخد ?v=<build>', ext.every(f => new RegExp(f.replace('.', '\\.') + '\\?v=' + stamp).test(html)),
+    ext.join(', ') + ' → ' + (bust.join(',') || 'مفيش'));
+  check('control: نسخة من غير ?v= بترسب', !/v2\.js"/.test(html));
 }
 
 /* --- الاقتصاد --- */
