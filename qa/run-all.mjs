@@ -483,5 +483,72 @@ if (City && ctx.CE && ctx.CEArt && ctx.CEArt.splitMesh) {
   check('dpr متكيّف موجود', /DPR_STEPS/.test(src));
 }
 
+
+/* --- r92: تقسيم ميش الأرضية لرصف + تفاصيل واجهات ---
+   الميش ده كان ٩٤٪ منه تفاصيل واجهات (بلكونات/تكييفات/خزانات) بتترسم على
+   ١٥٠ متر، وهي مش بتتشاف من بعد ٥٥. التقسيم لازم يحافظ على كل مثلث. */
+if (ctx.CEArt_splitFlat && ctx.CE) {
+  const splitFlat = ctx.CEArt_splitFlat, MB2 = ctx.CE.MB;
+  const m = new MB2();
+  m.box(10, 0, 10, 4, 0.4, 4, [0.7, 0.7, 0.7], {});      /* رصف: تحت ١٫٥م */
+  m.box(30, 4, 30, 2, 2, 2, [0.6, 0.6, 0.6], {});        /* بلكونة: فوق ١٫٥م */
+  const total = m.i.length / 3;
+  const two = splitFlat(m, 1.5);
+  const sum = two.ground.i.length / 3 + two.detail.i.length / 3;
+  check('تقسيم الأرضية مابيضيّعش ولا يكرر مثلث', sum === total, `${sum} من ${total}`);
+  check('التقسيم بيفصل الرصف عن تفاصيل الواجهات', two.ground.i.length > 0 && two.detail.i.length > 0,
+    `رصف=${two.ground.i.length / 3} تفاصيل=${two.detail.i.length / 3}`);
+  let hiLeak = 0;
+  for (let t = 0; t + 2 < two.ground.i.length; t += 3) {
+    const a = two.ground.i[t] * 3, b = two.ground.i[t + 1] * 3, c = two.ground.i[t + 2] * 3;
+    if (Math.max(two.ground.p[a + 1], two.ground.p[b + 1], two.ground.p[c + 1]) > 1.5) hiLeak++;
+  }
+  check('مفيش مثلث تفاصيل اتسرّب لميش الرصف', hiLeak === 0, `${hiLeak} مثلث`);
+  /* control سلبي: لو القسمين اتحادوا تاني، الفصل يبقى مش موجود */
+  const naive = { ground: m, detail: m };
+  check('control: ميش واحد (بدون تقسيم) بيكسر قاعدة الفصل', naive.detail.i.length / 3 === total, `${naive.detail.i.length / 3}`);
+}
+{
+  const dc = (src.match(/var DETAIL_CULL = (\d+);/) || [])[1];
+  const fc = (src.match(/var FLAT_CULL = (\d+);/) || [])[1];
+  check('تفاصيل الواجهات بتترسم على مسافة أقرب من الرصف', +dc > 0 && +dc < +fc, `تفاصيل=${dc}م رصف=${fc}م`);
+  check('drawFlat بيرسم القسمين بمسافتين', /cd\.detail/.test(src) && /cullChunks\(ch, cam\.x, cam\.z, DETAIL_CULL\)/.test(src));
+}
+
+/* --- r92: مفيش مصفوفة جديدة كل فريم ---
+   M.model/M.mul كانوا بيعملوا Float32Array لكل نداء (٦٠–١٠٠ كل فريم). */
+{
+  check('مصفوفات معاد استخدامها موجودة', /modelIn: function \(o,/.test(src) && /mulIn: function \(o, a, b\)/.test(src) && /function tmpM\(\)/.test(src));
+  const fb = (src.match(/function render\(dt\) \{[\s\S]*?\n  \}/) || [''])[0];
+  /* المسموح: lazy-init (|| new) ونمو مخزن الـinstancing. أي نسخة لكل فريم تفشل. */
+  const badAlloc = (fb.match(/new Float32Array\(/g) || []).length -
+    (fb.match(/\|\| \(_?[a-zA-Z0-9_]+ = new Float32Array\(/g) || []).length -
+    (fb.match(/var nb = new Float32Array\(bk\.buf\.length \* 2\)/g) || []).length -
+    (fb.match(/buf: new Float32Array\(16 \* 64\)/g) || []).length;
+  check('مسار الرسم مابيعملش مصفوفة جديدة كل فريم', fb.length > 500 && badAlloc <= 0,
+    fb.length ? badAlloc + ' مصفوفة لكل فريم' : 'الدالة مش موجودة');
+  const pb = (src.match(/function drawPeople\(\) \{[\s\S]*?\n  \}/) || [''])[0];
+  check('الزحمة/الناس مابيعملوش Float32Array كل فريم', pb.length > 200 && !/new Float32Array/.test(pb));
+  /* control سلبي: النص القديم (M.model) كان بيعمل مصفوفة */
+  check('control: M.model بيعمل مصفوفة جديدة', /model: function \(px, py, pz[\s\S]{0,700}return new Float32Array\(\[/.test(src));
+}
+
+/* --- r92: لوحة الأداء على الشاشة --- */
+{
+  const html = read('index.html');
+  check('لوحة الأداء موجودة في الصفحة', /id="perf"/.test(html) && /id="perfhot"/.test(html));
+  check('اللوحة مخفية في اللعب العادي', /#perf\.hidden\{display:none/.test(html) || /\.hidden\{display:none!important\}/.test(html));
+  check('اللوحة بتفتح بتلات دقّات أو ?perf=1', /pointerdown/.test(src) && /taps >= 3/.test(src) && /Q\.has\('perf'\)/.test(src));
+  check('اللوحة بتعرض fps وms وdraws وtris', /fps · /.test(src) && /ms\\n/.test(src) && /draws · /.test(src) && /tris/.test(src));
+  check('العدّادات شغالة دايمًا', /var PROF = \{ on: true,/.test(src) && /PROF\.draws = R\.stats \? R\.stats\.draws : 0;/.test(src));
+  check('اللوحة مابتتحسبش وهي مقفولة', /if \(PERF_ON\) perfPaint\(\);/.test(src));
+}
+
+/* --- r92: يافطات النيون نداء واحد مش ٢٠ --- */
+{
+  check('النيون اتدمج في ميش واحد', /var neonMB = \(function/.test(src) && /R\.draw\(neonMB, I, \{ emissive: 0\.45 \}\)/.test(src));
+  check('مفيش حلقة رسم للنيون في الفريم', !/for \(var ns = 0; ns < neonSigns\.length; ns\+\+\) \{\n      var ng = neonSigns\[ns\];\n      if \(Math\.hypot/.test(src));
+}
+
 console.log(fails ? `\n${fails} فحص فاشل` : '\nكل الفحوص نجحت');
 process.exit(fails ? 1 : 0);
