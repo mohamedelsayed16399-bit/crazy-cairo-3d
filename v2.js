@@ -488,7 +488,9 @@
     }
     /* ---- سور المدينة: صف مباني حوالين الحدود عشان ما تشوفش فراغ بره ---- */
     (function () {
-      var SZ = city.size, d0 = -32, d1 = -ROADW / 2 - 1.5, seg = 33;
+      /* r95: السور اتأخّر ٣ متر بره حرم الطريق — قبل كده كان بيغطي ١٠٫٥ من ١٣ متر
+   من عرض الشارع، فالشارع كان بيخلص جوّه عمارة من غير أي علامة. */
+      var SZ = city.size, d0 = -32, d1 = -ROADW / 2 - 4.5, seg = 33;
       var wc = [[0.78, 0.68, 0.55], [0.70, 0.62, 0.50], [0.85, 0.78, 0.64], [0.66, 0.58, 0.48], [0.80, 0.72, 0.60]];
       for (var side = 0; side < 4; side++) {
         for (var t = -32; t < SZ + 32; t += seg) {
@@ -503,6 +505,37 @@
           city.buildings.push(b);
           city.colliders.push({ x0: b.x0, z0: b.z0, x1: b.x1, z1: b.z1, h: h });
         }
+      }
+    })();
+    /* ---- حواجز آخر كل شارع (r95) ----
+       الشارع بيكمّل لآخره، وفي آخره حاجز منصوب بيتشاف من بعيد: عمودين فاتحين
+       وعارضة غامقة على ارتفاع ١٫٤ متر. الكوليدر بتاعه بيوقّف العربية، والارتداد
+       اللي في stepCar بيرجّعها — الحاجز حد، مش كارثة. */
+    (function () {
+      var SZ = city.size, bh = 1.45, bd = 0.9;
+      var postC = [0.90, 0.90, 0.88], railC = [0.78, 0.16, 0.13];
+      function barrier(bx, bz, alongX) {
+        var w = alongX ? ROADW - 0.6 : bd, d = alongX ? bd : ROADW - 0.6;
+        var b = { x0: bx - w / 2, z0: bz - d / 2, x1: bx + w / 2, z1: bz + d / 2, h: bh,
+                  col: railC, variant: 0, shop: false, id: city.buildings.length, tint: 0, barrier: true };
+        city.buildings.push(b);
+        city.colliders.push({ x0: b.x0, z0: b.z0, x1: b.x1, z1: b.z1, h: bh, barrier: true });
+        /* عمودين فاتحين على الطرفين عشان الحاجز يتشاف على البعد */
+        var px = alongX ? [b.x0 + 0.35, b.x1 - 0.35] : [bx, bx];
+        var pz = alongX ? [bz, bz] : [b.z0 + 0.35, b.z1 - 0.35];
+        for (var q = 0; q < 2; q++) {
+          var pb = { x0: px[q] - 0.35, z0: pz[q] - 0.35, x1: px[q] + 0.35, z1: pz[q] + 0.35, h: 2.3,
+                     col: postC, variant: 0, shop: false, id: city.buildings.length, tint: 0, barrier: true };
+          city.buildings.push(pb);
+          city.colliders.push({ x0: pb.x0, z0: pb.z0, x1: pb.x1, z1: pb.z1, h: 2.3, barrier: true });
+        }
+      }
+      for (var k = 0; k <= NB; k++) {
+        var cxk = k * PITCH;
+        barrier(cxk, SZ + 0.7, true);
+        barrier(cxk, -0.7, true);
+        barrier(SZ + 0.7, cxk, false);
+        barrier(-0.7, cxk, false);
       }
     })();
     /* ---- ميدان التحرير: نصب + رصيف واسع ---- */
@@ -1869,6 +1902,13 @@
           var hd = Math.cos(car.yaw) * nx - Math.sin(car.yaw) * nz;
           car.yaw += (hd > 0 ? 1 : -1) * C.headYaw * Math.min(1, -vn / 6) * dt * 6;
         }
+        /* r95: ارتداد حقيقي. قبل كده الخبطة كانت بتصفّر السرعة وتخلّيها صفر —
+           إحساس «العربية وقفت ميتة». دلوقتي بتترد لورا بقوة من الخبطة. */
+        if (imp > 3.2) {
+          var kick = Math.min(10, (imp - 3.2) * 0.85);
+          car.vx += nx * kick; car.vz += nz * kick;
+          car.recoil = Math.min(1, kick / 8);
+        }
         if (imp > 1.2) {
           var dmg = Math.max(0, imp - 3) * 2.7 * (1 - car.up.armor * 0.12);
           car.hp = Math.max(0, car.hp - dmg);
@@ -3044,6 +3084,7 @@
     hud: document.getElementById('hud'), money: document.getElementById('money'), timer: document.getElementById('timer'),
     kmh: document.getElementById('kmh'), dmg: document.getElementById('dmgbar'), hpfill: document.getElementById('hpfill'), trips: document.getElementById('trips'),
     obj: document.getElementById('objective'), arrow: document.getElementById('arrow'), mini: document.getElementById('minimap'),
+    stop: document.getElementById('stopsign'),
     toast: document.getElementById('toast'), start: document.getElementById('scr-start'), over: document.getElementById('scr-over'),
     pause: document.getElementById('scr-pause'), upg: document.getElementById('upgrades'), mp: document.getElementById('money-pause'),
     bestS: document.getElementById('best-start-line'), bestO: document.getElementById('best-over-line'), overStats: document.getElementById('over-stats'),
@@ -3260,10 +3301,23 @@
      والمفاتيح مابتصفّرش، فكان أي زرار بيلزق: دوسة فرامل واحدة كانت بتخلي
      العربية ترجع لورا مهما دوست بنزين — «كل الزراير بترجعني ورا». */
   var touchIn = { throttle: 0, brake: 0, steer: 0, hand: false };
+  /* r95: دوسة سريعة كانت بتفتح وتقفل في نفس الفريم، والفيزيك بيقرا الإدخال مرة
+     كل فريم — يعني دوسة = صفر حركة، واللاعب يستنتج إن الزرار ميت. أقل مدة
+     تشغيل ٩٠ مللي (٥ فريمات) بتخلي الدوسة تتحس. */
+  /* r95: الفيزيك بيقرا الإدخال مرة كل فريم، ودوسة سريعة كانت بتفتح وتقفل قبل ما
+     فريم يعدي — يعني صفر فريم بنزين، واللاعب يستنتج إن الزرار ميت. الحل بالفرمات
+     مش بالمللي: أي رفعة إيد بتسيب القيمة شغالة فريمين على الأقل. */
+  var relFrames = { throttle: 0, brake: 0, steer: 0, hand: 0 };
+  var relVal = { throttle: 0, brake: 0, steer: 0, hand: 0 };
   function touchBind(id, prop, val) {
     var n = document.getElementById(id);
-    function on(e) { e.preventDefault(); touchIn[prop] = val; n.classList.add('on'); }
-    function off(e) { e.preventDefault(); touchIn[prop] = 0; n.classList.remove('on'); }
+    if (!n) return;
+    function on(e) { e.preventDefault(); relFrames[prop] = 0; touchIn[prop] = val; n.classList.add('on'); }
+    function off(e) {
+      if (e) e.preventDefault();
+      n.classList.remove('on');
+      touchIn[prop] = 0; relVal[prop] = val; relFrames[prop] = 2;
+    }
     n.addEventListener('touchstart', on, { passive: false });
     n.addEventListener('touchend', off, { passive: false });
     n.addEventListener('touchcancel', off, { passive: false });
@@ -3298,7 +3352,12 @@
       input.hand = !!SI.hand;
       return input;
     }
-    return mergeInput(touchIn, k, input);
+    var out = mergeInput(touchIn, k, input);
+    /* الفريمين اللي بيفضلوا بعد رفعة الإيد */
+    for (var p2 in relFrames) {
+      if (relFrames[p2] > 0) { relFrames[p2]--; if (!out[p2]) out[p2] = relVal[p2]; }
+    }
+    return out;
   }
 
   /* ---------- مشاوير ---------- */
@@ -3360,6 +3419,10 @@
        الرقم مش تقدير للأجرة الحقيقية — دي أرضية مضمونة، والبونص بيزيد فوقها. */
     S.minPay = ECON.minPayFor(first ? ECON.FIRST_RIDE.lo : ECON.LATER_RIDE.min, first);
     S.phase = 'pickup';
+    /* r95: الساعة بتشتغل من لحظة اللمّ كمان — قبل كده كانت مخفية واللاعب مش شايف
+       فاضله كام وهو بيدوّر على الراكب. نفس الساعة، نفس العنصر. */
+    S.timeLimit = ECON.timeLimitFor(pick.len, S.trips);
+    S.timeLeft = S.timeLimit;
     S.pass = makePassenger(pick.stop);
     el.obj.textContent = 'روح للراكب · ' + Math.round(pick.len) + ' م · من ' + num(S.minPay) + ' ج';
   }
@@ -3427,26 +3490,50 @@
     newTrip();
     cash();
   }
+  /* الراكب زهق ومشي — مفيش فلوس بتضيع، بس الوقت راح */
+  function passengerGaveUp() {
+    S.pass = null;
+    toast('الراكب زهق', 'مشي — فيه واحد تاني مستنيك', 1400);
+    newTrip(false);
+  }
   function failTrip() {
     S.pass = null;
+    /* r95: العالم بيتجمّد. قبل كده المشوار اللي بعده كان بيبدأ فورًا وساعته
+       بتنزل واللاعب لسه بيقرا «الوقت خلص» — بيخسر مشوارين على غلطة واحدة. */
+    S.mode = 'stuck';
+    if (S.car) { S.car.vx = 0; S.car.vz = 0; S.car.speed = 0; S.car.yawRate = 0; }
+    S.stuckT = 0;
     tripCard('الوقت خلص', 'الراكب نزل زعلان',
-      'فاضل ' + Math.max(0, Math.round(Math.hypot(S.target.x - S.car.x, S.target.z - S.car.z))) + ' متر · حاول تاني', true);
+      'فاضل ' + Math.max(0, Math.round(Math.hypot(S.target.x - S.car.x, S.target.z - S.car.z))) + ' متر · دوس في أي حتة تكمّل', true);
     S.timeLeft = 0;
-    newTrip();
     beep(220, 0.3, 'sawtooth', 0.16);
   }
+  /* دوسة واحدة بترجّع اللعب، والمشوار الجديد ما يبدأش غير عليها */
+  function resumeFromStuck() {
+    if (S.mode !== 'stuck') return;
+    S.mode = 'play';
+    S.stuckT = 0;
+    newTrip(false);
+  }
+  window.addEventListener('pointerdown', function () { resumeFromStuck(); }, true);
+  window.addEventListener('keydown', function (e) {
+    if (S.mode === 'stuck' && (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowUp')) resumeFromStuck();
+  }, true);
 
   /* ---------- رسم ---------- */
   var cam = { x: 0, y: 8, z: -10, lx: 0, ly: 1, lz: 0, fov: 62, shakeX: 0, shakeY: 0 };
   /* سقف دقة الرسم: تليفون 360x800 بـDPR=2 كان بيرسم 720x1600 بكسل لكل إطار.
      1.35 بيدّي نفس الشكل تقريبًا بنص كلفة البكسلات. ?dpr= بيتخطى السقف للاختبار */
-  var dprCap = 1.35;
-  var dpr = Q.has('dpr') ? Math.max(0.8, Math.min(2, parseFloat(Q.get('dpr')) || dprCap))
-                         : Math.min(window.devicePixelRatio || 1, dprCap);
+  /* r95: السقف بقى دقة الشاشة الحقيقية (بحد أقصى ٢)، والأرضية ١ — قبل كده
+     الأرضية كانت ٠٫٧٥، فالكانفس على تليفون ٣٦٠×٨٠٠ كان ٢٧٠×٦٠٠ بيتشد لـ٣٦٠×٨٠٠. */
+  var dprCap = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+  var dpr = Q.has('dpr') ? Math.max(1, Math.min(2, parseFloat(Q.get('dpr')) || dprCap))
+                         : dprCap;
   /* dpr متكيّف: الإطار محدود بالـfill (٥١ms ثابت + ٠٫١٦٨ms لكل ١٠٠٠ بكسل في القياس)،
      فأول حاجة تتظبط لو الإطار بطيء هي الدقة — قبل أي تأثير يتشال.
      نزول درجة لما الإطار يعدّي ٢٢ms، وطلوع لما ينزل تحت ١٣ms، وقرار كل ٢٫٥ ثانية. */
-  var DPR_STEPS = [0.75, 1.0, 1.2, 1.35];
+  var DPR_STEPS = [1.0, 1.25, 1.5, 2.0].filter(function (v) { return v <= dprCap + 0.001; });
+  if (DPR_STEPS.length < 1) DPR_STEPS = [1.0];
   var dprIdx = DPR_STEPS.length - 1;
   (function () { for (var i = 0; i < DPR_STEPS.length; i++) if (dpr <= DPR_STEPS[i] + 0.001) { dprIdx = i; break; } })();
   var ftEMA = 16.7, adaptT = 0;
@@ -4015,7 +4102,8 @@
     R.draw(cityMesh.big, I, { tex: tex.big, emissive: 0.20 });
     }
     drawParked();
-    R.draw(neonMB, I, { emissive: 0.45 });
+    /* r95: مستطيلات النيون المسطّحة اتشالت — كانت مستطيل ماجنتا/أصفر فاضي على
+       الحيطة، مش يافطة. لوحات المحلات الحقيقية على الواجهات هي اللي بتتكلم. */
     /* في عالم الكيت النخل بقى موديل 3D في kitcity — السبرايت المسطّح ده
        كان بيبان كقصاصة ورق على الرصيف، فمش بنرسمه في وضع الكيت. */
     if (!kitCity) R.draw(staticMesh, I, { tex: tex.spr, cut: 0.45 });
@@ -4269,7 +4357,16 @@
        البار القديم كان تحت الفلوس من غير تسمية فكان بيقرأ كإنه بتاعها. */
     var pct = Math.max(0, car.hp) / MAXHP * 100;
     if (el.hpfill && hudLast.hp !== Math.round(pct)) { hudLast.hp = Math.round(pct); el.hpfill.style.width = pct + '%'; el.hpfill.className = pct < 30 ? 'low' : ''; }
-    if (S.phase === 'dropoff') {
+    /* r95: إشارة «قف» — شرط التسليم سرعة أقل من ٦٫٥ م/ث، وكان اللاعب بيوصل
+       على ٥٠ كم/س ويعدّي العلامة والوقت بيخلص من غير ما حد يقوله يقف. */
+    if (el.stop) {
+      var dn = 1e9;
+      if (S.phase === 'dropoff' && S.target) dn = Math.hypot(S.target.x - car.x, S.target.z - car.z);
+      else if (S.phase === 'pickup' && S.pass) dn = Math.hypot(S.pass.x - car.x, S.pass.z - car.z);
+      var needStop = S.mode === 'play' && dn < 26 && (car.speed || 0) > 6.5;
+      if (hudLast.stop !== needStop) { hudLast.stop = needStop; el.stop.classList.toggle('on', needStop); }
+    }
+    if (S.phase === 'dropoff' || S.phase === 'pickup') {
       el.timer.innerHTML = '<i>باقي</i> ' + num(Math.max(0, Math.ceil(S.timeLeft))) + ' <i>ث</i>';
       el.timer.classList.add('on');
       el.timer.classList.toggle('warn', S.timeLeft < 8);
@@ -4461,20 +4558,15 @@
     var P = city.pitch, hw = city.roadW / 2 - 1.6;
     var jz = Math.round(car.z / P), ix = Math.round(car.x / P);
     var dz = car.z - jz * P, dx = car.x - ix * P;
-    if (Math.abs(dz) < hw || Math.abs(dx) < hw) { car.offRoad = 0; return; }
-    var overZ = Math.abs(dz) - hw, overX = Math.abs(dx) - hw;
-    if (overZ < overX) {
-      var tz2 = jz * P + (dz > 0 ? hw : -hw);
-      car.z = tz2;
-      var vzn = Math.cos(car.yaw) * (car.speed || 0);
-      if ((dz > 0 && vzn > 0) || (dz < 0 && vzn < 0)) car.speed *= 0.55;
-    } else {
-      var tx2 = ix * P + (dx > 0 ? hw : -hw);
-      car.x = tx2;
-      var vxn = Math.sin(car.yaw) * (car.speed || 0);
-      if ((dx > 0 && vxn > 0) || (dx < 0 && vxn < 0)) car.speed *= 0.55;
-    }
+    /* r95: الرصيف مش حيطة وهمية.
+       قبل كده كان بيتمسح موقع العربية ويتحط على حرف الأسفلت كل فريم. الكوليدر
+       بتاع العمارة على ١٢ م من نص الشارع، والمسموح للعربية ٥٫٤ م — يعني العمارة
+       مكانش ممكن تتلمس أصلًا، والتاكسي كان بيزحف على حرف مش مرئي والعداد بيقول
+       ٢٩ كم/س. دلوقتي بيطلع الرصيف، بيتقل، والمباني هي اللي بتوقفه. */
     car.offRoad = 1;
+    var dragK = Math.exp(-2.2 * dt);
+    car.vx *= dragK; car.vz *= dragK;
+    car.shake = Math.max(car.shake, 0.09);
   }
   function stepGame(dt) {
     var car = S.car;
@@ -4488,7 +4580,7 @@
       var t = traffic.cars[i];
       world.dyn.push({ x: t.x, z: t.z, r: 1.5, owner: t, speed: t.speed });
     }
-    if (HINTS.hand(S.hints, Math.abs(car.speed || 0))) toast('هاند = لفة سريعة', 'امسك هاند وانت بتلف', 2600);
+    if (HINTS.hand(S.hints, Math.abs(car.speed || 0))) toast('انزلاق = لفة أسرع', 'امسك انزلاق وانت بتلف', 2600);
     var before = car.speed || 0;
     Car.stepCar(car, inp, dt, world, function (imp, dmg) {
       if (imp > 4) { crash(Math.min(0.45, imp * 0.03)); }
@@ -4527,6 +4619,9 @@
       if (rel < -2.5 && car.hitCool <= 0) {
         var dmg2 = Math.min(26, Math.abs(rel) * 1.1);
         car.hp = Math.max(0, car.hp - dmg2);
+        /* r95: نفس الارتداد مع عربية — تتزق لورا مش تقف مكانها */
+        var kick2 = Math.min(9, Math.abs(rel) * 0.7);
+        car.vx += nx * kick2; car.vz += nz * kick2; car.recoil = 0.8;
         car.speed *= 0.55; car.hitCool = 0.55;
         crash(Math.min(0.5, Math.abs(rel) * 0.03));
         car.shake = 0.7;
@@ -4547,15 +4642,17 @@
       var d = Math.hypot(car.x - S.target.x, car.z - S.target.z);
       var slow = (car.speed || 0) < 6.5;
       if (S.phase === 'pickup') {
+        S.timeLeft -= dt;
+        if (S.timeLeft <= 0) passengerGaveUp();
         /* الراكب بيمشي ناحية باب العربية، فالمسافة اللي بتهم هي مسافته هو،
            وهي نفس اللي النص بيعرضها. قبل كده الكود كان بيقيس على نقطة
            الوقوف والنص على الراكب — فالنص يقول «قف عند الراكب» وميحصلش حاجة. */
         var pd = S.pass ? Math.hypot(car.x - S.pass.x, car.z - S.pass.z) : d;
-        if (pd < 7 && slow) boardPassenger();
+        if (pd < 9 && slow) boardPassenger();
       } else if (S.phase === 'dropoff') {
         S.timeLeft -= dt;
         if (S.timeLeft <= 0) failTrip();
-        else if (d < 7 && slow) completeTrip();
+        else if (d < 11 && slow) completeTrip();
       }
     }
     if (car.hp <= 0 && S.mode === 'play') gameOver();
@@ -4690,6 +4787,7 @@
 
   /* ---------- الحلقة ---------- */
   var BUILD = 'r94';
+
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
