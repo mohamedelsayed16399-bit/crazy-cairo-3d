@@ -4834,7 +4834,7 @@
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;
   try { console.log('[cc] build ' + BUILD); } catch (e) { }
-  var last = performance.now(), miniAcc = 0, menuT = 0, menuDrawn = false;
+  
   var fpsAcc = 0, fpsN = 0, fpsNow = 0;
   /* نافذة إطارات آخر ~٤ ثواني: الوسيط وp10 مش المتوسط، لأن إطار واحد وحش
      بيحرّف المتوسط. بتظهر في لوحة الستامب (تلات دقّات) بس — مش على الشاشة. */
