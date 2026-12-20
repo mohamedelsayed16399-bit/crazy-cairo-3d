@@ -254,6 +254,11 @@ window.CC.buttons = function () {
   if (wasHidden) hud.classList.add('hidden');
   return { vw: window.innerWidth, vh: window.innerHeight, dpr: window.devicePixelRatio || 1, all: out };
 };
+/* نفس السبعة بشكل تاني: G.buttons مصفوفة مسطّحة (زي البلكونات)، عشان أي بوابة
+   بتقرا الشكل ده تلاقيها من غير ما تعرف CC. */
+window.G = window.G || {};
+window.G.buttons = function () { return window.CC.buttons().all.play; };
+window.CC.buttonsFlat = function () { return window.CC.buttons().all.play; };
 </script>
 <!-- r95: كل ملف بيتحمّل لوحده بياخد ?v=<build>. جيت هاب بيبعت
      cache-control: max-age=600، فمن غير رقم نسخة اللاعب ممكن ياخد index.html
