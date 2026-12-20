@@ -4576,7 +4576,7 @@
     car.vx *= dragK; car.vz *= dragK;
     car.shake = Math.max(car.shake, 0.09);
   }
-  function stepGame(dt) {
+  function stepGame(dt) { S.t = (S.t || 0) + dt;
     var car = S.car;
     if (S.driver && S.target && S.driver.__tgt !== S.target) {
       S.driver.__tgt = S.target;
