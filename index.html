@@ -123,6 +123,14 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
    الرموز التعبيرية بتتحط من فونت الجهاز، وممكن تطلع مربع فاضي على موبايل معيّن. */
 .icon svg{display:block;width:22px;height:22px}
 .key svg{display:block;width:26px;height:26px}
+/* لوحة الأداء: بتفتح بتلات دقّات على الركن الأعلى يمين أو بـ?perf=1.
+   أرقام المحرك نفسها (draw calls/مثلثات) مش تقديرات. */
+#perfhot{position:fixed;top:0;right:0;width:64px;height:64px;z-index:30}
+#perf{position:fixed;top:calc(96px + env(safe-area-inset-top));right:8px;z-index:36;direction:ltr;
+  font:700 12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#eaffea;white-space:pre;
+  background:rgba(8,6,4,.86);border:1px solid rgba(140,233,154,.5);border-radius:10px;padding:6px 10px;
+  white-space:pre;font-variant-numeric:tabular-nums;pointer-events:none;text-shadow:0 1px 2px #000}
+#perf.hidden{display:none!important}
 #btn-sound .snd-off{display:none}
 #btn-sound.mute .snd-on{display:none}
 #btn-sound.mute .snd-off{display:block}
@@ -131,7 +139,9 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 <body>
 <canvas id="gl"></canvas>
 <div id="menubg"></div>
-<div id="build">r91 · 63c8e2</div>
+<div id="build">r92 · aff9ff</div>
+<div id="perfhot"></div>
+<div id="perf" class="hidden"></div>
 
 <div id="tripcard"></div>
 <div id="hud" class="hidden">
