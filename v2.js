@@ -4343,14 +4343,17 @@
   var LRM = '\u200E';
   function num(v) { return LRM + v + LRM; }
   /* ---------- HUD ---------- */
+
   var hudLast = { money: null, kmh: null, trips: null, hp: null };
+  var jamTold = false;   /* r95: حكاية الزنقة بتتقال مرة في كل مرة تتزنق */
   function updateHud() {
     var car = S.car;
     /* الفلوس والمشاوير والعداد مش بيتغيروا كل فريم، وضرب innerHTML كل فريم
        بيعمل parse + layout على تليفون. بنكتب بس لما الرقم يتغيّر. */
     var mv = Math.round(S.money);
     if (hudLast.money !== mv) { hudLast.money = mv; el.money.innerHTML = num(mv) + ' <small>ج</small>'; }
-    var kv = Math.round((car.speed || 0) * 3.6);
+    /* العداد بيقول صفر لما العربية مش بتتحرك فعلًا — رقم بيقول ١٢ وعربية واقفة كدبة */
+    var kv = Math.round((car.stuck ? 0 : (car.speed || 0)) * 3.6);
     if (hudLast.kmh !== kv) { hudLast.kmh = kv; el.kmh.textContent = num(kv); }
     if (hudLast.trips !== S.trips) { hudLast.trips = S.trips; el.trips.textContent = num(S.trips); }
     /* صحة العربية في مكانها: جنب العدّاد تحت، بتسمية «بودي»، وبتحمر تحت ٣٠٪.
@@ -4582,6 +4585,7 @@
     }
     if (HINTS.hand(S.hints, Math.abs(car.speed || 0))) toast('انزلاق = لفة أسرع', 'امسك انزلاق وانت بتلف', 2600);
     var before = car.speed || 0;
+    var jx0 = car.x, jz0 = car.z;
     Car.stepCar(car, inp, dt, world, function (imp, dmg) {
       if (imp > 4) { crash(Math.min(0.45, imp * 0.03)); }
       if (imp > 12) toast('خبطة جامدة!', 'ناقص ' + num(Math.round(dmg)) + ' صحة', 900);
@@ -4592,6 +4596,21 @@
     if (car.x > lim) { car.x = lim; car.speed *= 0.4; }
     if (car.z < lo) { car.z = lo; car.speed *= 0.4; }
     if (car.z > lim) { car.z = lim; car.speed *= 0.4; }
+    /* r95: الزنقة. العداد كان بيقول ١٢ والعربية مش بتغيّر مكانها (x ثابت، السرعة
+       متسجلة، والـyaw بيلف) — على اللاعب ده بيقرا «اللعبة قفلت». بنقيس اللي حصل
+       فعلًا: مسافة الفريم. لو السرعة عالية والمسافة صفر نص ثانية، دي زنقة. */
+    var movedNow = Math.hypot(car.x - jx0, car.z - jz0);
+    car._mv = (car._mv === undefined ? movedNow : car._mv * 0.90 + movedNow * 0.10);
+    if ((car.speed || 0) > 4 && car._mv < 0.02) {
+      car.jamT = (car.jamT || 0) + dt;
+    } else {
+      car.jamT = 0;
+      if (car.stuck) { car.stuck = 0; jamTold = false; }
+    }
+    if (car.jamT > 0.5 && !car.stuck) {
+      car.stuck = 1;
+      if (!jamTold) { jamTold = true; toast('اتزنقت', 'ارجع لورا شوية وهتطلع', 1600); }
+    }
     var accel = ((car.speed || 0) - before) / Math.max(dt, 0.001);
     car.pitch = Math.max(-0.09, Math.min(0.09, -accel * 0.004));
     car.roll = Math.max(-0.14, Math.min(0.14, (car.yawRate || 0) * (car.speed || 0) * 0.006));
@@ -4786,14 +4805,14 @@
   }
 
   /* ---------- الحلقة ---------- */
-  var BUILD = 'r94';
+  var BUILD = 'r95';
 
   window.BUILD = BUILD;
   /* ختم للبوابة: البيلد من الصفحة الحية نفسها، وقت القراءة، ومصدر القيمة */
   window.__qaStamp = function () {
     return { build: window.BUILD, at: new Date().toISOString(), source: 'window.BUILD' };
   };
-  var BUILT = '84eb66';
+  var BUILT = '49267f';
   /* الستامب بيتكتب عند البوت كمان، مش بس في لوب اللعب: شاشة البداية كانت بتفضل
      شايفة النص القديم المكتوب في الـHTML */
   if (el.build) el.build.textContent = BUILD + ' · ' + BUILT;

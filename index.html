@@ -89,9 +89,12 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 /* r95: الانزلاق لوحده فوق الفرامل — الصف كان بياخد ١٩٤ بكسل فالبنزين كان بيغطي
    زر اليمين على شاشة ٣٦٠. عمودين منفصلين ما بيتلاقوش. */
 .key.hb.solo{pointer-events:auto;position:absolute;right:calc(48px + env(safe-area-inset-right));bottom:calc(122px + env(safe-area-inset-bottom))}
-#topbtns{position:absolute;top:calc(64px + env(safe-area-inset-top));left:8px;right:auto;transform:none;
+/* r95: زر الإيقاف والصوت برضه بعيدين عن حرف الشاشة — شريط الرجوع في أندرويد
+   على الجناب، مش تحت بس. */
+#topbtns{position:absolute;top:calc(64px + env(safe-area-inset-top));left:calc(48px + env(safe-area-inset-left));right:auto;transform:none;
   display:flex;gap:6px;z-index:26;pointer-events:auto;margin-top:0;direction:ltr}
-.icon{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+/* r95: هدف اللمس ٤٤×٤٤ — كان ٣٤×٣٤، موجود ومش بيتلمس */
+.icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;
   background:rgba(14,11,8,.6);border:1px solid rgba(255,255,255,.14);font-size:15px;color:#f6e9d2}
 #menubg{position:fixed;inset:0;z-index:3;background:#0b1020 url(menu.jpg) center/cover no-repeat;
   opacity:1;transition:opacity .55s ease;pointer-events:none}
@@ -152,7 +155,7 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 <body>
 <canvas id="gl"></canvas>
 <div id="menubg"></div>
-<div id="build">r94 · 84eb66</div>
+<div id="build">r95 · 49267f</div>
 <div id="perfhot"></div>
 <div id="perf" class="hidden"></div>
 
@@ -231,6 +234,27 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 <script>window.__KIT=1;</script>
 <!-- اللعبة الأول، والموديلات بعد أول إطار. قبل كده كان kits.js (١٫٣ ميجا)
      بيتحمّل قبل v2.js، فشاشة البداية ما كانتش تظهر غير لما الموديلات تنزل كلها. -->
+<script>
+/* ريجستري الأزرار (r95): بوابة المسافة بتقرا من هنا، مش من حساب على ورق.
+   سكربت مستقل قبل اللعبة عشان يشتغل حتى لو الريندرر وقع أو اتأخر. */
+window.CC = window.CC || {};
+window.CC.buttons = function () {
+  var hud = document.getElementById('hud');
+  var wasHidden = hud && hud.classList.contains('hidden');
+  if (wasHidden) hud.classList.remove('hidden');
+  var ids = ['k-left', 'k-right', 'k-gas', 'k-brake', 'k-hb', 'btn-pause', 'btn-sound'];
+  var out = { play: [] };
+  for (var i = 0; i < ids.length; i++) {
+    var n = document.getElementById(ids[i]);
+    if (!n) continue;
+    var r = n.getBoundingClientRect();
+    out.play.push({ id: ids[i], x: Math.round(r.left), y: Math.round(r.top),
+                    w: Math.round(r.width), h: Math.round(r.height) });
+  }
+  if (wasHidden) hud.classList.add('hidden');
+  return { vw: window.innerWidth, vh: window.innerHeight, dpr: window.devicePixelRatio || 1, all: out };
+};
+</script>
 <script src="v2.js"></script>
 <script>
 (function () {
