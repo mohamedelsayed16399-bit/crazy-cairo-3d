@@ -329,6 +329,65 @@
       }
     }
 
+    /* ---------- دعائم الشارع: أعمدة نور وإشارات وصناديق وحواجز ---------- */
+    (function streetProps() {
+      var POLE = [0.42, 0.44, 0.46], LAMP = [2.1, 1.62, 0.88];
+      function lamp(x, z, dx, dz) {
+        var m = cellAt(Math.max(0, Math.min(city.size - 1, x)),
+                       Math.max(0, Math.min(city.size - 1, z))).mb2;
+        m.box(x, 0, z, 0.34, 0.5, 0.34, [0.42, 0.40, 0.37]);
+        m.box(x, 0.4, z, 0.15, 5.4, 0.15, POLE);
+        m.box(x + dx * 0.85, 5.72, z + dz * 0.85,
+              dx ? 1.85 : 0.14, 0.13, dz ? 1.85 : 0.14, POLE);
+        m.box(x + dx * 1.7, 5.48, z + dz * 1.7, 0.78, 0.24, 0.42, LAMP);
+        m.box(x + dx * 1.7, 5.72, z + dz * 1.7, 0.70, 0.08, 0.42, POLE);
+      }
+      for (var lk = 0; lk <= city.nb; lk++) {
+        var lrc = lk * city.pitch;
+        if (lrc < 4 || lrc > city.size - 4) continue;
+        for (var ls = 18, li = 0; ls < city.size - 10; ls += 26, li++) {
+          var side = li % 2 ? 1 : -1;
+          lamp(lrc + side * (RW / 2 + 1.15), ls, -side, 0);
+          lamp(ls, lrc - side * (RW / 2 + 1.15), 0, side);
+        }
+      }
+      /* إشارة مرور عند كل تقاطع */
+      for (var ti = 0; ti <= city.nb; ti++) for (var tj = 0; tj <= city.nb; tj++) {
+        var tx = ti * city.pitch, tz = tj * city.pitch;
+        if (tx < 8 || tz < 8 || tx > city.size - 8 || tz > city.size - 8) continue;
+        var px = tx + RW / 2 + 1.2, pz = tz + RW / 2 + 1.2;
+        var mm = cellAt(px, pz).mb2;
+        mm.box(px, 0, pz, 0.16, 3.6, 0.16, POLE);
+        mm.box(px, 2.55, pz, 0.42, 1.15, 0.34, [0.12, 0.12, 0.13]);
+        mm.box(px - 0.24, 3.38, pz, 0.08, 0.24, 0.24, [1.7, 0.22, 0.16]);
+        mm.box(px - 0.24, 3.02, pz, 0.08, 0.24, 0.24, [1.7, 1.15, 0.25]);
+        mm.box(px - 0.24, 2.66, pz, 0.08, 0.24, 0.24, [0.30, 1.55, 0.55]);
+      }
+      /* صناديق زبالة وكراسي قهوة وحواجز على الأرصفة */
+      for (var bi5 = 0; bi5 < city.blocks.length; bi5++) {
+        var bk5 = city.blocks[bi5];
+        for (var ex = bk5.x0 + 4; ex < bk5.x1 - 3; ex += 13) {
+          if (rnd() < 0.45) continue;
+          var ez = bk5.z0 + 1.15, em = cellAt(ex, ez).mb2, roll5 = rnd();
+          if (roll5 < 0.4) {          /* صندوق */
+            em.box(ex, 0.18, ez, 0.62, 0.85, 0.62, [0.22, 0.42, 0.30]);
+            em.box(ex, 1.03, ez, 0.70, 0.10, 0.70, [0.16, 0.32, 0.23]);
+          } else if (roll5 < 0.72) { /* كراسي وترابيزة قهوة + شمسية */
+            em.box(ex, 0.68, ez, 0.85, 0.07, 0.85, [0.86, 0.84, 0.80]);
+            em.box(ex, 0.18, ez, 0.10, 0.52, 0.10, POLE);
+            em.box(ex - 0.75, 0.18, ez, 0.42, 0.45, 0.42, [0.62, 0.44, 0.28]);
+            em.box(ex + 0.75, 0.18, ez, 0.42, 0.45, 0.42, [0.62, 0.44, 0.28]);
+            em.box(ex, 0.7, ez, 0.09, 1.7, 0.09, POLE);
+            em.box(ex, 2.32, ez, 2.3, 0.10, 2.3, [0.80, 0.34, 0.26]);
+            em.box(ex, 2.42, ez, 1.5, 0.10, 1.5, [0.88, 0.42, 0.32]);
+          } else {                    /* حواجز رصيف */
+            for (var bo = -1; bo <= 1; bo++)
+              em.box(ex + bo * 1.5, 0.18, ez - 0.55, 0.22, 0.72, 0.22, [0.78, 0.76, 0.70]);
+          }
+        }
+      }
+    })();
+
     /* ميش لكل خلية */
     var out = [];
     for (var k = 0; k < cells.length; k++) {

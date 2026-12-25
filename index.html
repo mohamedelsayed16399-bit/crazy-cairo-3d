@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#12100e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>كريزي كايرو — تاكسي وسط البلد</title>
+<link rel="icon" type="image/png" href="icon-512.png">
+<link rel="apple-touch-icon" href="icon-512.png">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;overflow:hidden;background:#12100e;color:#fff;
@@ -50,9 +52,9 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 @keyframes pulse{to{transform:scale(1.09)}}
 .dmgwrap{width:86px;height:8px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:5px}
 #dmgbar{height:100%;width:100%;background:linear-gradient(90deg,#8ce99a,#ffd166);transition:width .2s,background .2s}
-#minimap{position:absolute;top:calc(108px + env(safe-area-inset-top));left:8px;width:94px;height:94px;
+#minimap{position:absolute;top:calc(108px + env(safe-area-inset-top));left:8px;width:116px;height:116px;
   border-radius:14px;border:2px solid rgba(255,209,102,.55);background:#0d1014;box-shadow:0 3px 10px rgba(0,0,0,.5)}
-#minilegend{position:absolute;top:calc(206px + env(safe-area-inset-top));left:8px;width:max-content;max-width:160px;display:flex;flex-wrap:nowrap;gap:2px 6px;direction:rtl;font-size:10.5px;white-space:nowrap;font-weight:800;color:#e8dcc4;background:rgba(14,11,8,.62);border-radius:9px;padding:3px 6px;text-shadow:0 1px 3px #000}
+#minilegend{position:absolute;top:calc(230px + env(safe-area-inset-top));left:8px;width:140px;display:flex;flex-wrap:wrap;gap:2px 8px;direction:rtl;font-size:11px;font-weight:800;color:#e8dcc4;background:rgba(14,11,8,.62);border-radius:9px;padding:3px 6px;text-shadow:0 1px 3px #000}
 #minilegend .lg{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 #minilegend i{font-style:normal;font-size:12px;line-height:1}
 #minilegend .me{color:#eef5ff}
@@ -99,6 +101,7 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 #menubg{position:fixed;inset:0;z-index:3;background:#0b1020 url(menu.jpg) center/cover no-repeat;
   opacity:1;transition:opacity .55s ease;pointer-events:none}
 #menubg.hidden{opacity:0}
+.world-ready #menubg{opacity:0}
 .toast{position:fixed;right:10px;top:calc(96px + env(safe-area-inset-top));left:auto;max-width:204px;transform:scale(.94);z-index:35;
   background:rgba(8,6,4,.97);border:2px solid #ffd166;border-radius:14px;padding:9px 16px;
   box-shadow:0 8px 26px rgba(0,0,0,.75), inset 0 0 0 1px rgba(0,0,0,.6);
@@ -118,9 +121,7 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 .stat b{display:block;font-size:19px;color:#ffd166}
 .stat span{font-size:12px;color:#e0d2b6}
 .foot{position:fixed;bottom:8px;left:0;right:0;text-align:center;font-size:12px;color:rgba(255,255,255,.35);z-index:5}
-/* خلفية القائمة صورة المدينة نفسها، بتتغطى بستارة خفيفة عشان العنوان يقرا */
-#menubg{position:fixed;inset:0;z-index:1;background:#1a140e url(menu.jpg) center/cover no-repeat;transition:opacity .55s ease;pointer-events:none}
-#menubg::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,rgba(12,8,4,.18),rgba(10,7,4,.62))}
+#menubg{position:fixed;inset:0;display:none;background-size:cover;background-position:center;z-index:1}
 /* ختم البيلد للمطوّر بس: مخفي في اللود العادي، بيظهر بـ?debug=1 أو تلات دقّات على الركن الأعلى يمين */
 #build{display:none;position:fixed;bottom:calc(86px + env(safe-area-inset-bottom));left:10px;font-size:12px;font-weight:700;
   letter-spacing:.4px;color:rgba(255,255,255,.32);z-index:6;pointer-events:none;direction:ltr}
@@ -156,7 +157,7 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
 <body>
 <canvas id="gl"></canvas>
 <div id="menubg"></div>
-<div id="build">r96 · c96a01</div>
+<div id="build">r95 · 49267f</div>
 <div id="perfhot"></div>
 <div id="perf" class="hidden"></div>
 
@@ -198,6 +199,7 @@ h1.title{font-size:44px;line-height:1.05;font-weight:900;letter-spacing:-1px;
   </div>
 </div>
 
+<div id="menubg"></div>
 <div id="scr-start" class="screen veil">
   <div class="badge">3D · من غير تحميل · يشتغل أوفلاين</div>
   <h1 class="title">كريزي كايرو</h1>
@@ -263,7 +265,7 @@ window.CC.buttonsFlat = function () { return window.CC.buttons().all.play; };
 <!-- r95: كل ملف بيتحمّل لوحده بياخد ?v=<build>. جيت هاب بيبعت
      cache-control: max-age=600، فمن غير رقم نسخة اللاعب ممكن ياخد index.html
      جديد مع v2.js قديم عشر دقايق — اللعبة بتشتغل وبتغلط وبدون أي رسالة. -->
-<script src="v2.js?v=c96a01"></script>
+<script src="v2.js?v=ccvis1"></script>
 <script>
 (function () {
   var done = false;
@@ -274,8 +276,8 @@ window.CC.buttonsFlat = function () { return window.CC.buttons().all.play; };
   }
   function go() {
     if (done) return; done = true;
-    load('kits.js?v=c96a01', function () {
-      load('kitcity.js?v=c96a01', function () {
+    load('kits.js?v=ccvis1', function () {
+      load('kitcity.js?v=ccvis1', function () {
         try { if (window.__CC && window.__CC.initKit) window.__CC.initKit(); } catch (e) {}
         document.documentElement.className += ' world-ready';
         window.__worldAt = Math.round(performance.now());
