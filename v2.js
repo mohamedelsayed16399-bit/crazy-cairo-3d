@@ -232,7 +232,8 @@
     'float wrap=max((dot(n,uSun)+0.35)/1.35,0.0);',
     'vec3 V=normalize(uEye-vW);vec3 H=normalize(uSun+V);',
     'float spec=pow(max(dot(n,H),0.0),28.0)*0.22;',
-    'vec3 lit=base*(amb*0.74+vec3(1.0,0.90,0.74)*wrap*0.95)+vec3(1.0,0.90,0.76)*spec;',
+    'vec3 lit=base*(amb*0.92+vec3(1.06,0.94,0.76)*wrap*1.02)+vec3(1.0,0.90,0.76)*spec*1.5;',
+    'float lum=dot(lit,vec3(0.299,0.587,0.114));lit=mix(vec3(lum),lit,1.22);lit=pow(max(lit,vec3(0.0)),vec3(0.94))*1.06;',
     'vec3 c=mix(lit,base,uUnlit);',
     'c=mix(c,vec3(1.0),uEmissive);',
     'c=mix(c,uFogColor,clamp(vFog,0.0,0.99));gl_FragColor=vec4(c,vAlpha*a);}'
@@ -276,8 +277,8 @@
     /* شمس المغرب: واطية (٠٫٤٨ فوق) فظلالها طويلة على الأسفلت */
     gl.uniform3f(this.u.uSun, 0.79, 0.48, 0.37);
     /* لون السما من فوق ولون الأرض من تحت — الـambient النص-كرة */
-    gl.uniform3f(this.u.uSky, 0.26, 0.30, 0.46);
-    gl.uniform3f(this.u.uGround, 0.34, 0.24, 0.18);
+    gl.uniform3f(this.u.uSky, 0.42, 0.50, 0.66);
+    gl.uniform3f(this.u.uGround, 0.48, 0.36, 0.26);
     gl.uniform1f(this.u.uUnlit, 0);
     gl.uniform3f(this.u.uTint, 1, 1, 1);
     gl.uniform1f(this.u.uEmissive, 0);
@@ -973,15 +974,15 @@
     var g2 = x.createLinearGradient(0, 0, 0, S);
     /* مغرب: أزرق غامق فوق، ورمادي بنفسجي في النص، وبرتقالي ترابي عند الأفق.
        الخط الفاصل (0.5) هو الأفق، وتحته لون الأرض البعيد. */
-    g2.addColorStop(0.00, '#0d1c3e');
-    g2.addColorStop(0.10, '#142a52');
-    g2.addColorStop(0.22, '#22406b');
-    g2.addColorStop(0.32, '#2f4a7c');
-    g2.addColorStop(0.395, '#4e5b88');
-    g2.addColorStop(0.445, '#8f6e7c');
-    g2.addColorStop(0.478, '#d29a6e');
-    g2.addColorStop(0.497, '#e8ab6a');
-    g2.addColorStop(0.500, '#d99a5e');
+    g2.addColorStop(0.00, '#2b4c82');
+    g2.addColorStop(0.10, '#38609c');
+    g2.addColorStop(0.22, '#4f77ae');
+    g2.addColorStop(0.32, '#6d8cb8');
+    g2.addColorStop(0.395, '#93a3bd');
+    g2.addColorStop(0.445, '#c4a184');
+    g2.addColorStop(0.478, '#eab27e');
+    g2.addColorStop(0.497, '#f6c384');
+    g2.addColorStop(0.500, '#f0b878');
     /* الطرف اللي بيتشال في آخر الشارع كان كريمي فاتح، فالشارع كان بيخلص في نور.
        درجتين أغمق وأبرد عند الأفق: الشارع بيخلص في عمارة، والسما فوق لسه زرقا. */
     g2.addColorStop(0.560, '#a87a52');
@@ -1669,7 +1670,7 @@
   };
 
   var STATS = {
-    maxSpeed: 26.5, accel: 12.2, brakeDecel: 13.5, grip: 6.4, latMax: 9.2, mass: 1
+    maxSpeed: 26.5, accel: 13.4, brakeDecel: 14.5, grip: 7.2, latMax: 10.0, mass: 1
   };
   var STEER_REF = 26.5;   /* سرعة مرجعية ثابتة لحساب زاوية الدركسيون */
   /* إعدادات التصادم — العربية ما تتزنقش: بتزحف على الحاجز وترجع لورا لو اتعصّرت */
@@ -1775,7 +1776,7 @@
     if (vLong > maxS) vLong -= (vLong - maxS) * 4 * dt;
     if (vLong < -7) vLong = -7;
     /* مقاومة الهوا والدحرجة */
-    var dragA = (0.55 + 0.0017 * vLong * vLong) * (vLong > 0 ? 1 : -1);
+    var dragA = (0.42 + 0.0013 * vLong * vLong) * (vLong > 0 ? 1 : -1);
     vLong -= dragA * dt;
 
     /* الدركسيون */
@@ -1788,7 +1789,7 @@
        عشان ما تبقاش عصبية على الآخر. */
     var steerScale = 1 - 0.10 * Math.min(1, sp / STEER_REF);
     var target = (inp.steer || 0) * steerMax * steerScale;
-    car.steer += (target - car.steer) * Math.min(1, dt * 18);
+    car.steer += (target - car.steer) * Math.min(1, dt * 24);
     var wheelBase = 2.7;
     var yawTarget = 0;
     if (sp > 0.25) {
@@ -1809,7 +1810,7 @@
     }
     var grip = gripOf(car) * (inp.hand ? 0.3 : 1);
     if (Math.abs(vLat) > 2) yawTarget += -Math.sign(vLat) * Math.min(0.9, Math.abs(vLat) * 0.09);
-    car.yawRate += (yawTarget - car.yawRate) * Math.min(1, dt * (inp.hand ? 9 : 14));
+    car.yawRate += (yawTarget - car.yawRate) * Math.min(1, dt * (inp.hand ? 11 : 18));
     car.yaw += car.yawRate * dt;
 
     vLat *= Math.exp(-grip * dt);
@@ -1910,7 +1911,7 @@
           car.recoil = Math.min(1, kick / 8);
         }
         if (imp > 1.2) {
-          var dmg = Math.max(0, imp - 3) * 2.7 * (1 - car.up.armor * 0.12);
+          var dmg = Math.max(0, imp - 3) * 1.9 * (1 - car.up.armor * 0.12);
           car.hp = Math.max(0, car.hp - dmg);
           car.shake = Math.min(1.4, imp * 0.09);
           car.lastImpact = imp;
@@ -1960,7 +1961,7 @@
           car.vx -= C.trLoss * vn2 * bnx; car.vz -= C.trLoss * vn2 * bnz;
           car.vx *= C.trDamp; car.vz *= C.trDamp;
           if (imp2 > 2.5) {
-            var dmg2 = Math.max(0, imp2 - 6) * 1.1 * (1 - car.up.armor * 0.12);
+            var dmg2 = Math.max(0, imp2 - 6) * 0.7 * (1 - car.up.armor * 0.12);
             car.hp = Math.max(0, car.hp - dmg2);
             car.shake = Math.min(1.1, imp2 * 0.06);
             car.lastImpact = imp2;
@@ -2366,8 +2367,8 @@
        ١١٠ متر (٦ م/ث متوسط)، والوقت المعطى كان ١٨. المرجع بقى أبطأ (٠٫٢٩
        بدل ٠٫٤٠) والقاعدة ١٠ بدل ٨. البوابة بتفرض t600 > t300×1.8، وده بيسقف
        الـease عند ٠٫٢٨٣ — فـ٠٫٢٨ هو أعلى رقم بيعدّي البوابة (٦٠/k > ٨). */
-    TIME_BASE_SEC: 10,
-    EASE_BASE: 0.28, EASE_STEP: 0.006, EASE_CAP: 0.40,
+    TIME_BASE_SEC: 14,
+    EASE_BASE: 0.25, EASE_STEP: 0.005, EASE_CAP: 0.36,
     /* الفلوس */
     FARE_BASE: 25, FARE_PER_M: 0.32, BONUS_PER_SEC: 2.2,
     FIRST_BONUS: 70,        /* مرة واحدة، على أول مشوار في الوردية */
@@ -3490,7 +3491,7 @@
       'مكافأة وقت ' + num('+' + bonus) + ' · ' + num(Math.round(S.target.len)) + ' متر' +
       (firstBonus ? ' · أول مشوار ' + num('+' + firstBonus) : '') +
       (repair > 0 ? '<div class="sub3">−' + num(repair) + ' ج تصليح</div>' : ''), false);
-    trafficActive(60 + S.trips * 2);
+    trafficActive(Math.min(64, 46 + S.trips * 2));
     newTrip();
     cash();
   }
@@ -3656,7 +3657,7 @@
   })();
   /* ألوان كريمي/أبيض/أحمر/أزرق — أي حاجة أغمق من كده في ضوء المغرب بتقرا
      خردة مش عربية. */
-  var PARKED_TINTS = [[1.10, 1.02, 0.86], [0.98, 0.98, 0.96], [0.92, 0.34, 0.28], [0.58, 0.68, 0.86]];
+  var PARKED_TINTS = [[1.12, 0.98, 0.72], [0.95, 0.97, 1.02], [1.05, 0.30, 0.24], [0.35, 0.58, 1.05]];
   function drawParked() {
     if (!parkedMB) parkedMB = parkedCarMB();
     var arr = [[], [], [], []];
@@ -3709,19 +3710,44 @@
     return out;
   })();
   /* ---------- الناس كمجاميع 3D مش لوحات ورق ---------- */
+  /* ٨ نسخ: ٤ ألوان × وضعيتا مشي (رجل/دراع قدام وورا بالتبادل) — الناس
+     كانت بتمشي ببوب بس ورجليها ثابتة، فكانت بتزحف مش بتمشي. */
   var person3D = (function () {
-    var shirts = [[0.86,0.31,0.25],[0.26,0.45,0.74],[0.90,0.84,0.70],[0.31,0.58,0.41]];
-    var trousers = [0.19,0.21,0.27], skin = [0.62,0.45,0.33], hairC = [0.10,0.09,0.09];
+    var shirts = [[0.95,0.30,0.22],[0.20,0.48,0.92],[0.98,0.82,0.30],[0.22,0.72,0.42]];
+    var trousers = [0.16,0.18,0.28], skin = [0.72,0.52,0.38], hairC = [0.08,0.07,0.07], shoe = [0.92,0.92,0.90];
     var out = [];
-    for (var v = 0; v < shirts.length; v++) {
+    for (var v = 0; v < shirts.length; v++) for (var pose = 0; pose < 2; pose++) {
+      var mb = new MB(), sh = shirts[v], sw = pose ? 0.16 : -0.16;
+      mb.box(-0.105, 0.00, sw, 0.155, 0.78, 0.175, trousers);
+      mb.box( 0.105, 0.00, -sw, 0.155, 0.78, 0.175, trousers);
+      mb.box(-0.105, 0.00, sw + 0.05, 0.16, 0.09, 0.27, shoe);
+      mb.box( 0.105, 0.00, -sw + 0.05, 0.16, 0.09, 0.27, shoe);
+      mb.box(0, 0.78, 0, 0.46, 0.58, 0.27, sh);
+      mb.box(-0.285, 0.80, -sw * 0.8, 0.115, 0.52, 0.135, sh);
+      mb.box( 0.285, 0.80, sw * 0.8, 0.115, 0.52, 0.135, sh);
+      mb.box(-0.285, 0.72, -sw * 0.8, 0.10, 0.12, 0.12, skin);
+      mb.box( 0.285, 0.72, sw * 0.8, 0.10, 0.12, 0.12, skin);
+      mb.box(0, 1.355, 0.005, 0.24, 0.25, 0.23, skin);
+      mb.box(0, 1.575, -0.01, 0.26, 0.09, 0.25, hairC);
+      out.push(CE.meshOf(R.gl, mb));
+    }
+    return out;
+  })();
+  /* الراكب: دراع مرفوعة بيشاور للتاكسي + شنطة — يتعرف من بعيد إنه راكبك */
+  var pass3D = (function () {
+    var out = [], shirts = [[0.98,0.55,0.10],[0.85,0.20,0.55],[0.15,0.75,0.80],[0.98,0.85,0.20]];
+    var trousers = [0.14,0.16,0.30], skin = [0.72,0.52,0.38], hairC = [0.08,0.07,0.07];
+    for (var v = 0; v < 4; v++) {
       var mb = new MB(), sh = shirts[v];
-      mb.box(-0.105, 0.00, 0, 0.155, 0.78, 0.175, trousers);
-      mb.box( 0.105, 0.00, 0, 0.155, 0.78, 0.175, trousers);
-      mb.box(0, 0.78, 0, 0.44, 0.58, 0.255, sh);
-      mb.box(-0.275, 0.80, 0, 0.115, 0.52, 0.135, sh);
-      mb.box( 0.275, 0.80, 0, 0.115, 0.52, 0.135, sh);
-      mb.box(0, 1.355, 0.005, 0.225, 0.235, 0.215, skin);
-      mb.box(0, 1.560, 0, 0.245, 0.070, 0.235, hairC);
+      mb.box(-0.105, 0.00, 0, 0.16, 0.78, 0.18, trousers);
+      mb.box( 0.105, 0.00, 0, 0.16, 0.78, 0.18, trousers);
+      mb.box(0, 0.78, 0, 0.47, 0.58, 0.28, sh);
+      mb.box(-0.29, 0.80, 0, 0.12, 0.52, 0.14, sh);
+      mb.box( 0.34, 1.28, 0, 0.12, 0.62, 0.14, sh);          /* الدراع المرفوعة */
+      mb.box( 0.34, 1.88, 0, 0.11, 0.14, 0.12, skin);       /* الكف فوق الراس */
+      mb.box(-0.40, 0.42, 0.05, 0.20, 0.42, 0.30, [0.55,0.32,0.16]); /* شنطة */
+      mb.box(0, 1.355, 0.005, 0.25, 0.26, 0.24, skin);
+      mb.box(0, 1.58, -0.01, 0.27, 0.09, 0.26, hairC);
       out.push(CE.meshOf(R.gl, mb));
     }
     return out;
@@ -3757,28 +3783,29 @@
     }
   }
   function drawPeople() {
-    var mats = [[], [], [], []], shadowMats = [], sn = 0;
+    var mats = [[], [], [], [], [], [], [], []], shadowMats = [], sn = 0;
     var bufS = shadowBuf();
     for (var i = 0; i < people.length; i++) {
       var p = people[i];
       var x = p.h ? p.t : p.k * city.pitch + p.off;
       var z = p.h ? p.k * city.pitch + p.off : p.t;
       var dx = x - cam.x, dz = z - cam.z;
-      if (dx * dx + dz * dz > 125 * 125) continue;
+      if (dx * dx + dz * dz > 105 * 105) continue;
       if (dx * dx + dz * dz < 13 * 13) continue;
       var cdx = x - S.car.x, cdz = z - S.car.z;
       if (cdx * cdx + cdz * cdz < 7 * 7) continue;
       var bob = Math.abs(Math.sin(p.ph)) * 0.05;
       var yaw = p.h ? (p.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (p.dir > 0 ? 0 : Math.PI);
-      var mm = M.modelIn(tmpM(), x, bob, z, yaw, 0, 0, 1, 1, 1);
-      for (var k = 0; k < 16; k++) mats[p.v].push(mm[k]);
+      var mm = M.modelIn(tmpM(), x, bob, z, yaw, 0, 0, 1.08, 1.08, 1.08);
+      var poseI = p.v * 2 + (Math.sin(p.ph) > 0 ? 1 : 0);
+      for (var k = 0; k < 16; k++) mats[poseI].push(mm[k]);
       if (dx * dx + dz * dz < 45 * 45 && (sn + 1) * 16 <= bufS.length) {
         var sm = M.modelIn(tmpM(), x, 0.045, z, 0, 0, 0, 1.15, 1, 1.15);
         for (var s2 = 0; s2 < 16; s2++) bufS[sn * 16 + s2] = sm[s2];
         sn++;
       }
     }
-    for (var v = 0; v < 4; v++) {
+    for (var v = 0; v < 8; v++) {
       if (mats[v].length) R.drawInstanced(person3D[v], instMats(mats[v], mats[v].length / 16), mats[v].length / 16, {});
     }
     if (sn) R.drawInstanced(shadowMB, bufS.subarray(0, sn * 16), sn, { tex: tex.shadow, blend: true, alpha: 0.55 });
@@ -3804,12 +3831,12 @@
     if (dx * dx + dz * dz > 150 * 150) return;
     /* لوحة ذهبية على الأرض تحت الراكب: تعرف من بعيد مين راكبك */
     var pulse = 1 + Math.sin(p.ph * 1.1) * 0.1;
-    var rr = 0.82 * pulse;
+    var rr = 1.05 * pulse;
     R.draw(passPadMB, M.modelIn(M.tmp(), p.x, 0.26, p.z, 0, 0, 0, rr, 1, rr),
-      { tint: [1.0, 0.80, 0.24], emissive: 0.05, alpha: 0.62 });
+      { tint: [1.0, 0.82, 0.20], emissive: 0.22, alpha: 0.85 });
     var pYaw = Math.atan2(cam.x - p.x, cam.z - p.z);
     var bob2 = Math.abs(Math.sin(p.ph)) * 0.05;
-    R.draw(person3D[p.v % 4], M.model(p.x, bob2, p.z, pYaw, 0, 0, 1.05, 1.05, 1.05), {});
+    R.draw(pass3D[p.v % 4], M.model(p.x, bob2, p.z, pYaw, 0, Math.sin(p.ph * 1.4) * 0.06, 1.16, 1.16, 1.16), { tint: [1.12, 1.06, 0.96] });
     R.draw(shadowMB, M.model(p.x, 0.045, p.z, 0, 0, 0, 1.2, 1, 1.2), { tex: tex.shadow, blend: true, alpha: 0.6 });
   }
   /* ميش أبيض على شكل عربية للظل. لو استخدمنا ميش العربية نفسه، ألوانه
@@ -3919,7 +3946,7 @@
   function drawSunShadows() {
     /* ظل المغرب: أغمق وأبرد من الأسفلت — الظل في الشمس الواطية هو اللي
        بيقول إن فيه شمس أصلًا. */
-    var sh = { unlit: true, tint: [0.30, 0.32, 0.52], blend: true, alpha: 0.46, nofog: false };
+    var sh = { unlit: true, tint: [0.34, 0.33, 0.42], blend: true, alpha: 0.36, nofog: false };
     function sd(mesh, model) { R.draw(mesh, M.mulIn(tmpM(), FLAT, model), sh); }
     var I = _shId || (_shId = M.model(0, 0, 0, 0, 0, 0, 1, 1, 1));
     /* ظل المباني: ميش واحد مطبوك. لو فشل البناء، بنرجع للطريقة القديمة. */
@@ -4003,7 +4030,9 @@
     stepPass(dt);
     var car = S.car || { x: 0, z: 0, yaw: 0, speed: 0, flip: 0, shake: 0, vLat: 0, roll: 0, pitch: 0 };
     var sp = car.speed || 0;
-    var back = 12.4 + sp * 0.12, high = 6.3 + sp * 0.06;
+    var portrait = canvas.height > canvas.width;
+    var back = (portrait ? 9.4 : 10.6) + sp * 0.10, high = (portrait ? 4.7 : 5.4) + sp * 0.05;
+    if (!Q.has('cockpit') && !Q.has('side')) cam.fov = portrait ? 70 : 64;
     /* لو الكاميرا جوّه عمارة: قرّبها من العربية */
     var nb = [];
     for (var bt = back; bt > 5.4; bt -= 0.8) {
@@ -4046,7 +4075,7 @@
     cam.y += ((high + (car.flip > 0 ? 1.6 : 0)) - cam.y) * k;
     var sh = car.shake || 0;
     cam.shakeX = (vrnd() - 0.5) * sh * 1.5; cam.shakeY = (vrnd() - 0.5) * sh * 1.2;
-    var lx = car.x + Math.sin(car.yaw) * 12, lz = car.z + Math.cos(car.yaw) * 12;
+    var lx = car.x + Math.sin(car.yaw) * 10, lz = car.z + Math.cos(car.yaw) * 10;
 
     cam.lx += (lx - cam.lx) * Math.min(1, dt * 8); cam.lz += (lz - cam.lz) * Math.min(1, dt * 8);
     if (Q.has('side')) { cam.lx = car.x; cam.lz = car.z; cam.ly = 0.85; }
@@ -4054,7 +4083,7 @@
     var proj = M.persp(cam.fov * Math.PI / 180, canvas.width / canvas.height, 0.5, 460);
     var view = M.lookAt(cam.x + cam.shakeX, cam.y + cam.shakeY, cam.z, cam.lx, cam.ly, cam.lz, 0, 1, 0);
     /* ضباب المغرب: دافي ومغمق بدل الرمادي الفاتح */
-    R.setFog(0.62, 0.50, 0.46, Q.has('nofog') ? 0.00001 : 0.0008);
+    R.setFog(0.80, 0.68, 0.54, Q.has('nofog') ? 0.00001 : 0.00052);
     R.setCamera(proj, view, [cam.x + cam.shakeX, cam.y + cam.shakeY, cam.z]);
     R.begin();
     drawSky();
@@ -4071,7 +4100,7 @@
     if (kitCity && kitTex) {
       if (optOld) R.draw(groundMB, groundM, Q.has('gtest') ? { tint: [1, 0, 0] } : {});
       R.draw(roadMB, M.modelIn(M.tmp(), cam.x, 0, cam.z, 0, 0, 0, 700, 1, 700),
-        { tex: kitRoadTex || tex.road, tint: kitRoadTex ? [1.16, 1.12, 1.06] : [1.34, 1.27, 1.18] });
+        { tex: kitRoadTex || tex.road, tint: kitRoadTex ? [1.38, 1.32, 1.24] : [1.5, 1.42, 1.32] });
       if (!optOld) R.draw(groundMB, groundM, Q.has('gtest') ? { tint: [1, 0, 0] } : {});
       if (optGrime && kitGrimeTex) R.draw(grimeMB, M.modelIn(M.tmp(), cam.x, 0.02, cam.z, 0, 0, 0, 700, 1, 700),
         { tex: kitGrimeTex, blend: true, alpha: 0.22 });
@@ -4103,7 +4132,7 @@
     for (var f = 0; f < cityMesh.fac.length; f++) R.draw(cityMesh.fac[f], I, { tex: tex.fac[f] });
     R.draw(cityMesh.shop, I, { tex: tex.shop });
     R.draw(cityMesh.sign, I, { tex: tex.sign });
-    R.draw(cityMesh.big, I, { tex: tex.big, emissive: 0.20 });
+    R.draw(cityMesh.big, I, { tex: tex.big, emissive: 0.34 });
     }
     drawParked();
     /* r95: مستطيلات النيون المسطّحة اتشالت — كانت مستطيل ماجنتا/أصفر فاضي على
@@ -4134,15 +4163,15 @@
     for (var i = 0; i < traffic.cars.length; i++) {
       var t = traffic.cars[i];
       var tdist = Math.hypot(t.x - cam.x, t.z - cam.z);
-      if (tdist > 95) continue;
+      if (tdist > 88) continue;
       if (instOK) {
         var kind = kitTraffic && kitCarTex ? ('k' + (i % kitTraffic.length) + (i % 3)) : ('m' + (i % 4));
         var bk = buckets[kind];
         if (!bk) {
           var km = kitTraffic && kitCarTex ? kitTraffic[i % kitTraffic.length] : meshOfKind(t);
-          var kt = [0.98, 0.96, 0.94];
-          if (i % 3 === 1) kt = [0.86, 0.90, 0.96];
-          if (i % 3 === 2) kt = [0.94, 0.92, 0.86];
+          var kt = [1.10, 0.96, 0.78];
+          if (i % 3 === 1) kt = [0.72, 0.86, 1.08];
+          if (i % 3 === 2) kt = [1.08, 0.78, 0.70];
           bk = buckets[kind] = { mesh: km, buf: new Float32Array(16 * 64), n: 0,
             o: (kitTraffic && kitCarTex) ? { tex: kitCarTex, tint: kt } : {},
             s: (kitTraffic && kitCarTex) ? 1.55 : 1, yawOff: (kitTraffic && kitCarTex) ? Math.PI : 0 };
@@ -4160,9 +4189,9 @@
         var mesh0 = meshOfKind(t);
         if (kitTraffic && kitCarTex) {
           var km0 = kitTraffic[i % kitTraffic.length];
-          var kt0 = [0.98, 0.96, 0.94];
-          if (i % 3 === 1) kt0 = [0.86, 0.90, 0.96];
-          if (i % 3 === 2) kt0 = [0.94, 0.92, 0.86];
+          var kt0 = [1.10, 0.96, 0.78];
+          if (i % 3 === 1) kt0 = [0.72, 0.86, 1.08];
+          if (i % 3 === 2) kt0 = [1.08, 0.78, 0.70];
           R.draw(km0, M.model(t.x, 0, t.z, t.yaw + Math.PI, 0, 0, 1.55, 1.55, 1.55), { tex: kitCarTex, tint: kt0 });
         } else R.draw(mesh0, M.model(t.x, 0, t.z, t.yaw, 0, 0, 1, 1, 1), {});
         if (tdist < 45) R.draw(shadowMB, M.model(t.x, 0.03, t.z, t.yaw, 0, 0, 1, 1, 1), { tex: tex.shadow, blend: true, alpha: 0.9 });
@@ -4492,7 +4521,7 @@
     cam.x = S.car.x; cam.z = S.car.z; cam.y = 6;
     el.start.classList.add('hidden'); el.over.classList.add('hidden'); el.pause.classList.add('hidden');
     el.hud.classList.remove('hidden');
-    trafficActive(60);
+    trafficActive(46);
     newTrip(true);
     audioInit();
     try { if (AU.ctx && AU.ctx.state === 'suspended') AU.ctx.resume(); } catch (e) { noteErr(e); }
@@ -4641,7 +4670,7 @@
       var rel = (Math.sin(car.yaw) * (car.speed || 0) - Math.sin(tc.yaw) * tc.speed) * nx +
                 (Math.cos(car.yaw) * (car.speed || 0) - Math.cos(tc.yaw) * tc.speed) * nz;
       if (rel < -2.5 && car.hitCool <= 0) {
-        var dmg2 = Math.min(26, Math.abs(rel) * 1.1);
+        var dmg2 = Math.min(16, Math.abs(rel) * 0.7);
         car.hp = Math.max(0, car.hp - dmg2);
         /* r95: نفس الارتداد مع عربية — تتزق لورا مش تقف مكانها */
         var kick2 = Math.min(9, Math.abs(rel) * 0.7);
@@ -4891,40 +4920,15 @@
       if (bg0) bg0.style.display = 'none';
     }
     if (S.mode === 'menu') {
-      if (menuDrawn) return;
-      menuT += dt;
-      var a = menuT * 0.12, cx2 = city.size / 2, cz2 = city.size / 2;
-      cam.x = cx2 + Math.cos(a) * 120; cam.z = cz2 + Math.sin(a) * 120; cam.y = 42;
-      cam.lx = cx2; cam.lz = cz2; cam.ly = 6;
-      var proj = M.persp(58 * Math.PI / 180, canvas.width / canvas.height, 0.5, 500);
-      R.setFog(0.70, 0.58, 0.50, 0.0032);
-      R.setCamera(proj, M.lookAt(cam.x, cam.y, cam.z, cam.lx, cam.ly, cam.lz, 0, 1, 0), [cam.x, cam.y, cam.z]);
-      R.begin();
-      drawSky();
-      R.draw(cityMesh.road, I, { tex: tex.road });
-      R.draw(cityMesh.walk, I, { tex: tex.walk });
-      drawFlat();
-      for (var f = 0; f < cityMesh.fac.length; f++) R.draw(cityMesh.fac[f], I, { tex: tex.fac[f] });
-      R.draw(cityMesh.shop, I, { tex: tex.shop, emissive: 0.12 });
-      R.draw(cityMesh.sign, I, { tex: tex.sign, emissive: 0.32 });
-    R.draw(cityMesh.big, I, { tex: tex.big });
-      R.draw(staticMesh, I, { tex: tex.spr, cut: 0.45 });
-      traffic.step(dt, { x: -9999, z: -9999 }, true);
-      for (var i2 = 0; i2 < traffic.cars.length; i2++) {
-        var t2 = traffic.cars[i2];
-        var m2 = meshOfKind(t2);
-        R.draw(m2, M.model(t2.x, 0, t2.z, t2.yaw, 0, 0, 1, 1, 1), {});
+      /* قائمة خفيفة: صورة المدينة (menu.jpg) ثابتة، والكانفس مخفي.
+         قبل كده لقطة الكانفس كانت بتطلع سوداء فالقائمة سوداء، ورندر
+         المدينة كل فريم في القائمة تقيل على الموبايل بلا مقابل. */
+      if (!menuDrawn) {
+        var mbg2 = document.getElementById('menubg');
+        if (mbg2) { mbg2.style.display = 'block'; mbg2.classList.remove('hidden'); }
+        canvas.style.visibility = 'hidden';
+        menuDrawn = true;
       }
-      /* بافر الـWebGL بيتمسح لو مبلوكش نرسم، فبناخد صورة مرة واحدة ونعرضها كخلفية */
-      try {
-        var snap = canvas.toDataURL('image/jpeg', 0.95);
-        if (snap && snap.length > 2000) {
-          var bg = document.getElementById('menubg');
-          if (bg) { bg.style.backgroundImage = 'url(' + snap + ')'; bg.style.display = 'block'; }
-          canvas.style.visibility = 'hidden';
-        }
-      } catch (e) { menuDrawn = false; }
-      menuDrawn = true;
       return;
     }
     var pT0 = performance.now();
@@ -4972,7 +4976,7 @@
         cam: [Math.round(cam.x), +cam.y.toFixed(1), Math.round(cam.z)],
         look: [Math.round(cam.lx), Math.round(cam.lz)],
         counts: { fac: cityMesh.fac.map(function (m) { return m.count; }), road: cityMesh.road.count,
-          walk: cityMesh.walk.count, flat: cityMesh.flatChunks ? cityMesh.flatChunks.reduce(function (a, c) { return a + c.mesh.count; }, 0) : (cityMesh.flat ? cityMesh.flat.count : 0), shop: cityMesh.shop.count,
+          walk: cityMesh.walk.count, flat: cityMesh.flatChunks ? cityMesh.flatChunks.reduce(function (a, c) { return a + (c && c.mesh ? c.mesh.count : 0); }, 0) : (cityMesh.flat ? cityMesh.flat.count : 0), shop: cityMesh.shop.count,
           sign: cityMesh.sign.count, stat: staticMesh.count, taxi: meshes.taxi.count },
         build: BUILD, fps: fpsNow, errs: ERRS, money: Math.round(S.money), trips: S.trips, hp: S.car ? Math.round(S.car.hp) : -1, phase: S.phase, started: !!S.started,
         passD: (S.pass && S.car) ? Math.round(Math.hypot(S.pass.x - S.car.x, S.pass.z - S.car.z)) : -1,
