@@ -352,5 +352,5 @@ function snap(){try{var t=document.body?document.body.innerText:'';var m=t.match
 localStorage.setItem(K,JSON.stringify({ts:Date.now(),score:m?m[1]:null,inputs:inputs,title:document.title}))}catch(e){}}
 try{var old=JSON.parse(localStorage.getItem(K)||'null');if(old&&(old.score||(old.inputs&&old.inputs.length))){var d=document.createElement('div');d.id='fixSaveChip';d.textContent='💾 آخر تقدم محفوظ'+(old.score?': '+old.score:'')+(old.inputs&&old.inputs.length?' · '+old.inputs.join(' / '):'');d.style.cssText='position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:2147483645;background:rgba(0,0,0,.78);color:#fff;border-radius:999px;padding:8px 16px;font:700 14px system-ui;max-width:92vw;text-align:center';document.body.appendChild(d);setTimeout(()=>d.remove(),6000)}}catch(e){}
 setInterval(snap,5000);addEventListener('visibilitychange',()=>{if(document.hidden)snap()});addEventListener('pagehide',snap);setTimeout(snap,3000);
-})()</script></body>
+})()</script><script src="three.min.js"></script><script src="../shared3d/pack.js"></script><script src="scene3d.js"></script></body>
 </html>
